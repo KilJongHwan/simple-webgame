@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 2, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 3, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -83,7 +83,7 @@ function layGround([x0, y0, x1], b, whole) {
 // ---------- 것들: 지난번과 달라진 것만 ----------
 // slide: 받은 자리로 미끄러지듯 옮긴다
 const THINGS = {
-  s: { list: () => slimes, slide: true, keys: ['x', 'y', 'vx', 'vy', 'c', 'hit', 'sq', 'awake', 'spider', 'hang'] },
+  s: { list: () => slimes, slide: true, keys: ['x', 'y', 'vx', 'vy', 'c', 'hit', 'sq', 'awake', 'spider', 'hang', 'beetle', 'flip', 'dir'] },
   b: { list: () => bats, slide: true, keys: ['x', 'y', 'vx', 'vy', 'awake'] },
   l: { list: () => loot, slide: true, keys: ['x', 'y', 'vx', 'vy', 'ang', 'name', 'v', 'full', 'price', 'hit', 'moved', 'relic', 'keep', 'mate'] },
   o: { list: () => bombs, slide: true, keys: ['x', 'y', 't'] },
@@ -94,7 +94,15 @@ const THINGS = {
   e: { list: () => exits, keys: ['seen'], fixed: true },
   k: { list: () => [keeper], slide: true, fixed: true, keys: ['x', 'y', 'state', 't', 'hp', 'hit', 'gun', 'gt', 'aim', 'dir', 'lock', 'see', 'alert', 'rays'] },
   w: { list: () => [worm], slide: true, fixed: true, keys: ['x', 'y', 'on', 'a', 'flee', 'hit', 'bite', 'seg'] },
-  c: { list: () => [cycle], fixed: true, keys: ['t', 'on', 'warn', 'k'] }
+  c: { list: () => [cycle], fixed: true, keys: ['t', 'on', 'warn', 'k'] },
+  f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'daze', 'gape', 'gulp', 'act', 'sq', 'hit', 'gut'] },
+  m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'swing', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor'] },
+  n: { list: () => [warden], slide: true, fixed: true, keys: ['x', 'y', 'on', 't', 'face'] },
+  v: { list: () => waves, slide: true, keys: ['x', 'y', 's', 'c', 'by', 't', 'all'] },
+  q: { list: () => coals, slide: true, keys: ['x', 'y', 't'] },
+  h: { list: () => echoes, slide: true, keys: ['x', 'y', 't'] },
+  r: { list: () => [altar], fixed: true, keys: ['on', 'x', 'y', 'glow'] },
+  i: { list: () => [kit], fixed: true, keys: ['move', 'tool', 'load', 'drill', 'out'] }
 };
 const BODY = ['x', 'y', 'vx', 'vy', 'hp', 'ground', 'dead', 'face', 'step', 'inv', 'fuel', 'jet', 'air', 'burn', 'grind', 'heat', 'jam', 'shake', 'flash', 'seen', 'look'];
 let uid = 0; const idOf = o => o ? o.id || (o.id = ++uid) : 0;
@@ -106,7 +114,7 @@ const theirView = () => { const [x, y, w, h] = out.view; return [Math.max(3, x -
 function tellToss(x, y, vx, vy, c, dust) { const [a, b, w, h] = out.view; if (out.toss.length < 1500 && x > a - 40 && x < a + w + 40 && y > b - 40 && y < b + h + 40) out.toss.push(x | 0, y | 0, Math.round(vx * 10), Math.round(vy * 10), c + (dust ? 32 : 0)); }
 function sendStage() {
   if (!net.mate) return; news.length = out.toss.length = 0; out.last = {}; out.relics = ''; out.n = out.ack = 0; sent.fill(255); const q = team[1]; out.view = [clamp(q.x - 175 | 0, 0, W - 352), clamp(q.y - 100 | 0, 0, H - 202), 350, 200]; for (const k in q.in) if (k !== 'mx' && k !== 'my') q.in[k] = 0;
-  send({ stage: { stage, depth, form, mood, trail, runFrom, start, shop, lamps, decor, exits: exits.map(e => ({ x: e.x, y: e.y, to: e.to, quiet: e.quiet, seen: e.seen, way: e.way.flatMap(p => [p.x, p.y]) })) } }, packGround(0, 0, W, H));
+  send({ stage: { stage, depth, hall: hall.on, form, mood, trail, runFrom, start, shop, lamps, decor, exits: exits.map(e => ({ x: e.x, y: e.y, to: e.to, quiet: e.quiet, seen: e.seen, way: e.way.flatMap(p => [p.x, p.y]) })) } }, packGround(0, 0, W, H));
 }
 function hearGuest() { out.age++; if (tick & 1) tellGuest(); }
 function tellGuest() {
@@ -116,8 +124,8 @@ function tellGuest() {
     T.list().forEach((o, n) => { const id = T.fixed ? n : idOf(o), v = T.keys.map(k => small(o[k])), s = JSON.stringify(v); live.add(id); if (was.get(id) !== s) { was.set(id, s); add.push([id, ...v]); } });
     const gone = []; for (const id of was.keys()) if (!live.has(id)) { was.delete(id); gone.push(id); } if (add.length || gone.length) things[kind] = [add, gone];
   }
-  const men = team.map(p => { P = p; const { ax, ay, d } = aim(); return [...BODY.map(k => small(p[k])), idOf(p.held), idOf(p.body), r2(ax), r2(ay), Math.round(d), p.beam ? [Math.round(p.beam.x), Math.round(p.beam.y), p.beam.on ? 1 : 0, p.beam.hard ? 1 : 0] : 0, p.in.dig ? 1 : 0]; }); P = me;
-  const [x, y, w, h] = out.view, area = [Math.max(0, x - 50), Math.max(0, y - 50), Math.min(W, x + w + 50), Math.min(H, y + h + 50)], have = [...relics].join(), msg = { n: ++out.n, a: out.seq, age: out.age, area, men, things, now: [mode, stageT, runT, money, total, bombCount, r2(noise), killer, keeper.eye ? keeper.eye.n : -1] };
+  const men = team.map(p => { P = p; const { ax, ay, d } = aim(); return [...BODY.map(k => small(p[k])), idOf(p.held), idOf(p.body), r2(ax), r2(ay), Math.round(d), p.beam ? [Math.round(p.beam.x), Math.round(p.beam.y), p.beam.on ? 1 : 0, p.beam.hard ? 1 : 0] : 0, p.in.dig ? 1 : 0, p.gaze ? [p.gaze.t, p.gaze.hue, ...p.gaze.rays.map(r => [r.x0, r.y0, r.x1, r.y1].map(Math.round))] : 0, p.rip && p.rip.x != null ? [p.rip.o === smith ? 1 : 0, r2(p.rip.x), r2(p.rip.y), r2(p.rip.u || 0)] : 0, p.hook && p !== team[1] ? [p.hook.x, p.hook.y] : 0]; }); P = me;
+  const [x, y, w, h] = out.view, area = [Math.max(0, x - 50), Math.max(0, y - 50), Math.min(W, x + w + 50), Math.min(H, y + h + 50)], have = [...relics].join() + '|' + [...curses].join(), msg = { n: ++out.n, a: out.seq, age: out.age, area, men, things, now: [mode, stageT, runT, money, total, bombCount, r2(noise), killer, keeper.eye ? keeper.eye.n : -1, wanted] };
   if (have !== out.relics) msg.relics = out.relics = have; if (news.length) msg.news = news.splice(0); if (out.toss.length) msg.toss = out.toss.splice(0); send(msg, packGround(...area));
 }
 function hear(q) {
@@ -140,8 +148,8 @@ function askAgain() { if (modeT > 25) send({ again: 1 }); }
 function enter(s, bin) {
   ({ stage, depth, form, mood, runFrom } = s); trail.splice(0, trail.length, ...s.trail); Object.assign(start, s.start); Object.assign(shop, s.shop); lamps.splice(0, lamps.length, ...s.lamps); decor.splice(0, decor.length, ...s.decor);
   exits.splice(0, exits.length, ...s.exits.map(e => ({ ...e, at: 0, far: 1e9, way: Array.from({ length: e.way.length / 2 }, (_, k) => ({ x: e.way[k * 2], y: e.way[k * 2 + 1] })) })));
-  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms]) l.length = 0; banner = null; relics.clear(); refresh(); worm.on = false; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
-  for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
+  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms, waves, coals, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); worm.on = foe.on = smith.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
+  for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, climb: null, hook: null, leapt: false, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
   cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play');
 }
 const RELIC_K = { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, MATE_K = { w: 11, h: 7, v: 1, mass: 1.7, frag: 0 };
@@ -155,10 +163,10 @@ function follow2(q, bin) {
       if (T.slide) { o.tx = o.x; o.ty = o.y; if (!first && Math.hypot(x - o.x, y - o.y) < 60 && !(kind === 'w' && !on)) { o.x = x; o.y = y; } } if (kind === 'l') { o.k = o.relic ? RELIC_K : o.name.startsWith('mate') ? MATE_K : KIND[o.name]; if (o.k !== MATE_K) o.mate = null; }
     }
   }
-  if (q.relics != null) { relics.clear(); for (const r of q.relics.split(',')) if (r) relics.add(r); refresh(); }
-  const [md, sT, rT, mo, to, bc, no, by, eye] = q.now; stageT = sT; runT = rT; money = mo; total = to; bombCount = bc; noise = no; killer = by; keeper.eye = eye < 0 ? null : team[eye]; if (!keeper.rays) keeper.rays = null;
+  if (q.relics != null) { [relics, curses].forEach((set, n) => { set.clear(); for (const r of q.relics.split('|')[n].split(',')) if (r) set.add(r); }); refresh(); }
+  const [md, sT, rT, mo, to, bc, no, by, eye, mad] = q.now; wanted = mad; stageT = sT; runT = rT; money = mo; total = to; bombCount = bc; noise = no; killer = by; keeper.eye = eye < 0 ? null : team[eye]; if (!keeper.rays) keeper.rays = null;
   q.men.forEach((v, n) => {
-    const p = team[n], o = {}; BODY.forEach((k, i) => { o[k] = v[i]; }); const [held, body, ax, ay, d, beam, dig] = v.slice(BODY.length); p.held = byId(loot, held); p.body = byId(loot, body); p.beam = beam ? { x: beam[0], y: beam[1], on: !!beam[2], hard: !!beam[3] } : null; for (const k of ['hp', 'dead', 'burn', 'heat', 'jam', 'seen', 'look']) p[k] = o[k];
+    const p = team[n], o = {}; BODY.forEach((k, i) => { o[k] = v[i]; }); const [held, body, ax, ay, d, beam, dig, gaze, rip, hook] = v.slice(BODY.length); p.gaze = gaze ? { t: gaze[0], hue: gaze[1], rays: gaze.slice(2).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })) } : null; p.rip = rip ? { o: rip[0] ? smith : foe, x: rip[1], y: rip[2], u: rip[3] } : null; if (p !== me) p.hook = hook ? { x: hook[0], y: hook[1] } : null; p.held = byId(loot, held); p.body = byId(loot, body); p.beam = beam ? { x: beam[0], y: beam[1], on: !!beam[2], hard: !!beam[3] } : null; for (const k of ['hp', 'dead', 'burn', 'heat', 'jam', 'seen', 'look']) p[k] = o[k];
     if (p !== me) { const far = p.tx == null || Math.hypot(p.x - o.x, p.y - o.y) > 60, x = p.x, y = p.y; Object.assign(p, o, { tx: o.x, ty: o.y }); if (!far) { p.x = x; p.y = y; } Object.assign(p.in, { ax, ay, d, dig }); return; }
     if (o.hp < own.hp) buzz(40); own.hp = o.hp; p.shake = Math.max(p.shake, o.shake); p.flash = Math.max(p.flash, o.flash); p.grind = input.dig ? o.grind : 0; if (o.inv > p.inv + 5 || !o.inv) p.inv = o.inv; if (p.dead) return; if (p.held) touch.wait = 0;
     // 그때 내가 있던 자리와 방장이 계산한 자리의 차이만큼만 고친다
@@ -170,13 +178,13 @@ function follow2(q, bin) {
   if (md === 'over' && mode === 'play') endRun();
 }
 const HEAR = {
-  s: (k, ...a) => { if (sfx[k]) sfx[k](...a); }, pop, puff, ring: (x, y, r, c) => ring({ x, y, r, t: 0, c: c || undefined }), set: s => { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; },
+  s: (k, ...a) => { if (sfx[k]) sfx[k](...a); }, pop, puff, cue: o => cue(o), ring: (x, y, r, c) => ring({ x, y, r, t: 0, c: c || undefined }), set: s => { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; },
   crack: (id, k) => { for (const j of slabCells(id)) crack[j] = k; }, end: (kind, sold, mad, sum) => { hauled.splice(0, hauled.length, ...sold); robbed.clear(); for (const k of mad) robbed.add(k); total = sum; saveBest(); finish(kind); },
   slab: (id, vx, vy, va) => { const c = slabCells(id); if (!c.length) return; let x = 0, y = 0; for (const j of c) { x += j % W; y += j / W | 0; } x /= c.length; y /= c.length; slabs.push({ x, y, vx, vy, a: 0, va, t: 0, cells: c.map(j => [j % W - x, (j / W | 0) - y, sh[j]]) }); }
 };
 function stepGuest() {
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money; steer();
-  if (mode === 'win') { stepScene(); if (tick % 20 === 0) sendInput(); return; } own.seq++; sendInput(); if (mode === 'over') return;
+  if (mode === 'win') { stepScene(); if (tick % 20 === 0) sendInput(); return; } if (mode === 'play') stepCine(); own.seq++; sendInput(); if (mode === 'over') return;
   if (mode === 'play') { if (me.dead) { if (me.body) { me.x = me.body.x + 2; me.y = me.body.y - 4; } } else foresee(); }
   for (const kind in THINGS) if (THINGS[kind].slide) for (const o of THINGS[kind].list()) if (o.tx != null) { o.x += (o.tx - o.x) * .4; o.y += (o.ty - o.y) * .4; } const q = team[0]; if (q.tx != null) { q.x += (q.tx - q.x) * .4; q.y += (q.ty - q.y) * .4; }
   for (const p of team) if (!p.dead && near2(p, me, 230)) { if (p.beam) sfx.motor(p.beam.on ? p.beam.hard ? 2 : 1 : .4); if (p.jet) sfx.hiss(2); }
@@ -184,7 +192,7 @@ function stepGuest() {
 }
 // 방장의 답을 기다리지 않고 제 몸을 먼저 움직인다
 function foresee() {
-  const t = touching(me, 6, 11), swim = t.liquid > 22, wish = input.r - input.l, load = me.held ? me.held.k.mass / (1 + lv.power * .35) : 0; me.jet = false; if (me.inv > 0) me.inv--; drive(swim, wish, load); const { ax, ay } = aim(); if (!touch.on || touch.aim.on) me.face = ax < 0 ? -1 : 1; else if (wish) me.face = Math.sign(wish);
+  const t = touching(me, 6, 11), swim = t.liquid > 22, wish = input.r - input.l, load = me.held ? me.held.k.mass / (1 + lv.power * .35) : 0; me.jet = false; if (me.inv > 0) me.inv--; if (!mantle(wish, swim) && !reel()) drive(swim, wish, load); const { ax, ay } = aim(); if (!touch.on || touch.aim.on) me.face = ax < 0 ? -1 : 1; else if (wish) me.face = Math.sign(wish);
   if (!input.dig) me.grind = 0; push(ax, ay); travel(swim); own.past.set(own.seq, { x: me.x, y: me.y, vx: me.vx, vy: me.vy }); own.past.delete(own.seq - 180);
 }
 function sendInput() {

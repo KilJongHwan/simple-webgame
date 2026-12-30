@@ -2,23 +2,24 @@
 // 구역 여섯 개. 위쪽 입구에서 아래쪽 문까지 파지 않고도 갈 수 있는 길이 문마다 하나는 꼭 있다.
 // at: 그 구역의 기준 층. 더 깊은 층에서 만나면 함정과 몬스터가 늘어난다
 const STAGES = [
-  { name: 'MOSSGATE', at: 1, rock: [DIRT, STONE], mix: .66, pool: WATER, pools: .3, pocket: [[SAND, 26], [WATER, 14], [PLANT, 16]], spikes: 4, arrows: 2, slime: [WATER], slimes: 9, bats: 4, spiders: 3, time: 270, loot: ['vase', 'crown', 'chest', 'crown', 'skull'], vault: ['idol', 'sun', 'chest'] },
-  { name: 'GLASS CHAPEL', at: 2, rock: [STONE, ICE], mix: .6, pool: WATER, pools: .55, pocket: [[ICE, 26], [WATER, 26], [SAND, 10]], spikes: 9, arrows: 5, slime: [WATER, OIL], slimes: 11, bats: 7, spiders: 3, time: 260, loot: ['crown', 'chest', 'skull', 'sun', 'vase'], vault: ['idol', 'idol', 'skull'] },
-  { name: 'NIGHT MARKET', at: 2, rock: [DIRT, STONE], mix: .63, pool: ACID, pools: .6, pocket: [[PLANT, 34], [ACID, 20], [OIL, 14]], spikes: 8, arrows: 4, slime: [ACID, OIL], slimes: 13, bats: 6, spiders: 10, time: 250, loot: ['sun', 'skull', 'chest', 'idol', 'crown'], vault: ['egg', 'idol', 'sun'] },
-  { name: 'EMBER WORKS', at: 3, rock: [STONE, DIRT], mix: .7, pool: LAVA, pools: .65, pocket: [[LAVA, 24], [POWDER, 26], [OIL, 12]], spikes: 6, arrows: 5, slime: [LAVA, POWDER], slimes: 13, bats: 7, spiders: 5, time: 240, loot: ['sun', 'skull', 'idol', 'chest', 'idol'], vault: ['moai', 'idol', 'egg'] },
-  { name: 'THE CRADLE', at: 5, rock: [STONE, DIRT], mix: .62, pool: WATER, pools: .4, pocket: [[POWDER, 20], [ACID, 12], [LAVA, 6], [GOLD, 40]], spikes: 9, arrows: 6, slime: [LAVA, ACID, POWDER], slimes: 15, bats: 8, spiders: 8, time: 210, loot: ['idol', 'skull', 'sun', 'idol', 'moai'], vault: ['egg', 'moai', 'moai'] },
-  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], spikes: 7, arrows: 6, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, time: 250, loot: ['skull', 'crown', 'sun', 'chest', 'idol'], vault: ['idol', 'sun', 'egg'] }
+  { name: 'MOSSGATE', at: 1, rock: [DIRT, STONE], mix: .66, pool: WATER, pools: .3, pocket: [[SAND, 26], [WATER, 14], [PLANT, 16]], spikes: 4, arrows: 2, slime: [WATER], slimes: 9, bats: 4, spiders: 3, loot: ['vase', 'crown', 'chest', 'crown', 'skull'], vault: ['idol', 'sun', 'chest'] },
+  { name: 'GLASS CHAPEL', at: 2, rock: [STONE, ICE], mix: .6, pool: WATER, pools: .55, pocket: [[ICE, 26], [WATER, 26], [SAND, 10]], spikes: 9, arrows: 5, slime: [WATER, OIL], slimes: 11, bats: 7, spiders: 3, loot: ['crown', 'chest', 'skull', 'sun', 'vase'], vault: ['idol', 'idol', 'skull'] },
+  { name: 'NIGHT MARKET', at: 2, rock: [DIRT, STONE], mix: .63, pool: ACID, pools: .6, pocket: [[PLANT, 34], [ACID, 20], [OIL, 14]], spikes: 8, arrows: 4, slime: [ACID, OIL], slimes: 13, bats: 6, spiders: 10, loot: ['sun', 'skull', 'chest', 'idol', 'crown'], vault: ['egg', 'idol', 'sun'] },
+  { name: 'EMBER WORKS', at: 3, rock: [STONE, DIRT], mix: .7, pool: LAVA, pools: .65, pocket: [[LAVA, 24], [POWDER, 26], [OIL, 12]], spikes: 6, arrows: 5, slime: [LAVA, POWDER], slimes: 13, bats: 7, spiders: 5, loot: ['sun', 'skull', 'idol', 'chest', 'idol'], vault: ['moai', 'idol', 'egg'] },
+  { name: 'THE CRADLE', at: 5, rock: [STONE, DIRT], mix: .62, pool: WATER, pools: .4, pocket: [[POWDER, 20], [ACID, 12], [LAVA, 6], [GOLD, 40]], spikes: 9, arrows: 6, slime: [LAVA, ACID, POWDER], slimes: 15, bats: 8, spiders: 8, loot: ['idol', 'skull', 'sun', 'idol', 'moai'], vault: ['egg', 'moai', 'moai'] },
+  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], spikes: 7, arrows: 6, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, loot: ['skull', 'crown', 'sun', 'chest', 'idol'], vault: ['idol', 'sun', 'egg'] }
 ];
 // 층마다 한 구역. 문은 다음 구역으로 이어진다: 달 문(quiet)은 하트를 채우고, 등불 문은 다음 구역의 보물값을 올린다
 const FLOORS = 5, QUIET = [2, 5, 6];
 function nextDoors() {
   if (depth >= FLOORS) return [0]; if (depth === FLOORS - 1) return [5];
-  const all = depth === 1 ? [2, 3] : depth === 2 ? [6, 4] : [2, 6, 3, 4].filter(k => !trail.includes(k)); return all.slice(0, 2);
+  return depth === 1 ? [2, 3] : depth === 2 ? [R() < .5 ? 6 : trail.includes(2) ? 3 : 2] : [4]; // 보스가 지키는 층은 문이 하나다
 }
 // 맵의 뼈대와 그 판에만 있는 사정
 let form = 'zigzag', mood = '', now = STAGES[0];
 const FORMS = ['zigzag', 'zigzag', 'tower', 'halls', 'twin'], MOODS = ['cavern', 'rich', 'flood', 'dark'];
-const COLS = 6, ROWS = 6, CW = (W - 12) / COLS, CH = (H - 12) / ROWS;
+const COLS = 7, ROWS = 7, CW = (W - 12) / COLS, CH = (H - 12) / ROWS, AREA = COLS * ROWS / 36;
+const hall = { on: false, top: H - 290, floor: H - 60 }, inHall = y => hall.on && y > hall.top - 12; // 보스 층의 맨 아래 두 줄은 맵 너비 전체를 쓰는 홀이다
 let rooms = [], traps = [];
 const start = { x: 0, y: 0 }, exits = [];
 const byExit = (x, y, r) => exits.some(e => Math.hypot(x - e.x, y - e.y) < r);
@@ -45,18 +46,30 @@ function tunnel(ax, ay, bx, by, r) {
 function floorAt(x, y) { y |= 0; x |= 0; while (y < H - 5 && !SOLID[m[y * W + x]]) y++; return y; }
 function slab(x0, x1, y0, y1, c) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (x > 3 && x < W - 4 && y > 3 && y < H - 4) put(y * W + x, c); }
 
+// 보스의 홀: 들쭉날쭉한 천장, 위층에서 내려오는 계단, 숨고 오를 발코니.
+function carveHall(gate, end, rock, cell) {
+  const { top, floor: F } = hall, gx = clamp(gate.x | 0, 50, W - 50); let u = 0;
+  for (let x = 10; x < W - 10; x++) { if (x % 44 === 10) u = Math.round(cell(x, 7) * 34); slab(x, x + 1, top + u, F, EMPTY); } slab(4, W - 4, F, F + 7, BRICK);
+  slab(gx - 14, gx + 14, gate.y | 0, top + 40, EMPTY); rungs([[gate, { x: gx, y: top + 8, r: 99 }]], rock, true);
+  for (let y = top + 34, s = 1; y < F - 24; y += 29, s = -s) slab(gx + (s > 0 ? -34 : -6), gx + (s > 0 ? 6 : 34), y, y + 4, BRICK);
+  const clear = (x, a, b) => Math.abs(x - gx) > a && Math.abs(x - end.x) > b;
+  let k = rnd(2); for (let x = 153; x < W - 100; x += 163) if (clear(x, 88, 112)) {
+    slab(x - 36, x - 4, F - 30, F - 26, BRICK); slab(x, x + 38, F - 59, F - 55, BRICK); if (k++ % 2) continue;
+    slab(x - 40, x - 4, F - 88, F - 84, BRICK); rooms.push({ kind: 'side', x: x - 22, y: F - 88 });
+  }
+}
 function generate(stage) {
-  const base = STAGES[stage - 1], more = v => Math.round(v * (1 + (depth - base.at) * .14)), a = noiseMaker(), d = noiseMaker(), doors = nextDoors(); form = FORMS[rnd(FORMS.length)]; mood = depth > 1 && R() < .55 ? MOODS[rnd(MOODS.length)] : '';
-  const th = now = { ...base, spikes: more(base.spikes), arrows: more(base.arrows), slimes: more(base.slimes), bats: more(base.bats), spiders: more(base.spiders), ...mood === 'flood' && { pool: WATER, pools: 1 } }; rooms = []; traps = []; surf.fill(0);
+  const base = STAGES[stage - 1], more = v => Math.round(v * (1 + (depth - base.at) * .14) * AREA), a = noiseMaker(), d = noiseMaker(), doors = nextDoors(); form = FORMS[rnd(FORMS.length)]; mood = depth > 1 && R() < .55 ? MOODS[rnd(MOODS.length)] : '';
+  const th = now = { ...base, spikes: more(base.spikes), arrows: more(base.arrows), ...Object.fromEntries(['slime', 'bat', 'spider'].map(k => [k + 's', level().mobs.includes(k) ? more(base[k + 's']) : 0])), beetles: level().mobs.includes('beetle') ? more(base.slimes * .6) : 0, ...mood === 'flood' && { pool: WATER, pools: 1 } }; rooms = []; traps = []; surf.fill(0);
   // 두 번째 암석이 놓이는 모양: 얼룩, 석재, 집, 지층, 조각보
   const style = styleOf(), lot = Array.from({ length: 1024 }, R), cell = (u, v) => lot[(u * 37 + v * 101) & 1023];
-  const second = (x, y) => style === 'garden' ? d(x / 20, y / 20) > th.mix : style === 'chapel' ? cell((x + y) >> 6, (x - y + 960) >> 6) < .3 : style === 'market' ? cell(x >> 6, y >> 6) < .38 : style === 'forge' ? d(x / 60, y / 11) > .58 : style === 'library' ? cell(x >> 7, y >> 5) < .34 : cell((x + (y >> 6 & 1) * 32) >> 6, y >> 6) < .45;
+  const second = (x, y) => style === 'garden' ? d(x / 20, y / 20) > th.mix : style === 'chapel' ? cell((x + y) >> 6, (x - y + H) >> 6) < .3 : style === 'market' ? cell(x >> 6, y >> 6) < .38 : style === 'forge' ? d(x / 60, y / 11) > .58 : style === 'library' ? cell(x >> 7, y >> 5) < .34 : cell((x + (y >> 6 & 1) * 32) >> 6, y >> 6) < .45;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
     put(i, x < 4 || y < 4 || x >= W - 4 || y >= H - 4 ? BEDROCK : th.rock[second(x, y) ? 1 : 0]);
   }
   const ground = c => c === th.rock[0] || c === th.rock[1], air = c => c === EMPTY;
-  const scatter = (n, r0, r1, c) => { for (let k = 0; k < n; k++) blob(8 + rnd(W - 16), 8 + rnd(H - 16), r0 + rnd(r1 - r0), c, ground); };
+  const scatter = (n, r0, r1, c) => { for (let k = 0; k < n * AREA; k++) blob(8 + rnd(W - 16), 8 + rnd(H - 16), r0 + rnd(r1 - r0), c, ground); };
   for (const [c, n] of th.pocket) scatter(n, 5, c === GOLD ? 7 : 14, c);
   scatter(mood === 'rich' ? 230 : 95, 1, 4, GOLD); scatter((22 + depth * 14) * (mood === 'rich' ? 2 : 1), 1, 4, GEM);
 
@@ -73,8 +86,11 @@ function generate(stage) {
       if (cur.r >= low) return cur; cur = join(cur, at(cur.r + 1, cur.c));
     }
   };
-  const ends = [];
-  if (doors.length < 2) ends.push(descend(first, ROWS - 1, 0, COLS - 1));
+  const ends = []; let gate = null; hall.on = !!level().boss;
+  if (hall.on) {
+    for (const q of grid) if (q.r > ROWS - 3) q.kind = 'hall';
+    gate = descend(first, ROWS - 3, 0, COLS - 1); const far = grid.filter(q => q.r === ROWS - 1 && Math.abs(q.c - gate.c) > 2), q = far[rnd(far.length)]; q.x = clamp(q.x, 125, W - 125); q.y = hall.floor - 14; ends.push(q);
+  } else if (doors.length < 2) ends.push(descend(first, ROWS - 1, 0, COLS - 1));
   else { // 한 줄기로 내려오다 둘로 갈라진다
     const fork = descend(first, form === 'twin' ? 1 : 2 + rnd(2), 0, COLS - 1), s = clamp(fork.c, 2, COLS - 2); let l = fork, r = fork;
     while (l.c > s - 1) l = join(l, at(l.r, l.c - 1)); while (r.c < s) r = join(r, at(r.r, r.c + 1));
@@ -88,12 +104,12 @@ function generate(stage) {
   }
   // 상점 한 칸: 옆 칸과만 이어진 막다른 방
   shop.on = false; let store = null;
-  for (const q of grid.filter(q => q.r > 0 && q.kind !== 'path' && links.filter(l => l.includes(q)).length < 2).sort(() => R() - .5)) {
+  for (const q of grid.filter(q => q.r > 0 && q.kind !== 'hall' && q.kind !== 'path' && links.filter(l => l.includes(q)).length < 2).sort(() => R() - .5)) {
     const near = [at(q.r, q.c - 1), at(q.r, q.c + 1)].filter(o => o && !ends.includes(o) && (o.kind === 'path' || o.kind === 'side')); if (!near.length) continue;
     const o = near[rnd(near.length)], old = links.findIndex(l => l.includes(q)); if (old >= 0) links.splice(old, 1);
     q.kind = 'shop'; q.w = 100; q.h = 60; links.push([o, q]); store = q; Object.assign(shop, { on: true, x: q.x | 0, y: (q.y + 24) | 0, s: Math.sign(o.x - q.x) }); break;
   }
-  let vaults = 0; for (const q of grid) if (!q.kind && vaults < 5 && R() < .8) { q.kind = 'vault'; vaults++; }
+  let vaults = 0; for (const q of grid) if (!q.kind && vaults < 6 && R() < .8) { q.kind = 'vault'; vaults++; }
 
   // 파내기
   for (const q of grid) if (q.kind === 'path' || q.kind === 'side') {
@@ -110,10 +126,11 @@ function generate(stage) {
       const bubble = (u, v, r) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) open(u + x, v + y); }; bubble(0, 0, hh + 4); for (const s of [-1, 1]) bubble(s * (hw * .6 | 0), rnd(13) - 6, hh * .75 + rnd(7) | 0); if (R() < .6) bubble(rnd(40) - 20, -hh | 0, 15 + rnd(8));
     }
   }
-  for (const [p, q] of links) if (p.r === q.r) tunnel(p.x, p.y + p.h * .2, q.x, q.y + q.h * .2, 10); else tunnel(p.x, p.y, q.x, q.y, 11);
+  for (const [p, q] of links) if (p.r === q.r) tunnel(p.x, p.y + p.h * .2, q.x, q.y + q.h * .2, 10); else tunnel(p.x, p.y, q.x, q.y, 14);
+  rungs(links, th.rock[0], style !== 'garden' && style !== 'cradle');
   const shaft = q => links.some(([p, o]) => p.r !== o.r && (p === q || o === q));
   for (const q of grid) {
-    if (q === first || ends.includes(q) || !q.kind || q.kind === 'vault' || q === store) continue;
+    if (q === first || ends.includes(q) || !q.kind || q.kind === 'vault' || q.kind === 'hall' || q === store) continue;
     for (let k = q.big ? 9 : rnd(3); k > 0; k--) { // 디딤턱
       const w = 18 + rnd(18), x = (q.x + (R() < .5 ? -1 : 1) * (14 + R() * q.w * (q.big ? .4 : .28)) - w / 2) | 0, y = (q.y + (R() - .5) * q.h * (q.big ? .8 : .5)) | 0;
       const slope = style === 'garden' || style === 'cradle'; for (let v = 0; v < 4; v++) for (let u = 0; u < w; u++) { const i = (y + v) * W + x + u; if (m[i] === EMPTY && (!slope || u > v && u < w - v)) put(i, style === 'garden' ? STONE : BRICK); }
@@ -123,6 +140,7 @@ function generate(stage) {
       for (let u = -w; u <= w; u++) for (let v = 0; v < 11 * Math.sqrt(1 - (u / w) ** 2); v++) { const Y = f + v, X = x + u; if (X > 5 && X < W - 6 && Y < H - 6) put(Y * W + X, v < 1 ? EMPTY : th.pool); }
     }
   }
+  if (hall.on) carveHall(gate, ends[0], th.rock[0], cell);
   if (store) { // 문은 이어진 쪽에만 있다
     const { x, y, s, half } = shop; slab(x - half - 4, x + half + 4, y - 50, y + 5, BRICK); slab(x - half, x + half, y - 46, y, EMPTY);
     const d = x + s * half; slab(Math.min(d, d + s * 16), Math.max(d, d + s * 16), y - 20, y, EMPTY); slab(x - s * 42 - 25, x - s * 42 + 25, y - 6, y, BRICK);
@@ -137,6 +155,7 @@ function generate(stage) {
   // 입구 바로 아래로 길이 이어지면 받침 옆이 뚫려 있어야 한다
   for (const q of [first, ...ends]) if (shaft(q)) for (const s of [-1, 1]) for (const [p, o] of links) if (p.r !== o.r && (q === first ? p === q : o === q)) { const t = p === q ? o : p; tunnel(q.x + s * 38, q.y + (q === first ? 4 : -4), t.x + s * 12, t.y, 10); }
 
+  altar.on = false;
   // 보물 자리
   for (const q of grid) {
     if (q.kind === 'vault') {
@@ -144,34 +163,35 @@ function generate(stage) {
       for (let k = 0; k < 3; k++) slab(x - 11 + k * 2, x + 11 - k * 2, y + 12 - k, y + 13 - k, BRICK);
       rooms.push({ kind: 'vault', x, y: y + 10 }); continue;
     }
-    if (q === first || ends.includes(q) || q === store || !q.kind || R() > (q.kind === 'side' ? .8 : .3)) continue;
+    if (q === first || ends.includes(q) || q === store || !q.kind || q.kind === 'hall' || R() > (q.kind === 'side' ? .8 : .3)) continue;
     const x = (q.x + (R() - .5) * q.w * .4) | 0, f = floorAt(x, q.y - 6); if (isLiquid(m[(f - 2) * W + x]) || f > H - 12) continue;
     slab(x - 9, x + 9, f - 1, f + 3, BRICK); slab(x - 8, x + 8, f - 20, f - 1, EMPTY); rooms.push({ kind: q.kind, x, y: f - 1 });
   }
   placeTraps(th, store ? [first, ...ends, store] : [first, ...ends]);
-  // 막혔으면 정해 둔 길을 다시 뚫고, 그래도 안 되면 새로 만든다
-  for (let k = 0; k < 4 && !reachable(); k++) for (const [p, q] of links) if (p.kind === 'path' && q.kind === 'path') {
-    const side = R() < .5 ? -38 : 38, end = o => [o.x + (p.r !== q.r && (o === first || ends.includes(o)) ? side : 0), o.y + (o === first || ends.includes(o) ? 2 : 0)];
-    const [ax, ay] = end(p), [bx, by] = end(q); tunnel(ax, ay, bx, by, 9);
+  // 막혔으면 정해 둔 길을 다시 뚫고, 두 번째부터는 옆방 길과 디딤턱까지 고친다. 그래도 안 되면 새로 만든다
+  let open = reachable();
+  for (let k = 0; k < 4 && !open; k++) {
+    for (const [p, q] of links) if (p !== store && q !== store && (k || p.kind === 'path' && q.kind === 'path')) {
+      const side = R() < .5 ? -38 : 38, end = o => [o.x + (p.r !== q.r && (o === first || ends.includes(o)) ? side : 0), o.y + (o === first || ends.includes(o) ? 2 : 0)];
+      const [ax, ay] = end(p), [bx, by] = end(q); tunnel(ax, ay, bx, by, 9);
+    }
+    if (k) rungs(links, th.rock[0], style !== 'garden' && style !== 'cradle'); open = reachable();
   }
+  // 짝수 층의 신전: 걸어서 설 수 있는 방 가운데 하나
+  if (open && depth > 0 && depth % 2 === 0) {
+    const stood = q => { const x = q.x | 0, y = floorAt(x, q.y); return y < H - 12 && !isLiquid(m[(y - 2) * W + x]) && [-20, 0, 20].every(u => from[(y - 11) * W + x + u - 3] >= 0 || from[(y - 14) * W + x + u - 3] >= 0); };
+    const spots = grid.filter(q => (q.kind === 'side' || q.kind === 'path') && q !== first && !ends.includes(q) && rooms.every(r => Math.hypot(r.x - q.x, r.y - q.y) > 60) && stood(q)).sort((p, q) => (q.kind === 'side') - (p.kind === 'side') || R() - .5);
+    open = false; for (const q of spots.slice(0, 3)) { const x = q.x | 0, y = floorAt(x, q.y), was = m.slice(); slab(x - 36, x + 36, y - 62, y, EMPTY); slab(x - 38, x + 38, y, y + 5, BRICK); Object.assign(altar, { on: true, x, y, glow: 0 }); if (reachable()) { open = true; break; } for (let i = 0; i < N; i++) if (m[i] !== was[i]) put(i, was[i]); altar.on = false; }
+  }
+  // 홀에는 보스만 있다: 함정도, 고인 액체도, 다른 적도 두지 않는다
+  if (hall.on) { traps = traps.filter(t => !inHall(t.y)); for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); }
   traps = traps.filter(t => t.kind === 'spike' || SOLID[m[t.y * W + t.x - t.s * 3]]);
-  if (!reachable()) generate(stage);
+  // 안내하는 길이 가시 위로 뛰어내리게 하지는 않는다. 걸어서 지나는 가시는 남긴다
+  const drops = t => exits.some(e => (e.way || []).some(p => p.x > t.x - 6 && p.x < t.x + t.w + 6 && t.y - p.y > 18 && t.y - p.y < 85)); traps = traps.filter(t => t.kind !== 'spike' || !drops(t));
+  if (!shop.on || !open) generate(stage);
 }
 // 땅을 파지 않고, 용암에 닿지 않고 입구에서 출구까지 몸이 지나갈 수 있는가. 되면 문마다 그 길을 way 에 남긴다
 const queue = new Int32Array(N), from = new Int32Array(N);
-function reachable() {
-  from.fill(-1); const goal = new Set(exits); let head = 0, tail = 0; const s = (start.y - 12) * W + start.x - 3; queue[tail++] = s; from[s] = s;
-  while (head < tail) {
-    const i = queue[head++], x = i % W, y = (i / W) | 0;
-    for (const e of exits) if (goal.has(e) && Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
-      goal.delete(e); const path = [], way = e.way = []; for (let j = i; j !== s; j = from[j]) path.push([j % W + 3, ((j / W) | 0) + 5]); path.reverse();
-      for (let k = 0; k < path.length; k += 4) { let X = 0, Y = 0, n = 0; for (let u = Math.max(0, k - 14); u <= Math.min(path.length - 1, k + 14); u += 2) { X += path[u][0]; Y += path[u][1]; n++; } X = Math.round(X / n); Y = Math.round(Y / n); if (hits(X - 3, Y - 5, 6, 11)) [X, Y] = path[k]; way.push({ x: X, y: Y }); }
-      if (!goal.size) return true;
-    }
-    for (const n of NB) { const j = i + n; if (from[j] >= 0) continue; from[j] = i; const X = j % W, Y = (j / W) | 0; if (Y > 3 && Y < H - 14 && X > 3 && X < W - 10 && m[j + 5 * W + 3] !== LAVA && !hits(X, Y, 6, 11)) queue[tail++] = j; }
-  }
-  return false;
-}
 function placeTraps(th, safe) {
   const far = (x, y) => safe.every(q => Math.hypot(q.x - x, q.y - y) > 95) && rooms.every(q => Math.hypot(q.x - x, q.y - y) > 26);
   let n = 0;

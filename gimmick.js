@@ -10,7 +10,7 @@ let route = [], ways = []; // ways: 갈림길 앞의 줄기와 가지를 겹치�
 function placeGims() {
   gims.length = lamps.length = decor.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 });
   const [e0, e1] = exits, trunk = p => e0.way.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 16); ways = [e0.way]; if (e1) { const k = e1.way.findIndex(p => !trunk(p)); ways.push(k < 0 ? [] : e1.way.slice(k)); } route = ways.flat();
-  const clear = (x, y, r) => Math.hypot(x - start.x, y - start.y) > 80 && !byExit(x, y, 80) && !inShop(x - 12, y) && !inShop(x + 12, y) && traps.every(t => Math.hypot(t.x + (t.w || 0) / 2 - x, t.y - y) > 34) && gims.every(q => Math.hypot(q.x - x, q.y - y) > r);
+  const clear = (x, y, r) => !inHall(y) && Math.hypot(x - start.x, y - start.y) > 80 && !byExit(x, y, 80) && !inShop(x - 12, y) && !inShop(x + 12, y) && traps.every(t => Math.hypot(t.x + (t.w || 0) / 2 - x, t.y - y) > 34) && gims.every(q => Math.hypot(q.x - x, q.y - y) > r);
   const roof = (x, y) => { let k = 0; while (k < 140 && y - k > 5 && !SOLID[m[(y - k) * W + x]]) k++; return y - k; };
   const flat = (x, f, w) => { for (let u = -w; u <= w; u += 3) if (!SOLID[m[(f + 2) * W + x + u]] || SOLID[m[(f - 4) * W + x + u]] || isLiquid(m[(f - 1) * W + x + u])) return false; return true; };
   // 길을 따라 고른 자리와 아무 데나 고른 자리를 섞는다
@@ -80,11 +80,22 @@ function drawDecor(ox, oy) {
       else if (v === 4) { const L = Math.min(q.h * .4, 24) | 0; f(ink, 0, 0, 1, L); f(ink, -7, L, 15, 6); f('#2f7a62', -6, L, 13, 5); f('#7fd0a8', -6, L, 13, 1); f('#fff0c0', -4, L + 5, 9, 2); }
       else { const b = Math.round(18 + sway * 2), w = tick + q.x >> 4 & 1; f(ink, -9, b, 19, 4); f('#f3e3c3', -8, b - w, 8, 3); f('#f3e3c3', 1, b - w, 8, 3); f('#8e3b3b', 0, b, 1, 4); f('#b8a27a', -6, b + 1 - w, 5, 1); f('#b8a27a', 3, b + 1 - w, 5, 1); }
     } else {
-      if (v < 2) { const L = 10 + q.h * .22 | 0; f('#fff0dc', -14, 8, 29, 1); f('#fff0dc', 0, 0, 1, 8); for (const [a, c, k] of [[-14, '#ffe08a', 0], [-5, '#9adcf0', 5], [5, '#ff9ab8', 2], [14, '#c8f0b0', 6]]) { f('#fff0dc', a, 8, 1, L - k); disc(ink, a, 8 + L - k + 3, 5); disc(c, a, 8 + L - k + 3, 4); if (v) disc(ink, a + 2, 8 + L - k + 2, 3); else f('#fff', a - 1, 8 + L - k + 1, 1, 2); } }
-      else if (v === 2) { for (const [a, b, c, k] of [[-13, -12, '#f07a8a', 0], [0, -12, '#7ac0e0', 1], [-7, -24, '#ffd87a', 2]]) { f(ink, a - 1, b - 1, 14, 14); f(c, a, b, 12, 12); f('#fff4e0', a + 2, b + 2, 8, 8); if (k === 0) disc(c, a + 5.5, b + 5.5, 2.5); else if (k === 1) { f(c, a + 4, b + 3, 4, 6); } else { f(c, a + 5, b + 3, 2, 6); f(c, a + 3, b + 5, 6, 2); } } }
-      else if (v === 3) { const s = q.s, r = Math.sin(tick * .03 + q.x) * .12; vg.save(); vg.translate(x, y); vg.rotate(r); vg.translate(-x, -y); vg.strokeStyle = '#b06a78'; vg.lineWidth = 2; vg.beginPath(); vg.arc(x, y - 22, 21, .75, 2.4); vg.stroke(); f(ink, -10, -17, 21, 9); f('#fff0dc', -9, -16, 19, 7); f('#fff0dc', s * 7 - 2, -25, 6, 12); f('#fff0dc', s * 7 + s * 3 - 1, -24, 6, 5); f('#f07a8a', s * 5 - 2, -26, 3, 11); f(ink, s * 9, -23, 2, 1); f('#7ac0e0', -4, -18, 8, 4); for (const a of [-8, 5]) f('#fff0dc', a, -9, 3, 7); vg.restore(); }
-      else if (v === 4) { for (let u = 0; u < Math.min(q.h - 14, 60); u++) { const a = Math.sin(u * .08 + tick * .02) * u * .05; f('#f4a0b8', a - 7, u, 5, 1); f('#fff0dc', a - 2, u, 5, 1); f('#f4a0b8', a + 3, u, 5, 1); } f('#ffe08a', -9, 8, 19, 3); }
-      else { disc(ink, 0, -10, 11); for (let k = 0; k < 5; k++) { vg.fillStyle = ['#f07a8a', '#fff4e0', '#7ac0e0', '#fff4e0', '#ffd87a'][k]; vg.beginPath(); vg.moveTo(x + .5, y - 9.5); vg.arc(x + .5, y - 9.5, 10, k * 1.257, k * 1.257 + 1.26); vg.fill(); } disc('#fff', 0, -10, 2); }
+      // 요람: 멈추지 않은 보육 기계들
+      const p = brush, metal = (a, b) => p.lg(a, 0, b, 0, '#8a86a0', '#4a465e', '#1c1a2a'), gilt = (a, b) => p.lg(a, 0, b, 0, '#e0b058', '#8a5a24', '#2a180c'); vg.save(); vg.translate(x + .5, y);
+      if (v === 0) { // 천장 집게팔
+        const L = Math.min(q.h * .45, 34), a = Math.sin(tick * .018 + q.x) * 3; p.bx(gilt(-6, 6), -6, 0, 12, 3, .6).ln('#12101c', 4, new Path2D(`M0 2L${5 * q.s} ${L * .5}L${a} ${L}`)).ln('#7a7692', 2.2, new Path2D(`M0 2L${5 * q.s} ${L * .5}L${a} ${L}`)).el('#e0b058', 5 * q.s, L * .5, 2.2).el('#2a180c', 5 * q.s, L * .5, .9); for (const w of [-1, 1]) p.ln('#aab4cc', 1.2, new Path2D(`M${a} ${L}L${a + w * 4} ${L + 3}L${a + w * 1.6} ${L + 7}`)); p.el('#e0b058', a, L, 1.8);
+      } else if (v === 1) { // 매달린 수액 통 셋
+        p.bx(metal(-15, 15), -15, 0, 30, 2.6, .5); for (const [a, k] of [[-10, 5], [0, 11], [10, 7]]) p.ln('#2a2638', 1, new Path2D(`M${a} 2V${k}`)).bx(gilt(a - 3, a + 3), a - 3, k, 6, 2, .4).bx(p.lg(a - 3, 0, a + 3, 0, 'rgba(255,220,150,.85)', 'rgba(190,110,50,.75)'), a - 2.6, k + 2, 5.2, 9, 1).seg('rgba(255,255,255,.6)', .6, a - 1.4, k + 3.4, a - 1.4, k + 9).ln('#6a4a5c', .7, new Path2D(`M${a} ${k + 11}q2 5 0 9`));
+      } else if (v === 2) { // 쌓아 둔 동력 전지
+        for (const [a, b, on] of [[-14, 0, 1], [0, 0, 0], [-7, -12, 1]]) p.bx(metal(a, a + 13), a, b - 12, 13, 12, 1).bx('#0e0c16', a + 2.4, b - 9.6, 8.2, 6.4, .6).bx(on ? '#ffb43c' : '#3a2a20', a + 3.4, b - 8.4, on ? 2 + (tick + q.x >> 4 & 3) * 1.4 : 1.6, 4, .3).bx(gilt(a, a + 13), a, b - 2, 13, 1.2);
+      } else if (v === 3) { // 문이 열린 빈 배양기
+        const k = .55 + Math.sin(tick * .04 + q.x) * .15; p.bx(gilt(-12, 12), -12, -5, 24, 5, 1).bx(metal(-11, 11), -11, -31, 22, 5, 1.6).bx('rgba(18,14,30,.9)', -9, -26, 18, 21, 1).bx(p.rg(0, -14, 14, `rgba(255,210,130,${k})`, 'rgba(150,80,50,.35)', 'rgba(20,14,30,0)'), -9, -26, 18, 21).ln('#2a2638', 1.4, 'M-5 -26C-5 -19 1 -20 1 -13M5 -26V-18').seg('rgba(255,255,255,.5)', .8, -7, -24, -7, -9).bx('#0e0c16', -4, -4, 8, 2.6, .4).ln('#8ff5c0', .5, 'M-3 -2.7H-.8L0 -3.7L1 -1.9H3');
+      } else if (v === 4) { // 늘어진 전선 다발
+        const L = Math.min(q.h - 14, 60); for (const [a, c, k] of [[-3, '#2a2638', 1], [0, '#5a3a2c', .8], [3, '#3a4456', .9]]) { const w = Math.sin(tick * .02 + a) * 2; p.ln('#0e0c16', 2.2, new Path2D(`M${a} 0Q${a + w} ${L * k * .6} ${a * 1.6 + w} ${L * k}`)).ln(c, 1.3, new Path2D(`M${a} 0Q${a + w} ${L * k * .6} ${a * 1.6 + w} ${L * k}`)).bx('#e0b058', a * 1.6 + w - 1, L * k - 1, 2, 3, .3); } p.bx(gilt(-7, 7), -7, 0, 14, 3, .6);
+      } else { // 압력 통
+        p.bx(metal(-9, 9), -9, -22, 18, 21, 4).bx(gilt(-10, 10), -10, -17, 20, 1.8).bx(gilt(-10, 10), -10, -6, 20, 1.8).bx('#1c1a2a', -8, -2, 4, 2).bx('#1c1a2a', 4, -2, 4, 2).el('#e0b058', 0, -11, 3.6).el('#f0e6d0', 0, -11, 2.8); const a = -2.2 + Math.sin(tick * .05 + q.x) * .5; p.seg('#a8300c', .7, 0, -11, Math.cos(a) * 2.3, -11 + Math.sin(a) * 2.3).ln('#7a7692', 1.6, 'M0 -22V-26H6');
+      }
+      vg.restore();
     }
   }
 }
@@ -180,7 +191,7 @@ function stepGims() {
 // ---------- 그림 ----------
 const LAMP = [['#ffcf6a', '#fff8dc'], ['#6ab4ff', '#dff2ff'], ['#ff7a4a', '#ffe0c0']];
 // 구역의 문장: 잎, 종, 등, 톱니, 초승달, 책. 0 은 해 뜨는 바깥
-const EMBLEMS = [['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...'], ['....##.', '..####.', '.#####.', '.####..', '.###...', '#......', '.......'], ['...#...', '..###..', '..###..', '..###..', '.#####.', '...#...', '.......'], ['...#...', '..###..', '.#####.', '.#.#.#.', '.#####.', '..###..', '...#...'], ['.#.#.#.', '.#####.', '##...##', '.#...#.', '##...##', '.#####.', '.#.#.#.'], ['..###..', '.##....', '##.....', '##.....', '##.....', '.##...#', '..####.'], ['.......', '###.###', '#..#..#', '#..#..#', '#..#..#', '###.###', '...#...']];
+const EMBLEMS = [['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...'], ['....##.', '..####.', '.#####.', '.####..', '.###...', '#......', '.......'], ['...#...', '..###..', '..###..', '..###..', '.#####.', '...#...', '.......'], ['...#...', '..###..', '.#####.', '.#.#.#.', '.#####.', '..###..', '...#...'], ['.#.#.#.', '.#####.', '##...##', '.#...#.', '##...##', '.#####.', '.#.#.#.'], ['.#####.', '..###..', '.#...#.', '.#.#.#.', '.#...#.', '..###..', '.#####.'], ['.......', '###.###', '#..#..#', '#..#..#', '#..#..#', '###.###', '...#...']];
 function emblem(q, k, x, y, s, c) { q.fillStyle = c; EMBLEMS[k].forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === '#') q.fillRect(x + i * s, y + j * s, s, s); }); }
 function drawGims(ox, oy) {
   const ink = '#0d0a16', T = theme, moon = css(T.moon);

@@ -6,7 +6,7 @@ function loadBest() { try { record = +localStorage.getItem(bestKey()) || 0; } ca
 // 사람마다 따로 가지는 상태. P 는 지금 계산하는 사람, me 는 이 화면의 주인. 혼자 하면 둘은 늘 같다
 const newHand = () => ({ l: 0, r: 0, u: 0, dig: 0, grab: 0, use: 0, mx: .65, my: .4 });
 const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0 }, scarf: Array.from({ length: 12 }, () => ({ x: 0, y: 0 })) });
-const maxFuel = () => 100 + lv.fuel * 40;
+const maxFuel = () => 60 + lv.fuel * 25;
 const cam = { x: 0, y: 0 };
 const input = newHand(), team = [person(0, input)]; loadBest(); // tap: 프레임보다 짧게 누른 키도 잠시 기억한다
 let P = team[0], me = P, bombCount = 4, stop = 0, lost = 0;
@@ -30,7 +30,7 @@ let noise = 0;
 const ear = { x: 0, y: H, lock: 0, age: 0 }; // age: 마지막 소리가 난 뒤 지난 틱
 function makeNoise(v, x, y, lock) {
   if (!depth) return;
-  v *= muffle(x, y); if (!v) return; if (full('cat')) v *= .35; hearNoise(v, x, y);
+  v *= muffle(x, y); if (!v) return; if (full('cat')) v *= .35; v = bottle(v, x, y, lock); hearNoise(v, x, y);
   noise = Math.min(100, noise + v * (.75 + depth * .11));
   if (lock) { ear.x = x; ear.y = y; ear.lock = lock; ear.age = 0; } else if (!ear.lock) { ear.x = x; ear.y = y; ear.age = 0; }
 }
@@ -44,7 +44,7 @@ function stepParts() {
     const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy) || 1;
     if ((p.c === GEM || p.c === GOLD) && !p.dust && d < 70 && p.t > 8 && !P.dead) {
       const sp = Math.min(5.5, 1 + p.t * .15); p.x += dx / d * sp; p.y += dy / d * sp;
-      if (d < 7) { if (role !== 'guest') { const v = (p.c === GEM ? 5 : 2) * (P.held && P.held.name === 'crown' ? 2 : 1); money += v; total += v; sfx.gem(); } dead = true; }
+      if (d < 7) { if (role !== 'guest') { const v = (p.c === GEM ? 3 : 1) * (P.held && P.held.name === 'crown' ? 2 : 1); money += v; total += v; sfx.gem(); } dead = true; }
     } else {
       p.vy += .13; const n = Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy), 1));
       for (let q = 0; q < n && !dead; q++) {
@@ -74,7 +74,6 @@ function crumbs(cx, cy, r, n) {
 }
 function explode(cx, cy, r) {
   whom(cx, cy);
-  if (r === 18 && has('cracker')) r = 27;
   P.shake = Math.min(12, P.shake + r * .45); P.flash = Math.min(.5, P.flash + r * .018); sfx.boom(r); makeNoise(r, cx, cy, 200);
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
     const d = Math.hypot(x, y), X = cx + x, Y = cy + y;
@@ -117,12 +116,13 @@ function addLoot(name, x, y) {
   loot.push(t);
 }
 function fillRooms() {
-  const th = now; loot.length = 0; let k = rnd(5), egg = false; const hid = rooms.filter(r => r.kind === 'vault'), gift = (hid.length ? hid : rooms)[rnd((hid.length ? hid : rooms).length)];
-  const box = depth === 1 ? (hid.length > 1 ? hid : rooms).find(r => r !== gift) : null; // 오르골은 첫 층에만 있다
+  const th = now; loot.length = 0; let k = rnd(5), egg = false; const hid = rooms.filter(r => r.kind === 'vault'), open1 = rooms.filter(r => r.kind !== 'vault'), spots = depth === 1 && open1.length ? open1 : hid.length ? hid : rooms, gift = spots[rnd(spots.length)];
+  const box = depth === 1 ? rooms.find(r => r !== gift && r.kind === 'vault') || rooms.find(r => r !== gift && r.kind === 'side') || rooms.find(r => r !== gift) : null; // 오르골은 첫 층에만 있다
+  const holy = depth % 2 && depth < FLOORS ? placeOffer(open1.filter(r => r !== gift && r !== box)) : null;
   for (const r of rooms) {
-    if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
+    if (r === holy) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
     let n = r.kind === 'vault' ? th.vault[rnd(3)] : r.kind === 'path' ? (R() < .7 ? 'vase' : 'crown') : th.loot[k++ % th.loot.length];
-    if (n === 'egg' && egg) n = 'sun'; if (n === 'egg') egg = true;
+    if (n === 'egg' && level().hunter !== 'worm') n = 'idol'; if (n === 'egg' && egg) n = 'sun'; if (n === 'egg') egg = true;
     if (r === gift) { addGood(pickRelic(), r.x, r.y, 0); continue; } // 맵마다 유물 하나는 공짜로 숨어 있다
     addLoot(n, r.x, r.y);
   }
@@ -142,7 +142,7 @@ function damageLoot(t, part) {
   pop(x, t.y - 4, '-' + won(cut), '#cf7a68'); makeNoise((3 + part * 14) * (has('mitts') ? .3 : 1), x, y);
   for (let q = 0; q < 6 + part * 30; q++) toss(x, y, (R() - .5) * 4, -R() * 3, t.name === 'idol' || t.name === 'crown' ? GOLD : GLASS, true);
   if (t.v > 0) { sfx.crack(part); return; }
-  spill(t, x, y); sfx.shatter(); P.shake = Math.max(P.shake, 5); for (let q = 0; q < 50; q++) toss(x, y, (R() - .5) * 6, -R() * 4, q & 1 ? GLASS : BRICK, true);
+  spill(t, x, y); if (has('cracker')) shock(x, y, 56, 60); sfx.shatter(); P.shake = Math.max(P.shake, 5); for (let q = 0; q < 50; q++) toss(x, y, (R() - .5) * 6, -R() * 4, q & 1 ? GLASS : BRICK, true);
 }
 // 들고 있는 동안의 능력. 해골은 stepMobs, 금불상은 hurt, 알은 stepWorm 에서 처리한다
 function power(t, cx, cy) {
@@ -158,11 +158,11 @@ function power(t, cx, cy) {
 // 깨진 항아리와 상자에서는 쓸모 있는 것이 나온다
 function spill(t, x, y) {
   if (t.name === 'vase') {
-    const q = R(); if (q < .22 && P.hp < 9) { P.hp++; pop(x, y - 8, '♥', '#cf5a4e', true); sfx.buy(); } else if (q < .5) { bombCount++; pop(x, y - 8, '+1', '#c98a52', true); } else for (let k = 0; k < 14; k++) toss(x, y, (R() - .5) * 4, -1 - R() * 3, R() < .25 ? GEM : GOLD);
+    const q = R(); if (q < .3 && P.hp < 9) { heal(1); pop(x, y - 8, '+', '#cf5a4e', true); sfx.buy(); } else for (let k = 0; k < 14; k++) toss(x, y, (R() - .5) * 4, -1 - R() * 3, R() < .25 ? GEM : GOLD);
   }
-  if (t.name === 'chest') { bombCount += 3; pop(x, y - 8, '+3', '#c98a52', true); for (let k = 0; k < 24; k++) toss(x, y, (R() - .5) * 5, -1 - R() * 3, R() < .4 ? GEM : GOLD); }
+  if (t.name === 'chest') { for (let k = 0; k < 60; k++) toss(x, y, (R() - .5) * 5, -1 - R() * 3, R() < .4 ? GEM : GOLD); }
 }
-const REACH = 46, inExit = (x, y) => exits.some(e => Math.abs(x - e.x) < 34 && y > e.y - 48 && y < e.y + 3);
+const REACH = 46, inExit = (x, y) => exits.some(e => !guarded(e) && Math.abs(x - e.x) < 34 && y > e.y - 48 && y < e.y + 3);
 function stepLoot() {
   everyone(() => {
     if (!P.held || P.in.grab && !P.dead && P.held.v > 0) return; const both = holders(P.held).length > 1;
@@ -179,8 +179,10 @@ function stepLoot() {
     const t = loot[q], { w, h, mass, frag } = t.k, hands = holders(t), lifted = hands.length > 0; if (t.hit > 0) t.hit--;
     if (t.v <= 0) { loot.splice(q, 1); continue; }
     const cx = t.x + w / 2, cy = t.y + h / 2; if (lifted) P = hands[0]; else whom(cx, cy);
+    if (!lifted && t.moved && OFFER[t.name] && onAltar(cx, cy)) { if (++t.sell > 18) { loot.splice(q, 1); offer(t, cx, cy); } continue; }
     if ((t.sale || inExit(cx, cy) && t.moved && !t.keep) && !lifted) {
       if (++t.sell > 18) {
+        if (curses.has('glass')) t.v *= 2;
         if (t.name === 'egg') { noise = 100; worm.rest = 0; ear.lock = 0; ear.x = P.x + 3; ear.y = P.y + 5; ear.age = 0; }
         money += t.v; total += t.v; hauled.push(t.name); pop(cx, t.y - 8, '+' + won(t.v), '#e3c486', true); sfx.sell(); buzz(30); P.shake = Math.max(P.shake, 3);
         for (let k = 0; k < 40; k++) toss(cx, cy, (R() - .5) * 5, -1 - R() * 4, GOLD, true);
@@ -245,7 +247,7 @@ function reach() {
   return bestT;
 }
 function tryGrab() {
-  const bestT = reach(); if (bestT) { P.held = bestT; bestT.moved = true; bestT.sale = false; for (const b of bats) if (b.load === bestT) b.load = null; bestT.thief = null; sfx.grab(); if (bestT.trap) collapse(bestT); if (bestT.relic && !bestT.price) equip(bestT); }
+  if (hookOn()) return; const bestT = reach(); if (bestT) { P.held = bestT; bestT.moved = true; bestT.sale = false; for (const b of bats) if (b.load === bestT) b.load = null; bestT.thief = null; sfx.grab(); if (bestT.trap) collapse(bestT); if (bestT.relic && !bestT.price) equip(bestT); }
 }
 
 // ---------- 사람 ----------
@@ -270,7 +272,7 @@ function hurt(v, by) {
   P.hp -= v; killer = by || ''; P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 6); sfx.hurt(); stop = 5; buzz(40);
   if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
 }
-const HARD = c => c === BRICK ? (full('mole') ? .22 : 0) : c === STONE || c === ICE ? (full('mole') ? .32 : .15) : c === DIRT || c === WOOD ? .4 : 1;
+const HARD = c => c === BRICK ? (curses.has('hunger') ? .3 : full('mole') ? .22 : kit.drill ? .1 : 0) : c === STONE || c === ICE ? (curses.has('hunger') ? .4 : full('mole') ? .32 : kit.drill ? .28 : .05) : c === DIRT || c === WOOD ? .4 : 1;
 // 드릴은 땅에 닿으면 몸째 끌고 들어간다. 오래 파면 과열되고, 도시의 벽돌은 뚫지 못한다
 function drill(gx, gy, ax, ay) {
   const tx = gx + ax * 12, ty = gy + ay * 12; let got = 0, left = 22 + lv.drill * 6, hard = 0; const r = 8;
@@ -278,13 +280,16 @@ function drill(gx, gy, ax, ay) {
   P.beam = { x: tx, y: ty, on: got > 0, hard: hard > got }; sfx.motor(got > 0 ? hard > got ? 2 : 1 : .4);
   if (got > 1) { P.grind = 7; crumbs(tx, ty, r + 3, 40); }
   if (hard > 6 && R() < .6) toss(tx, ty, -ax * 3 + (R() - .5) * 3, -ay * 3 + (R() - .5) * 3, FIRE, true); if (hard && !got && tick % 7 === 0) sfx.block();
-  P.heat += (got > 1 ? hard > 6 ? .85 : .5 : hard ? .6 : .12) / (1 + lv.drill * .22);
-  makeNoise((got ? .4 : .05) * (full('mole') ? .2 : 1), gx, gy); if (got) P.shake = Math.max(P.shake, hard > got ? 1.7 : 1.1);
+  P.heat += (got > 1 ? hard > 6 ? .85 : .5 : hard ? .6 : .12) / (1 + lv.drill * .22) * (curses.has('hunger') ? 0 : kit.drill ? .8 : 1.35);
+  if (curses.has('hunger') && got && tick % 5 === 0) { if (money > 0) money = Math.max(0, money - 2); else if ((P.starve = (P.starve || 0) + 1) > 24) { P.starve = 0; hurt(1, 'burn'); } }
+  makeNoise((got ? .4 : .05) * (full('mole') ? .2 : 1) * (kit.drill ? .85 : 1.4) * (has('socks') ? .6 : 1), gx, gy); if (got) P.shake = Math.max(P.shake, hard > got ? 1.7 : 1.1);
   const near = (o, w, h) => { const dx = o.x + w / 2 - gx, dy = o.y + h / 2 - gy, al = dx * ax + dy * ay; return al > -2 && al < 21 + w / 2 && Math.abs(dx * ay - dy * ax) < 10; }, v = (2.4 + lv.drill * .4) * might();
   const bite = o => { P.heat += .25; P.inv = Math.max(P.inv, 8); if (tick % 4 === 0) { sfx.bite(); P.shake = Math.max(P.shake, 2); toss(o.x + 4, o.y + 3, ax * 2 + (R() - .5) * 3, -1 - R() * 2, o.c || BRICK, true); } };
-  for (const s of slimes) if (near(s, 8, 6)) { s.hp -= v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
+  for (const s of slimes) if (near(s, 8, 6)) { s.hp -= s.beetle && !s.flip ? v * .25 : v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
   if (worm.on && near(worm, 0, 0)) hitWorm(1 * might(), true);
+  if (smith.on && !smith.dying && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, smith, SMW, SMH)) grindSmith(v, tx, ty, ax);
+  if (foe.on && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, foe, FOEW, FOEH)) grindFoe(v, tx, ty, ax);
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
 // 둘이 할 때 쓰러지면 짐이 된다. 친구가 끌고 갈 수 있고, 하트를 나눠 받으면 일어난다
@@ -311,10 +316,7 @@ function drive(swim, wish, load) {
   P.air = P.ground ? 0 : P.air + 1; if (full('bat') && !P.in.u) P.fuel = Math.min(maxFuel(), P.fuel + 1.6);
   if (P.ground) P.fuel = Math.min(maxFuel(), P.fuel + 2.6);
   if ((P.in.u || P.tap.u) && P.air < 7 && P.vy > -1) { P.tap.u = 0; P.air = 9; P.vy = -2.9; sfx.jump(); }
-  else if (P.in.u && !swim && P.vy > -1.7 && P.fuel > 0) {
-    P.jet = true; P.fuel -= .85; P.vy -= .36 - Math.min(.13, load * .025);
-    if (P.vy < -2.1) P.vy = -2.1; if (role === 'guest') return; sfx.hiss(2); if (!has('socks')) makeNoise(.05, P.x, P.y); toss(P.x + (P.face > 0 ? 0 : 6), P.y + 9, (R() - .5) * .8, 1.5 + R(), FIRE, true);
-  }
+  else second(swim, load);
 }
 function push(ax, ay) {
   if (P.grind <= 0) return; const sp = 1.12 + lv.drill * .12; P.vx += (ax * sp - P.vx) * .35; P.vy += (ay * sp - P.vy) * .35; P.drop = 0; P.jet = false;
@@ -326,7 +328,7 @@ function travel(swim) {
   const fall = P.vy; unbury(P, 6, 11);
   // 머리가 모서리에 살짝 걸리면 옆으로 비켜 올라간다
   if (P.vy < 0 && hits(P.x, P.y - 1, 6, 11)) for (const o of [1, -1, 2, -2, 3, -3]) if (!hits(P.x + o, P.y - 1, 6, 11) && !hits(P.x + o, P.y, 6, 11)) { P.x += o; break; } move(P, 6, 11, P.ground || fall >= 0 ? 4 : 2);
-  P.fell = fall; if (P.ground) { if (P.drop > 130 && !swim && !has('cape')) hurt(P.drop > 230 ? 2 : 1, 'fall'); P.drop = 0; } else if (fall > .6 && !swim) P.drop += fall; else P.drop = 0;
+  P.fell = fall; if (P.ground) { if (P.drop > 170 && !swim && !has('cape')) hurt(P.drop > 300 ? 2 : 1, 'fall'); P.drop = 0; } else if (fall > .6 && !swim) P.drop += fall; else P.drop = 0;
   P.step += Math.abs(P.vx);
 }
 function stepPlayer() {
@@ -337,7 +339,7 @@ function stepPlayer() {
   // 용암은 순식간에, 불과 산은 조금씩 하트를 깎는다
   P.burn = Math.max(0, P.burn - .01) + t[LAVA] * .03 + t[FIRE] * .0025 + t[ACID] * .0014; if (P.burn >= 1) { P.burn = 1; if (P.inv < 45) { P.burn = 0; hurt(1, 'burn'); } }
   if (P.dead) return;
-  drive(swim, wish, load);
+  if (curses.has('glass')) P.hp = Math.min(P.hp, 1); if (!mantle(wish, swim) && !reel()) drive(swim, wish, load);
   const { gx, gy, ax, ay } = aim(); if (!thumb() || aimed()) P.face = ax < 0 ? -1 : 1; else if (wish) P.face = Math.sign(wish);
   if (P.in.grab && !P.held) tryGrab();
   if (P.jam > 0) { P.jam--; P.heat = Math.max(0, P.heat - 1); P.grind = 0; if (tick % 3 === 0) toss(gx + ax * 8, gy + ay * 8, (R() - .5), -1 - R(), SMOKE, true); if (P.in.dig && tick % 24 === 0) sfx.no(); }
@@ -347,14 +349,14 @@ function stepPlayer() {
   if ((P.in.use || P.tap.use) && !P.bombCd) {
     P.tap.use = 0; P.bombCd = 26;
     if (stealing() && here()) { if (money < P.held.price) return sfx.no(); money -= P.held.price; equip(P.held); sfx.sell(); return; }
-    const pal = fallen(); if (pal) { if (P.hp < 2) return sfx.no(); P.hp--; pop(pal.x + 3, pal.y - 8, '♥', '#cf5a4e', true); standUp(pal, 1); sfx.buy(); return; }
+    const pal = fallen(); if (pal) { if (P.hp < 2) return sfx.no(); P.hp--; pop(pal.x + 3, pal.y - 8, '+', '#cf5a4e', true); standUp(pal, 1); sfx.buy(); return; }
     // 서 있는 친구가 같은 문 앞에 와야 함께 떠난다
     const door = nearExit(); if (door) { const two = team.find(p => p !== P && !p.dead); if (two && !atDoor(two, door)) { pop(door.x, door.y - 58, '1/2', '#fff', true); return sfx.no(); } leave(door); return; }
-    if (bombCount > 0) { bombCount--; bombs.push({ x: gx - 1, y: gy - 2, vx: ax * 4.2 + P.vx * .5, vy: ay * 4.2 - .8, t: 80 }); } else sfx.no();
+    useTool(gx, gy, ax, ay);
   }
   travel(swim);
 }
-const atDoor = (p, e) => Math.abs(p.x + 3 - e.x) < 20 && Math.abs(p.y + 11 - e.y) < 14, nearExit = () => exits.find(e => atDoor(P, e));
+const atDoor = (p, e) => Math.abs(p.x + 3 - e.x) < 20 && Math.abs(p.y + 11 - e.y) < 14, nearExit = () => exits.find(e => atDoor(P, e) && !guarded(e));
 
 // ---------- 함정 ----------
 const arrows = [];
@@ -388,13 +390,6 @@ function stepTraps() {
   }
   P = me;
 }
-function stepBombs() {
-  for (let k = bombs.length - 1; k >= 0; k--) {
-    const b = bombs[k]; b.vy += .16; const vx = b.vx, vy = b.vy; move(b, 3, 3, 1);
-    if (b.vx === 0 && vx) b.vx = -vx * .5; if (b.ground) { b.vy = -vy * .4; b.vx *= .8; }
-    if (--b.t <= 0) { bombs.splice(k, 1); explode(b.x + 1 | 0, b.y + 1 | 0, 18); }
-  }
-}
 
 // ---------- 눈먼 땅벌레: 마지막으로 들은 소리를 향해 땅을 뚫고 온다 ----------
 const worm = { on: false, x: 0, y: 0, a: 0, seg: [], flee: 0, quiet: 0, hp: 100, hit: 0, bite: 0, rest: 0 };
@@ -409,11 +404,9 @@ function hitWorm(v, soft) {
   worm.flee = 1; sfx.roar(); P.shake = 9; for (let k = 0; k < 24; k++) toss(worm.x, worm.y, (R() - .5) * 5, -R() * 4, GEM);
 }
 function stepWorm() {
-  ear.age++; if (ear.lock > 0) ear.lock--; noise = Math.max(0, noise - .055);
-  // 오래 머물수록 바닥 소음이 오르고, 시간이 다 되면 땅벌레가 사람을 직접 쫓는다
-  const late = stageT / (STAGES[stage - 1].time * 60); noise = Math.max(noise, Math.min(1, late) * 55); if (late > 1) { whom(ear.x, ear.y); if (!ear.lock) { ear.x = P.x + 3; ear.y = P.y + 5; ear.age = 0; } worm.rest = Math.min(worm.rest, 240); }
+  ear.age++; if (ear.lock > 0) ear.lock--; noise = Math.max(curses.has('gaze') ? 42 : 0, noise - .055);
   const egg = angryEgg(); if (egg) { noise = Math.max(noise, 70); if (!ear.lock) { ear.x = egg.x + 5; ear.y = egg.y + 6; } }
-  if (!worm.on) { if (worm.rest > 0) worm.rest--; else if (noise > 99 || egg || late > 1) callWorm(); P = me; return; }
+  if (!worm.on) { if (worm.rest > 0) worm.rest--; else if (level().hunter === 'worm' && (noise > 99 || egg)) callWorm(); P = me; return; }
   if (worm.hit > 0) worm.hit--; if (worm.bite > 0) worm.bite--;
   const keep = egg && holders(egg)[0], ally = !!keep; if (!worm.flee) everyone(() => { P.shake = Math.max(P.shake, clamp(2.6 - Math.hypot(P.x + 3 - worm.x, P.y + 5 - worm.y) / 70, 0, 2.6)); }); if (ally) P = keep; else whom(worm.x, worm.y);
   const px = P.x + 3, py = P.y + 5, dp = Math.hypot(px - worm.x, py - worm.y), top = 16;
@@ -458,13 +451,14 @@ function stepWorm() {
 // 땅벌레가 가까울수록 커지는 심장 소리
 const hum = () => sfx.danger(mode === 'play' && worm.on && !worm.flee ? clamp(1.15 - Math.hypot(me.x + 3 - worm.x, me.y + 5 - worm.y) / 260, .12, 1) : 0);
 
-// ---------- 슬라임, 거미, 도둑 박쥐: 조용하면 잠들어 있다 ----------
+// ---------- 감지기, 집게 기계, 회수 드론: 조용하면 꺼져 있다 ----------
 const slimes = [], bats = [];
 function spawnMobs() {
-  slimes.length = bats.length = 0; const th = now, far = (x, y) => Math.hypot(x - start.x, y - start.y) > 130; let n = 0;
+  slimes.length = bats.length = 0; const th = now, far = (x, y) => Math.hypot(x - start.x, y - start.y) > 130 && !inHall(y); let n = 0;
   const floorY = (x, y, w, h) => !hits(x, y, w, h) && hits(x, y + 1, w, h), roofY = (x, y, w, h) => !hits(x, y, w, h) && hits(x, y - 1, w, h);
-  const mob = (x, y, c, hang) => ({ x, y, vx: 0, vy: 0, c, hp: hang ? 14 : 28, hop: rnd(60), hit: 0, sq: 0, awake: !hang && R() < [0, 0, .08, .16, .3, .45][depth], spider: hang, hang });
+  const mob = (x, y, c, hang) => ({ x, y, vx: 0, vy: 0, c, hp: hang ? 14 : 28, hop: rnd(60), hit: 0, sq: 0, awake: !hang && R() < [0, 0, .08, .16, .3, .4, .45][depth], spider: hang, hang });
   for (let k = 0; k < 60000 && n < th.slimes; k++) { const x = 10 + rnd(W - 24), y = 10 + rnd(H - 24); if (floorY(x, y, 8, 6) && far(x, y) && !inShop(x, y)) { slimes.push(mob(x, y, th.slime[rnd(th.slime.length)], false)); n++; } }
+  for (let k = 0, q = 0; k < 60000 && q < th.beetles; k++) { const x = 10 + rnd(W - 24), y = 10 + rnd(H - 24); if (floorY(x, y, 8, 6) && far(x, y) && !inShop(x, y)) { slimes.push(Object.assign(mob(x, y, STONE, false), { beetle: true, flip: 0, dir: R() < .5 ? 1 : -1, hp: 60 })); q++; } }
   for (let k = 0, q = 0; k < 60000 && q < th.spiders; k++) { const x = 10 + rnd(W - 24), y = 10 + rnd(H - 24); if (roofY(x, y, 8, 6) && far(x, y) && !hits(x, y + 24, 8, 6)) { slimes.push(mob(x, y, STONE, true)); q++; } }
   for (let k = 0; k < 60000 && bats.length < th.bats; k++) { const x = 10 + rnd(W - 24), y = 10 + rnd(H - 24); if (roofY(x, y, 7, 5) && far(x, y) && !inShop(x, y)) bats.push({ x, y, vx: 0, vy: 0, hp: 8, awake: false, load: null, cd: 0, turn: R() * 6 }); }
 }
@@ -477,7 +471,7 @@ function stomp(o, w, h) {
 function stepMobs() {
   const loud = (o, r) => Math.hypot(ear.x - o.x, ear.y - o.y) < r * (.4 + noise / 60) && noise > 14 && !has('bell') && !(P.held && P.held.name === 'musicbox');
   for (let k = slimes.length - 1; k >= 0; k--) {
-    const s = slimes[k]; whom(s.x, s.y); const scared = !!P.held && P.held.name === 'skull', dx = P.x - s.x, dy = P.y - s.y, d = Math.hypot(dx, dy); if (d > 260) continue;
+    const s = slimes[k]; whom(s.x, s.y); const scared = !!P.held && P.held.name === 'skull', lure = ringing(s.x, s.y, 190), dx = (lure ? lure.x : P.x) - s.x, dy = (lure ? lure.y : P.y) - s.y, d = Math.hypot(dx, dy); if (d > 260) continue;
     if (s.hang) { // 거미는 바로 밑을 지나가면 떨어진다
       if (s.hp > 0 && !(!scared && Math.abs(dx + 1) < 13 && dy > 0 && dy < 115 && !P.dead) && hits(s.x, s.y - 1, 8, 6)) continue; s.hang = false; s.awake = true; s.hop = 8; sfx.screech();
     }
@@ -486,8 +480,8 @@ function stepMobs() {
     const t = touching(s, 8, 6); s.vy += t.liquid > 20 ? .03 : .15; if (t.liquid > 20) s.vy *= .92;
     if (s.c !== LAVA) s.hp -= t[LAVA] * .12 + t[FIRE] * .1; else s.hp -= t[WATER] * .1; if (s.c !== ACID) s.hp -= t[ACID] * .06;
     const was = s.ground; unbury(s, 8, 6); move(s, 8, 6, 2); if (s.ground && !was) s.sq = 6; if (s.sq > 0) s.sq--;
-    if (s.ground) { s.vx *= .7; if (s.awake && --s.hop <= 0 && !P.dead) { s.hop = s.spider ? 18 + rnd(24) : 35 + rnd(50); s.vy = -2.4 - R(); s.vx = (d < 150 ? Math.sign(dx) * (scared ? -1.5 : 1) : R() < .5 ? 1 : -1) * (1 + R()); } }
-    if (!stomp(s, 8, 6) && !P.dead && !P.inv && s.awake && overlap(P, 6, 11, s, 8, 6)) { hurt(1, s.spider ? 'spider' : 'slime'); P.vx = Math.sign(dx || 1) * 3; P.vy = -2.2; }
+    if (s.ground) { s.vx *= .7; if (s.awake && !s.beetle && --s.hop <= 0 && !P.dead) { s.hop = s.spider ? 18 + rnd(24) : 35 + rnd(50); s.vy = -2.4 - R(); s.vx = (d < 150 ? Math.sign(dx) * (scared ? -1.5 : 1) : R() < .5 ? 1 : -1) * (1 + R()); } }
+    if (s.beetle) stepBeetle(s, dx, dy, d); else if (!stomp(s, 8, 6) && !P.dead && !P.inv && s.awake && overlap(P, 6, 11, s, 8, 6)) { hurt(1, s.spider ? 'spider' : 'slime'); P.vx = Math.sign(dx || 1) * 3; P.vy = -2.2; }
     if (s.hp <= 0) {
       for (let q = 0; q < 60; q++) toss(s.x + R() * 8, s.y + R() * 6, (R() - .5) * 4, -R() * 3.5, s.c, s.spider);
       for (let q = 0; q < 4; q++) toss(s.x + 4, s.y + 2, (R() - .5) * 3, -2 - R() * 2, GOLD);
@@ -500,7 +494,7 @@ function stepMobs() {
     if (b.hp <= 0) { if (b.load) b.load.thief = null; sfx.screech(); for (let q = 0; q < 5; q++) toss(b.x + 3, b.y + 2, (R() - .5) * 3, -R() * 3, GOLD); onKill(); bats.splice(k, 1); continue; }
     if (!b.awake) { if (d < 26 || (tick % 30 === 0 && loud(b, 85))) { b.awake = true; sfx.screech(); } continue; }
     if (b.cd > 0) b.cd--; b.turn += .13;
-    let tx = P.x, ty = P.y - 4; if (scared && d < 130) { tx = b.x * 2 - P.x; ty = b.y * 2 - P.y; }
+    let tx = P.x, ty = P.y - 4; if (scared && d < 130) { tx = b.x * 2 - P.x; ty = b.y * 2 - P.y; } const lure = ringing(b.x, b.y, 190); if (lure) { tx = lure.x; ty = lure.y - 6; }
     if (b.load && (holders(b.load).length || b.load.v <= 0 || !loot.includes(b.load))) b.load = null;
     if (b.load) { const t = b.load; tx = b.x + (b.x - P.x) * 2; ty = b.y - 30; t.vx = b.x + 3.5 - t.x - t.k.w / 2; t.vy = b.y + 5 - t.y - .17; t.vx = clamp(t.vx, -2, 2); t.vy = clamp(t.vy, -2, 2); if (Math.hypot(t.x - b.x, t.y - b.y) > 24) { t.thief = null; b.load = null; b.cd = 120; } }
     else {
@@ -518,27 +512,27 @@ function stepMobs() {
 
 // ---------- 판의 흐름 ----------
 function startStage() {
-  if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); } else buildHub(); rings.length = 0; banner = null;
+  if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeFoe(); placeSmith(); flockRest = 0; } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
-  clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; worm.on = false; worm.rest = 0; ear.lock = 0; killer = ''; lost = 0;
-  for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0 }); p.tap.u = p.tap.use = 0; }
+  clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; worm.on = false; worm.rest = 0; ear.lock = 0; killer = ''; lost = 0;
+  for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
   touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;
   cam.x = clamp(P.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? P.y - VH / 2 : hubEye(), 0, H - VH - 2); if (role === 'host') sendStage();
 }
 // 지나온 구역, 화나게 한 주인, 판 보물. from 은 개발용: 그 구역부터 시작하고 기록을 남기지 않는다
-let runFrom = 1; const trail = [], robbed = new Set(), hauled = [], PRELUDE = { 0: [], 1: [], 2: [1], 3: [1], 6: [1, 2], 4: [1, 3], 5: [1, 2, 4, 3] };
+let runFrom = 1; const trail = [], robbed = new Set(), hauled = [], PRELUDE = { 0: [], 1: [], 2: [1], 3: [1], 6: [1, 2], 4: [1, 3, 6], 5: [1, 3, 6, 4] };
 // 0 은 로비다
-function newRun(from = 1) {
+function newRun(from = 1, gear = null) {
   if (from && role === 'solo' && net.wire) quitNet();
   const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
-  money = shownMoney = 260 * past.length; total = 0; bombCount = from ? 4 : 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); startStage(); setMode('play');
+  money = shownMoney = 260 * past.length; total = 0; bombCount = 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); resetKit(); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); trial = gear; if (gear) Object.assign(kit, { tool: gear.tool, load: gear.load && { ...gear.load } }); startStage(); if (gear) placeTrial(); setMode('play');
 }
 function setMode(v) { mode = v; modeT = 0; sfx.danger(0); }
 function saveBest() { if (runFrom === 1 && total > record) { record = total; try { localStorage.setItem(bestKey(), record); } catch { /* 저장소를 못 쓰는 환경 */ } } }
 // 든 채로 승강기를 타면 다음 맵까지 가져간다. 쓰러진 친구는 다음 층에서 일어나고, 데려가면 더 건강하다
 function leave(door) {
-  if (!depth) { sfx.honk(); newRun(1); return; }
+  if (!depth) { sfx.honk(); if (door.trial) newRun(door.to, { tool: kit.tool, load: kit.load }); else newRun(1); return; }
   for (const p of team) if (p.body) p.hp = holders(p.body).length ? 3 : 1;
   for (const p of team) p.carry = p.held && p.held.mate == null && !team.some(q => q.carry === p.held) ? p.held : null;
   for (const p of team) p.held = null; sfx.honk();
@@ -553,10 +547,10 @@ function click() {
 }
 
 // ---------- 조작 ----------
-// 개발용: 주소 끝의 #dev 나 F2 로 켠다. 1~6 은 구역, 7~9 는 엔딩으로 바로 간다
-let dev = location.hash === '#dev';
+// 개발용: 내 컴퓨터에서 열었을 때만 주소 끝의 #dev 나 F2 로 켠다. 1~6 은 구역, 7~9 는 엔딩으로 바로 간다
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); let dev = LOCAL && location.hash === '#dev';
 function devKey(e) {
-  if (e.code === 'F2') { dev = !dev; return true; } const k = dev && /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0; if (!k) return false;
+  if (!LOCAL) return false; if (e.code === 'F2') { dev = !dev; if (inHub() && mode === 'play' && role === 'solo') newRun(0); return true; } const k = dev && /^Digit[1-9]$/.test(e.code) ? +e.code[5] : 0; if (!k) return false;
   if (k < 7) newRun(k); else { newRun(5); trail.splice(0, 9, 1, 2, 4, 3, 5); hauled.push('vase', 'crown', 'chest', 'sun', 'skull', 'idol', 'egg', 'moai', 'crown', 'vase'); robbed.add(2).add(4); total = 5200; finish(ENDS[k - 7]); } return true;
 }
 const press = k => { if (k === 'use' && !nearExit()) { const s = spotAt(me); if (s) { sfx.tick(); s.open(); return; } } me.tap[k] = 8; if (role === 'guest') knock(k); };
@@ -612,7 +606,7 @@ addEventListener('touchstart', e => {
     const x = t.clientX, y = t.clientY;
     if (mode !== 'play' || covered()) { touch.menu = t.identifier; input.mx = x / innerWidth; input.my = y / innerHeight; return; }
     { const b = pauseSpot(), X = x * DPR, Y = y * DPR; if (X > b.x && Y < b.y + b.h) { openMenu('pause'); return; } }
-    if (inside(p.grab, x, y)) { touch.grab = t.identifier; if (P.held) input.grab = 0; else { input.grab = 1; if (role === 'guest') { touch.wait = 40; if (!reach()) { input.grab = 0; sfx.no(); } } else tryGrab(); if (P.held) buzz(15); else if (role !== 'guest') { input.grab = 0; sfx.no(); } } }
+    if (inside(p.grab, x, y)) { touch.grab = t.identifier; if (P.held) input.grab = 0; else { input.grab = 1; if (role === 'guest') { touch.wait = 40; if (!reach() && !gapAt()) { input.grab = 0; sfx.no(); } } else tryGrab(); if (P.held || P.rip) buzz(15); else if (role !== 'guest') { input.grab = 0; sfx.no(); } } }
     else if (inside(p.use, x, y)) { touch.use = t.identifier; press('use'); }
     else if (x < innerWidth * .45) { if (touch.move.id < 0) Object.assign(touch.move, { id: t.identifier, ox: x, oy: y }); }
     else if (touch.aim.id < 0) Object.assign(touch.aim, { id: t.identifier, ox: x, oy: y });
@@ -632,10 +626,11 @@ function steer() {
 function step() {
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
   if (stop > 0) { stop--; if (role === 'solo') return; }
+  if (mode === 'play' && stepCine()) return;
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
   if (mode === 'win') { stepScene(); return; } if (mode === 'over') return;
-  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepBombs(); stepLoot(); if (depth) { stepMobs(); stepKeeper(); stepWorm(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
+  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepWorm(); stepFoe(); stepSmith(); stepFlock(); stepWarden(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());
   for (const j of booms.splice(0)) explode(j % W, j / W | 0, 11);
@@ -646,7 +641,7 @@ function fade() {
   for (let k = pops.length - 1; k >= 0; k--) if (++pops[k].t > 70) pops.splice(k, 1);
 }
 function follow() {
-  const tx = P.x + 3 - VW / 2 + (input.mx - .5) * 90, ty = depth ? P.y + 5 - VH / 2 + (input.my - .5) * 120 : hubEye();
+  const far = cine.hold && cine.t > 0, tx = far ? cine.x - VW / 2 : P.x + 3 - VW / 2 + (input.mx - .5) * 90, ty = far ? cine.y - VH / 2 : depth ? P.y + 5 - VH / 2 + (input.my - .5) * 120 : hubEye();
   cam.x = clamp(cam.x + (tx - cam.x) * .12, 0, W - VW - 2); cam.y = clamp(cam.y + (ty - cam.y) * .12, 0, H - VH - 2);
 }
 // 알갱이가 움직이는 둘레

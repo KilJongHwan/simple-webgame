@@ -5,7 +5,7 @@ const THEMES = [
   { sky: [[36, 40, 104], [150, 182, 236]], far: [88, 112, 186], mid: [52, 66, 138], win: [255, 226, 170], moon: [236, 244, 255], a: [[74, 80, 132], [150, 162, 212], [255, 255, 255]], b: [[46, 92, 152], [112, 180, 230], [240, 252, 255]], c: [[92, 88, 130], [178, 172, 204], [255, 246, 226]], amb: [112, 116, 150], tuft: 0, hang: 9, gem: [255, 158, 214], style: 'chapel' },
   { sky: [[34, 14, 56], [128, 68, 128]], far: [86, 44, 100], mid: [50, 25, 68], win: [255, 206, 116], moon: [238, 208, 255], a: [[38, 22, 38], [88, 48, 58], [255, 176, 120]], b: [[26, 26, 60], [58, 58, 118], [170, 168, 255]], c: [[58, 32, 30], [132, 78, 56], [255, 208, 150]], amb: [120, 108, 142], tuft: 0, hang: 0, gem: [255, 196, 92], style: 'market' },
   { sky: [[46, 10, 22], [206, 82, 46]], far: [132, 42, 36], mid: [72, 21, 29], win: [255, 208, 96], moon: [255, 206, 150], a: [[34, 34, 44], [86, 84, 100], [214, 206, 214]], b: [[24, 12, 16], [72, 32, 28], [255, 122, 62]], c: [[60, 52, 56], [136, 116, 112], [255, 216, 160]], amb: [138, 108, 112], tuft: 0, hang: 0, gem: [120, 226, 255], style: 'forge' },
-  { sky: [[60, 44, 104], [250, 172, 176]], far: [196, 118, 148], mid: [126, 74, 122], win: [255, 210, 104], moon: [255, 240, 200], a: [[92, 48, 84], [178, 100, 134], [255, 226, 214]], b: [[46, 70, 112], [102, 148, 184], [214, 244, 244]], c: [[110, 74, 98], [206, 150, 156], [255, 244, 214]], amb: [126, 108, 134], tuft: 0, hang: 12, gem: [255, 112, 168], style: 'cradle' },
+  { sky: [[36, 30, 66], [150, 112, 132]], far: [112, 82, 116], mid: [70, 52, 88], win: [255, 210, 104], moon: [255, 240, 200], a: [[48, 38, 66], [100, 84, 122], [222, 206, 226]], b: [[38, 46, 70], [84, 100, 130], [198, 214, 230]], c: [[70, 54, 66], [146, 112, 116], [240, 220, 190]], amb: [112, 104, 128], tuft: 0, hang: 12, gem: [255, 112, 168], style: 'cradle' },
   { sky: [[8, 28, 36], [74, 148, 134]], far: [40, 92, 88], mid: [20, 50, 54], win: [255, 214, 130], moon: [224, 246, 214], a: [[26, 17, 18], [74, 46, 34], [232, 190, 122]], b: [[14, 34, 38], [40, 84, 80], [150, 222, 196]], c: [[46, 30, 24], [116, 76, 48], [246, 212, 146]], amb: [108, 124, 128], tuft: 0, hang: 7, gem: [255, 170, 110], style: 'library' }
 ];
 const MASS = new Uint8Array(KINDS); for (const c of [BEDROCK, DIRT, STONE, PLANT, ICE, BRICK]) MASS[c] = 1;
@@ -75,9 +75,9 @@ function paintCity(T, seed) {
       } else if (T.style === 'forge') { // 탱크, 굴뚝, 배관
         const k = d(4); if (k === 0) { p.fillRect(x + 6, y + 24, span - 12, 100); p.beginPath(); p.ellipse(x + span / 2, y + 24, span / 2 - 6, 12, 0, 0, 7); p.fill(); p.fillStyle = edge; for (let v = 40; v < 120; v += 18) p.fillRect(x + 6, y + v, span - 12, 1); p.fillStyle = warm; p.fillRect(x + span / 2 - 7, y + 62, 14, 8); } else if (k === 1) { p.beginPath(); p.arc(x + span / 2, y + 66, 27, 0, 7); p.fill(); for (let q1 = 0; q1 < 12; q1++) p.fillRect(x + span / 2 + Math.cos(q1 * .524) * 27 - 4, y + 66 + Math.sin(q1 * .524) * 27 - 4, 8, 8); hole(() => { for (let q1 = 0; q1 < 5; q1++) { p.beginPath(); p.arc(x + span / 2 + Math.cos(q1 * 1.257) * 15, y + 66 + Math.sin(q1 * 1.257) * 15, 6, 0, 7); p.fill(); } }); } else { for (const u of [8, 24]) { p.fillStyle = ink; p.fillRect(x + u, y - 4, 10, 130); p.fillStyle = edge; p.fillRect(x + u + 2, y - 4, 1, 130); p.fillStyle = dark; p.fillRect(x + u - 2, y + 40 + u, 14, 6); } }
         p.fillStyle = ink; p.fillRect(x - 10, y + 6, span + 30, 8); p.fillStyle = edge; p.fillRect(x - 10, y + 7, span + 30, 1);
-      } else { // 요람 난간, 커튼, 커다란 인형
-        const k = d(4); if (k < 2) { for (let u = 0; u < span; u += 11) { p.fillRect(x + u, y + 44, 5, 80); p.beginPath(); p.arc(x + u + 2.5, y + 43, 4, 0, 7); p.fill(); } p.fillRect(x - 4, y + 58, span + 6, 6); p.fillStyle = edge; p.fillRect(x - 4, y + 58, span + 6, 1); } else if (k === 2) { p.beginPath(); p.ellipse(x + span / 2, y + 96, 25, 30, 0, 0, 7); p.fill(); p.beginPath(); p.arc(x + span / 2, y + 56, 19, 0, 7); p.fill(); for (const s of [-15, 15]) { p.beginPath(); p.arc(x + span / 2 + s, y + 40, 8, 0, 7); p.fill(); } p.strokeStyle = edge; p.lineWidth = 2; for (const s of [-7, 7]) { p.beginPath(); p.arc(x + span / 2 + s, y + 55, 4, .3, 2.8); p.stroke(); } } else { for (let u = 0; u < 30; u += 6) { p.fillStyle = u / 6 & 1 ? ink : css(mix(T.mid, T.far, .4)); p.fillRect(x + u + Math.sin(u) * 2, y, 6, 124); } }
-        p.fillStyle = ink; const X = x + span - 6 | 0, L = 14 + d(40); p.fillRect(X, y, 1, L); p.fillStyle = warm; p.beginPath(); p.arc(X, y + L + 5, 6, 0, 7); p.fill(); hole(() => { p.beginPath(); p.arc(X + 3, y + L + 3, 5, 0, 7); p.fill(); });
+      } else { // 요람 난간, 커튼, 빈 배양관
+        const k = d(4); if (k < 2) { for (let u = 0; u < span; u += 11) { p.fillRect(x + u, y + 44, 5, 80); p.beginPath(); p.arc(x + u + 2.5, y + 43, 4, 0, 7); p.fill(); } p.fillRect(x - 4, y + 58, span + 6, 6); p.fillStyle = edge; p.fillRect(x - 4, y + 58, span + 6, 1); } else if (k === 2) { p.fillRect(x + 8, y + 30, span - 16, 94); hole(() => p.fillRect(x + 14, y + 42, span - 28, 62)); p.fillStyle = edge; p.fillRect(x + 8, y + 38, span - 16, 1); p.fillRect(x + 8, y + 107, span - 16, 1); p.fillStyle = warm; p.fillRect(x + span / 2 - 5, y + 112, 10, 4); } else { for (let u = 0; u < 30; u += 6) { p.fillStyle = u / 6 & 1 ? ink : css(mix(T.mid, T.far, .4)); p.fillRect(x + u + Math.sin(u) * 2, y, 6, 124); } }
+        p.fillStyle = ink; const X = x + span - 6 | 0, L = 14 + d(40); p.fillRect(X, y, 1, L); p.fillStyle = warm; p.fillRect(X - 2, y + L + 2, 5, 9); p.fillStyle = ink; p.fillRect(X - 4, y + L, 9, 3); p.fillRect(X - 4, y + L + 10, 9, 2);
       }
       x += span + (T.style === 'garden' ? d(3) ? 0 : 20 + d(40) : T.style === 'chapel' || T.style === 'library' ? 0 : T.style === 'market' ? 4 + d(12) : 12 + d(44));
     }
@@ -104,9 +104,10 @@ const TEXTURE = {
     (x, y, v) => { const r = y >> 4, Y = y & 15, X = x + r * 5, s = X >> 2, h = (s * 7 + r * 13 + v * 5) % 11; if (Y < 2) return Y ? 6 : 26; if (Y < 4 + h % 4) return -16; if ((X & 3) === 0) return -18; return Y === 4 + h % 4 ? 12 : h < 5 ? 110 + h : h * 2 - 14; },
     (x, y) => { const r = y >> 3, X = (x + (r & 1) * 8 & 15) - 8, d = Math.hypot(X, (y & 7) - 8); return Math.abs(d - 8) < .8 ? 16 : Math.abs(d - 5) < .6 ? -10 : 0; }, (x, y) => y % 8 === 0 ? -16 : y % 8 === 1 ? 12 : (x + (y >> 3) * 11) % 29 === 0 ? -14 : 0],
   cradle: [
-    // 누비이불: 가운데 단추가 달린 마름모
-    (x, y, v) => { const X = Math.abs((x & 31) - 16), Y = Math.abs((y & 31) - 16), r = X + Y; if (r === 16) return (x + y & 3) < 2 ? 34 : -16; if (r < 2) return 46; const inn = r < 16, k = inn ? 16 - r : r - 16; return Math.round(k * 1.5) - 12 + (inn && (v + (x >> 5) + (y >> 5)) % 3 === 0 ? 16 : 0); },
-    (x, y) => { const X = x & 7, Y = (y + (X < 4 ? X : 7 - X)) & 7; return X === 0 || X === 7 && Y & 1 ? -14 : Y < 2 ? -18 : Y < 5 ? 14 : 2; }, (x, y) => (x + y & 15) < 8 ? 18 : -10]
+    // 배양관 벽: 칸마다 세로로 선 유리관, 몇 개는 아직 불이 켜져 있다
+    (x, y, v) => { const X = x & 31, Y = y & 31, on = (v * 3 + (x >> 5) * 5 + (y >> 5)) % 5 < 2, cx = Math.abs(X - 16); if (X === 0 || Y === 0) return -24; if (X === 1 || Y === 1) return 18; if (cx < 8 && Y > 6 && Y < 27) { if (cx === 7 || Y === 7 || Y === 26) return 26; if (X === 11) return on ? 100 : 20; return on ? 100 : -20; } return cx < 9 && (Y === 4 || Y === 5 || Y === 28 || Y === 29) ? 14 : cx > 11 && Y % 8 === 4 ? 24 : 0; },
+    // 다발로 묶인 배관
+    (x, y) => { const X = x & 7, Y = y & 31; return Y === 0 || Y === 5 ? -20 : Y < 5 ? (X === 3 ? -14 : 16) : X === 0 ? -20 : X === 2 ? 20 : X < 5 ? 6 : -8; }, (x, y) => y % 16 === 0 ? -20 : y % 16 < 3 ? 14 : (x & 15) === 0 ? -12 : 0]
 };
 // 이끼 정원: 잔잔한 흙결에 묻힌 도시의 조각이 드문드문 비친다
 function paintSoil(seed) {
@@ -139,7 +140,6 @@ function paintRelief(seed) {
   if (theme.style === 'chapel') for (const v of [2, 5]) for (let y = 12; y < 60; y++) for (let x = 20; x < 44; x++) { // 묻힌 색유리 창
     const top = 26 - Math.sqrt(Math.max(0, 1 - (Math.abs(x - 32) / 12) ** 1.5)) * 14; if (y < top) continue; const lead = x === 20 || x === 43 || y === 59 || y < top + 1 || x === 32 || (y - 12) % 12 === 0 || (x + y) % 16 === 0; mark(0, v, x, y, lead ? -30 : 102);
   }
-  if (theme.style === 'cradle') for (const v of [1, 4, 6]) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const X = x - 16, Y = y - 16, moon = Math.hypot(X, Y) < 9 && Math.hypot(X - 4, Y - 2) > 7, star = Math.abs(X) + Math.abs(Y) < 8 && Math.abs(X * Y) < 7; if (v === 4 ? moon : star) mark(0, v, x + 16, y + 16, 60); }
 }
 // 윗면 네 줄의 무늬: 단계 번호(0 테두리 ... 4 먹)
 const LIP = {

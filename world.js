@@ -1,6 +1,6 @@
 'use strict';
 // 알갱이 세계: 칸마다 재료 하나. 화면 주변만 매 틱 계산한다.
-const W = 960, H = 960, N = W * H;
+const W = 1120, H = 1120, N = W * H;
 const EMPTY = 0, BEDROCK = 1, DIRT = 2, STONE = 3, WOOD = 4, GLASS = 5, GEM = 6, PLANT = 7, ICE = 8, BRICK = 9, GOLD = 10,
   SAND = 11, POWDER = 12, WATER = 13, OIL = 14, ACID = 15, LAVA = 16, FIRE = 17, STEAM = 18, SMOKE = 19, KINDS = 20;
 
