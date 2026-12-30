@@ -53,7 +53,7 @@ function openShop() {
 }
 // grudge: 수배 전단을 보고 덤비는 것이라 새 죄가 되지 않는다
 function rage(grudge) {
-  if (keeper.state === 'angry' || keeper.state === 'dead') return; keeper.state = 'angry'; keeper.t = 0; if (!grudge) { crime(); lockdown(); } sfx.roar(); P.shake = 10; stop = 6;
+  if (lesson.on || keeper.state === 'angry' || keeper.state === 'dead') return; keeper.state = 'angry'; keeper.t = 0; if (!grudge) { crime(); lockdown(); } sfx.roar(); P.shake = 10; stop = 6;
   for (const t of loot) if (t.price && !holders(t).length) t.price = Math.round(t.price * 1.5);
 }
 function hearNoise(v, x, y) { if (shop.on && keeper.state !== 'angry' && keeper.state !== 'dead' && Math.hypot(x - keeper.x, y - keeper.y) < 190) keeper.alert += v * 4; }

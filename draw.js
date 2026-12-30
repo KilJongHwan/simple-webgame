@@ -21,7 +21,7 @@ function render() {
   const RW = VW + 1, RH = VH + 1;
   dress(stage); const real = isReal(); vg.clearRect(0, 0, RW, RH); if (!real) { paint(ox, oy, RW, RH); lowg.putImageData(img, 0, 0); vg.imageSmoothingEnabled = false; vg.drawImage(low, 0, 0); vg.imageSmoothingEnabled = true; }
   drawParts(ox, oy); drawSlabs(ox, oy);
-  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy);
+  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy);
   drawLoot(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.held || P.dead) return; // 능력이 미치는 범위
     const [c, r] = { crown: ['#ffd24a', 62], sun: ['#ff9a3c', 46], skull: ['#8ff5ff', 90], idol: ['#ffd24a', 12] }[P.held.name] || ['', 0], self = P.held.name !== 'sun', X = (self ? P.x + 3 : P.held.x + 4) - ox, Y = (self ? P.y + 5 : P.held.y + 4) - oy, n = Math.round(r * .55) + 6;
@@ -29,7 +29,7 @@ function render() {
   });
   drawBombs(ox, oy); drawArms(ox, oy); drawRip(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.dead) { drawRope(ox, oy); drawPlayer(ox, oy); } });
-  if (keeper.state === 'angry' || keeper.state === 'lured') drawKeeper(ox, oy);
+  drawLiftFront(ox, oy); if (keeper.state === 'angry' || keeper.state === 'lured') drawKeeper(ox, oy);
   for (const q of rings) { if (q.t < 0) continue; const u = q.t / 18, r = q.r * (1 - (1 - u) ** 2), n = Math.round(r * 1.6) + 8; vg.fillStyle = q.c || '#e3c486'; for (let k = 0; k < n; k++) { const a = k / n * 6.283; vg.fillRect(Math.round(q.x - ox + Math.cos(a) * r), Math.round(q.y - oy + Math.sin(a) * r), u < .6 ? 2 : 1, u < .6 ? 2 : 1); } }
   drawWorm(ox, oy); drawFallen(ox, oy); drawWarden(ox, oy); drawWaves(ox, oy); light(ox, oy); const shot = real && compose(ox, oy, RW, RH);
 
@@ -47,8 +47,8 @@ function render() {
   g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
   const vig = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .42, cv.width / 2, cv.height / 2, cv.width * .66); vig.addColorStop(0, 'rgba(6,4,16,0)'); vig.addColorStop(1, 'rgba(6,4,16,.62)'); g.fillStyle = vig; g.fillRect(0, 0, cv.width, cv.height); if (mode === 'play') { drawGlare(sx, sy); drawCine(sx, sy); }
   if (mode === 'title') title(); else if (mode === 'play' && cineK() > .3 && (cine.hold || cine.zoom > 1.2)) { if (touch.on && !cine.hold) thumbs(); } else if (inHub()) { hubHud(sx, sy); if (touch.on && !covered()) thumbs(); drawPause(); } else { hud(sx, sy); if (mode === 'over' || mode === 'win') over(); else { if (touch.on) thumbs(); drawPause(); drawFresh(); } }
-  if (mode === 'play' && modeT < 26) { const r = (modeT / 26) ** 2 * cv.width * .8, x = (P.x + 3 - cam.x) * sx, y = (P.y + 5 - cam.y) * sy; g.fillStyle = '#07060c'; g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill(); }
-  drawUI(); if (portrait()) turnPhone();
+  if (mode === 'play' && modeT < 26 && !lift.on) { const r = (modeT / 26) ** 2 * cv.width * .8, x = (P.x + 3 - cam.x) * sx, y = (P.y + 5 - cam.y) * sy; g.fillStyle = '#07060c'; g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill(); }
+  drawLiftOver(); drawUI(); if (portrait()) turnPhone();
 }
 function light(ox, oy) {
   const bx = ox >> 2, by = oy >> 2, wide = LW, tall = LH, lit = lr, pass = op, E = eimg.data;
@@ -79,7 +79,7 @@ function light(ox, oy) {
 function glowSpots(spot) {
   if (shop.on) { const open = keeper.state === 'open', r = open && stealing() ? .35 : 1; for (const a of [-52, 52]) { const l = boss().light; spot(shop.x + a, shop.y - 31, l[0], l[1] * r, l[2] * r); } if (open) spot(keeper.x + 9, keeper.y - 2, 1.6, 1.2 * r, .5 * r); if (keeper.state === 'angry') spot(keeper.x + 9, keeper.y + 5, ...boss().color.map(v => v / 170)); }
   lightGims(spot); lightArms(spot);
-  for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } if (depth) spot(start.x, start.y - 24, .95, .72, .46);
+  for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } lightLift(spot);
   for (const t of traps) if (t.kind === 'arrow' && t.on) spot(t.x + t.s * 2, t.y, .5, .14, .12);
   for (const p of team) if (p.beam && p.beam.on) spot(p.beam.x, p.beam.y, 1.4, 1, .5);
   if (worm.on) spot(worm.x, worm.y, 1.5, .5, .3);
@@ -129,7 +129,7 @@ function sign(n, x, y, u) {
 function heart(x, y, s, c) { const w = 3.2 * s, h = 4.4 * s, on = c !== 'rgba(13,10,22,.7)'; box(x - w - s, y - h, w * 2 + s * 2, h * 2, 1.4 * s, '#14131c', on ? '#c8954a' : '#4a4652', .8 * s); g.fillStyle = c; g.fillRect(x - w + .4 * s, y - h + 1.5 * s, w * 2 - .8 * s, h * 2 - 3 * s); if (on) { g.fillStyle = 'rgba(255,240,220,.6)'; g.fillRect(x - w + 1.2 * s, y - h + 2.2 * s, 1.1 * s, h * 2 - 4.4 * s); } }
 function hud(sx, sy) {
   const u = unit() * (touch.on ? 1.22 : 1), at = (x, y) => [(x - cam.x) * sx, (y - cam.y) * sy];
-  drawRays(at, sx); drawAims(at, sx);
+  drawRays(at, sx); drawAims(at, sx); drawLesson(at, sx, u);
   // 천공기가 다가오면 가장자리가 붉어진다
   if (worm.on && !worm.flee) { const d = Math.hypot(worm.x - P.x, worm.y - P.y), k = clamp(1.1 - d / 260, .1, .8) * (.75 + Math.sin(tick * .16) * .25), v = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .62); v.addColorStop(0, 'rgba(190,0,30,0)'); v.addColorStop(1, `rgba(190,0,30,${k})`); g.fillStyle = v; g.fillRect(0, 0, cv.width, cv.height); }
   let pick = null, best = 24; for (const o of loot) if (o.relic) { const d = Math.hypot(o.x + 4 - P.x - 3, o.y - P.y); if (d < best) { best = d; pick = o; } }
@@ -166,8 +166,8 @@ function hud(sx, sy) {
   if (banner) { const k = banner.t; g.globalAlpha = clamp((130 - k) / 30, 0, 1); label(banner.text, cv.width / 2, cv.height * .27, (k < 8 ? 110 - k * 5 : 70) * u, banner.color, 'center'); SETS[Object.keys(SETS).find(s => SETS[s].name === banner.text)].parts.forEach((p, q) => sprite(SPR[p], cv.width / 2 + (q - 1) * 64 * u, cv.height * .4, 46 * u)); g.globalAlpha = 1; }
   // 돈과 목표
   const R0 = cv.width - (touch.on ? 78 : 18) * u; label(won(shownMoney), R0, Y + 10 * u, 28 * u, '#e3c486', 'right');
-  label(STAGES[stage - 1].name, R0, Y + 36 * u, 15 * u, '#fff', 'right'); for (let k = 0; k < FLOORS; k++) { g.beginPath(); g.arc(R0 - 6 * u - (FLOORS - 1 - k) * 16 * u, Y + 55 * u, 5 * u, 0, 7); g.fillStyle = k < depth ? '#dcb877' : 'rgba(13,10,22,.8)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#fff'; g.stroke(); }
-  drawMoon(R0 - (FLOORS * 16 + 16) * u, Y + 55 * u, 9 * u); drawWanted(R0, Y + 68 * u, u);
+  label(lesson.on ? '튜토리얼' : STAGES[stage - 1].name, R0, Y + 36 * u, 15 * u, '#fff', 'right'); if (!lesson.on) for (let k = 0; k < FLOORS; k++) { g.beginPath(); g.arc(R0 - 6 * u - (FLOORS - 1 - k) * 16 * u, Y + 55 * u, 5 * u, 0, 7); g.fillStyle = k < depth ? '#dcb877' : 'rgba(13,10,22,.8)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#fff'; g.stroke(); }
+  if (!lesson.on) drawMoon(R0 - (FLOORS * 16 + 16) * u, Y + 55 * u, 9 * u); drawWanted(R0, Y + 68 * u, u);
   const ex = cv.width / 2, ey = Y + 17 * u; drawMeter(ex, ey, u);
   if (RHYTHM[stage]) {
     const x = ex, y = ey + 40 * u, r = 12 * u, hot = cycle.on || cycle.warn, c = stage === 2 ? cycle.on ? '#fff2c4' : '#9fc4ff' : hot ? '#c4554a' : '#ffb0d0'; g.lineWidth = 7 * u; g.strokeStyle = '#0d0a16'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fillStyle = 'rgba(13,10,22,.85)'; g.fill(); g.lineWidth = 3 * u; g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, -1.57, -1.57 + 6.283 * cycle.k); g.stroke();
@@ -176,7 +176,7 @@ function hud(sx, sy) {
   if (stage === 5 && (cycle.on || cycle.warn)) drawScan(u);
   if (stealing() && here() && !touch.on && money >= P.held.price) { const [x, y] = at(P.x + 3, P.y - 22); keycap('E', x, y, u); }
   if (mode === 'play' && nearExit() && !P.dead && !touch.on) { const e = nearExit(), [x, y] = at(e.x, e.y - 62); keycap('E', x, y + Math.sin(tick * .12) * 4 * u, u * 1.2); }
-  if (mode === 'play' && modeT < 90) { g.globalAlpha = clamp((90 - modeT) / 30, 0, 1); heading(STAGES[stage - 1].name, cv.width / 2, cv.height * .3, 54 * u, css(theme.moon)); g.globalAlpha = 1; }
+  if (mode === 'play' && modeT < 90) { g.globalAlpha = clamp((90 - modeT) / 30, 0, 1); heading(lesson.on ? '튜토리얼' : STAGES[stage - 1].name, cv.width / 2, cv.height * .3, 54 * u, css(theme.moon)); g.globalAlpha = 1; }
   if (mode === 'play') cross();
 }
 // 구역 이름은 넓게 벌려 쓴다
@@ -194,7 +194,7 @@ function hand(x, y, u, shut) { g.fillStyle = '#fff'; for (let k = 0; k < 4; k++)
 function thumbs() {
   const p = pads(), D = DPR, r = p.r * D, { move: v, aim: a } = touch, at = (s, home) => s.id < 0 ? [home[0] * D, home[1] * D] : [s.ox * D, s.oy * D];
   g.globalAlpha = v.id < 0 ? .55 : 1; pad(...at(v, p.move), r, v.x, v.y); g.globalAlpha = a.id < 0 ? .55 : 1; pad(...at(a, p.aim), r, a.on ? a.x * Math.min(1, a.k) : 0, a.on ? a.y * Math.min(1, a.k) : 0); g.globalAlpha = 1;
-  const near = P.held || P.rip || !!gapAt() || loot.some(t => Math.hypot(t.x + t.k.w / 2 - P.x - 3, t.y + t.k.h / 2 - P.y - 5) < 68), btn = (b, c) => { g.beginPath(); g.arc(b[0] * D, b[1] * D, b[2] * D, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2 * D; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); };
+  drawLessonThumbs(p, D); const near = P.held || P.rip || !!gapAt() || loot.some(t => Math.hypot(t.x + t.k.w / 2 - P.x - 3, t.y + t.k.h / 2 - P.y - 5) < 68), btn = (b, c) => { g.beginPath(); g.arc(b[0] * D, b[1] * D, b[2] * D, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2 * D; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); };
   btn(p.grab, P.held ? '#c98a52' : near ? '#5c8492' : 'rgba(255,255,255,.14)'); hand(p.grab[0] * D, p.grab[1] * D, p.grab[2] * D / 21, !!P.held);
   const pal = fallen() && P.hp > 1 && !P.dead, pay = !pal && stealing() && here(), leave = nearExit() || spotAt(me) || pay && money >= P.held.price, x = p.use[0] * D, y = p.use[1] * D, k = p.use[2] * D / 22; btn(p.use, pal ? '#b9483f' : leave ? '#9fc08f' : 'rgba(13,10,22,.6)');
   if (pal) heart(x, y, 3 * k, '#fff'); else if (pay) label('$', x, y, 26 * k, '#fff', 'center'); else if (leave) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 7 * k, y - 11 * k); g.lineTo(x + 12 * k, y); g.lineTo(x - 7 * k, y + 11 * k); g.fill(); } else if (kit.tool) { g.globalAlpha = kit.out ? .3 : 1; sprite(SPR[kit.tool], x, y, 34 * k); if (kit.load) drawLoad(x - 14 * k, y - 12 * k, k); g.globalAlpha = 1; }

@@ -23,8 +23,8 @@ function drawStand(s, u) { box(s.x, s.y, s.w, s.h, 3 * u, UI.ink, UI.line, u); c
 const menu = { on: '', at: 0, hot: -1, was: '' };
 const onOff = v => v ? '켜기' : '끄기';
 const LISTS = {
-  title: () => [['시작', () => newRun(0)], ['설정', () => openMenu('option')]],
-  pause: () => [['계속하기', closeMenu], ...(depth && role !== 'guest' ? [['로비로', () => { closeMenu(); newRun(0); }]] : []), ['설정', () => openMenu('option')], [role === 'solo' ? '타이틀로' : '나가기', () => { closeMenu(); toTitle(); }]],
+  title: () => [['시작', () => taught ? newRun(0) : startLesson()], ['튜토리얼', startLesson], ['설정', () => openMenu('option')]],
+  pause: () => [['계속하기', closeMenu], ...(depth && role !== 'guest' ? [[lesson.on ? '건너뛰기' : '로비로', () => { closeMenu(); if (lesson.on) endLesson(); else newRun(0); }]] : []), ['설정', () => openMenu('option')], [role === 'solo' ? '타이틀로' : '나가기', () => { closeMenu(); toTitle(); }]],
   over: () => [['다시 시작', again], ...(role === 'guest' ? [['나가기', toTitle]] : [['로비로', () => newRun(0)]])],
   option: () => [['효과음', d => { opt.vol = d ? clamp(opt.vol + d, 0, 10) : (opt.vol + 1) % 11; keepOpt(); sfx.gem(); }, `${opt.vol * 10}%`], ['화면 흔들림', () => { opt.shake ^= 1; keepOpt(); }, onOff(opt.shake)], ...(touch.on ? [['진동', () => { opt.buzz ^= 1; keepOpt(); }, onOff(opt.buzz)]] : []), ...(document.documentElement.requestFullscreen ? [['전체 화면', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { /* 막힌 환경 */ }); }, onOff(document.fullscreenElement)]] : []), ['조작법', () => openMenu('keys')], ['돌아가기', closeMenu]],
   keys: () => [['돌아가기', closeMenu]]
