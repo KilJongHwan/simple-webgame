@@ -1,0 +1,157 @@
+'use strict';
+// 장비: 이동 하나, 손 도구 하나, 드릴, 신전의 저주
+const kit = { move: '', tool: '', load: null, drill: 0, out: false }, curses = new Set(), altar = { on: false, x: 0, y: 0, glow: 0 };
+const SLOT = { leap: 'move', jet: 'move', hook: 'move', clock: 'tool', steel: 'drill', hunger: 'curse', gaze: 'curse', glass: 'curse' }, MOVES = ['leap', 'jet', 'hook'];
+const PRICE = { leap: 360, hook: 420, jet: 520, clock: 260, steel: 460, heartpack: 160 }, RELIC_PRICE = 340;
+Object.assign(GOODS, { leap: '공중 추진기', jet: '제트팩', hook: '와이어 훅', clock: '유인 경보기', steel: '강철 드릴', hunger: '굶주린 드릴', gaze: '뜬 눈', glass: '유리 심장' });
+function resetKit() { Object.assign(kit, { move: '', tool: '', load: null, drill: 0, out: false }); curses.clear(); }
+// 자리가 찬 장비는 바닥에 내려놓고 바꾼다
+function wearGear(id, load) {
+  const s = SLOT[id], x = P.x + 3, drop = s === 'move' || s === 'tool' ? kit[s] : '', was = kit.load; if (s === 'curse') { curses.add(id); if (id === 'glass') P.hp = 1; } else if (s === 'drill') kit.drill = 1; else { if (s === 'tool') { kit.out = false; bombs.length = 0; kit.load = load || freshLoad(id); P.gaze = null; } kit[s] = id; }
+  if (drop && (drop !== id || s === 'tool' && was)) { if (s === 'tool') dropTool(drop, x - P.face * 12, P.y + 9, was); else addGood(drop, x - P.face * 12, P.y + 9, 0); } P.fuel = maxFuel(); refresh(); const c = s === 'curse' ? '#c4554a' : '#dcb877'; pop(x, P.y - 6, GOODS[id], c, true); ring({ x, y: P.y + 5, r: 34, t: 0, c }); sfx.set();
+}
+const pickMove = () => { const l = MOVES.filter(k => k !== kit.move && !loot.some(t => t.name === k)); return l[rnd(l.length)]; };
+function shopGoods() { return [pickMove, () => depth === 1 || kit.drill ? pickTool() : 'steel', () => P.hp < 4 || R() < .35 ? 'heartpack' : pickRelic()]; }
+const heal = n => { P.hp = Math.min(curses.has('glass') ? 1 : 9, P.hp + n); };
+
+// ---------- 턱 잡기와 이동 장비 ----------
+function letGo() { P.climb = null; return false; }
+function mantle(wish, swim) {
+  const c = P.climb;
+  if (c) {
+    P.vx = P.vy = P.drop = 0; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; if (wish === -c.s || ++c.t > 45) return letGo();
+    if (P.y + 11 > c.y + .01) { const up = Math.min(1.25, P.y + 11 - c.y); if (hits(P.x, P.y - up, 6, 11)) return letGo(); P.y -= up; }
+    else if (c.go < 5) { if (hits(P.x + c.s, P.y, 6, 11)) return letGo(); P.x += c.s; c.go++; } else return letGo();
+    return true;
+  }
+  if (!wish || P.ground || P.vy < -1.2 || swim || P.grind > 0) return false;
+  const x = Math.floor(P.x), y = Math.floor(P.y), X = wish > 0 ? x + 6 : x - 1;
+  for (let t = y - 4; t < y + 7; t++) {
+    if (t < 14 || !SOLID[m[t * W + X]] || SOLID[m[(t - 1) * W + X]] || hits(P.x + wish * 5, t - 11, 6, 11)) continue;
+    P.climb = { s: wish, y: t, t: 0, go: 0 }; P.hook = null; P.leapt = false; P.vx = P.vy = P.drop = 0; sfx.thud(); return true;
+  }
+  return false;
+}
+// 갈고리: 공중에서 점프를 한 번 더 누르면 겨눈 곳에 박히고, 누르는 동안 끌려간다
+function reel() {
+  const k = P.hook; if (!k) return false; if (!P.in.u || !SOLID[m[k.y * W + k.x]]) { P.hook = null; return false; }
+  const dx = k.x - P.x - 3, dy = k.y - P.y - 3, d = Math.hypot(dx, dy) || 1, sp = 3.5 / (1 + (P.held ? P.held.k.mass * .12 : 0)) * Math.min(1, Math.max(0, d - 8) / 10); P.vx += (dx / d * sp - P.vx) * .3; P.vy += (dy / d * sp - P.vy) * .3; P.drop = 0; P.air = 99; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; return true;
+}
+// 점프 뒤의 두 번째 누름
+function second(swim, load) {
+  if (P.ground) P.leapt = P.flap = false; const fresh = P.tap.u > 0 && P.air >= 7 && !swim;
+  if (fresh && !P.leapt && kit.move === 'leap') { P.leapt = true; P.tap.u = 0; P.vy = -2.85; P.drop = 0; P.vx += (P.in.r - P.in.l) * .8; sfx.jump(); for (let k = 0; k < 7; k++) toss(P.x + 3, P.y + 10, (R() - .5) * 2, .6 + R(), SAND, true); return true; }
+  if (fresh && !P.leapt && kit.move === 'hook') {
+    P.tap.u = 0; let { gx, gy, ax, ay } = aim(); if (thumb() && !aimed()) { ax = P.face * .5; ay = -.866; }
+    for (let k = 8; k < 125; k++) { const X = gx + ax * k | 0, Y = gy + ay * k | 0; if (X < 4 || Y < 4 || X >= W - 4 || Y >= H - 4) break; if (SOLID[m[Y * W + X]]) { P.hook = { x: X, y: Y }; P.leapt = true; sfx.grab(); sfx.thud(); makeNoise(1.6, X, Y); return true; } } sfx.no();
+  }
+  // 활공 세트는 제트팩이 없어도 공중에서 한 번 더 날갯짓한다
+  if (fresh && P.tap.u > 0 && !P.flap && full('bat') && kit.move !== 'jet') { P.flap = true; P.tap.u = 0; P.vy = -2.6; P.drop = 0; sfx.jump(); for (let k = 0; k < 7; k++) toss(P.x + 3, P.y + 8, (R() - .5) * 3, .4 + R(), SAND, true); return true; }
+  if (kit.move === 'jet' && P.in.u && !swim && P.vy > -1.7 && P.fuel > 0) {
+    P.jet = true; P.fuel -= .85; P.vy = Math.max(-2.1, P.vy - .36 + Math.min(.13, load * .025)); sfx.hiss(2); if (!has('socks')) makeNoise(.13, P.x, P.y); toss(P.x + (P.face > 0 ? 0 : 6), P.y + 9, (R() - .5) * .8, 1.5 + R(), FIRE, true); return true;
+  }
+  if (has('wings') && P.in.u && P.vy > .9 && !swim) { P.vy = .9; P.drop = 0; } return false;
+}
+
+// ---------- 자명종 ----------
+const RING0 = 100, RING1 = 360, ringing = (x, y, r) => bombs.find(b => b.t >= RING0 && b.t < RING1 && Math.hypot(b.x - x, b.y - y) < r);
+function throwClock(gx, gy, ax, ay) { if (kit.tool !== 'clock' || kit.out) return; kit.out = true; bombs.push({ x: gx - 1, y: gy - 2, vx: ax * 4.2 + P.vx * .5, vy: ay * 4.2 - .8, t: 0 }); sfx.jump(); }
+function stepClock() {
+  for (let k = bombs.length - 1; k >= 0; k--) {
+    const b = bombs[k]; b.vy += .16; const vx = b.vx, vy = b.vy; unbury(b, 5, 5); move(b, 5, 5, 1); if (b.vx === 0 && vx) b.vx = -vx * .5; if (b.ground) { b.vy = -vy * .35; b.vx *= .8; } b.t++;
+    if (b.t < RING0 && b.t % 20 === 0) sfx.tick();
+    if (b.t >= RING0 && b.t < RING1) { if (b.t % 8 === 0) makeNoise(2.1, b.x, b.y, 20); if (b.t % 42 === 2) sfx.alarm(); if (b.t % 21 === 0) ring({ x: b.x + 2, y: b.y + 2, r: 70, t: 0, c: '#e3c486' }); if (b.ground && b.t % 6 === 0) b.vy = -.6; for (const o of [...slimes, ...bats]) if (!has('bell') && Math.hypot(o.x - b.x, o.y - b.y) < 150) { o.awake = true; o.hang = false; } }
+    if (b.t > 35 && !P.dead && Math.hypot(b.x - P.x - 1, b.y - P.y - 5) < 11) { bombs.splice(k, 1); kit.out = false; sfx.grab(); }
+  }
+}
+
+// ---------- 도둑질의 뒷일 ----------
+function crime(n = 1) { if (!robbed.has(stage)) { wanted += n; robbed.add(stage); } }
+function plow(o) {
+  for (let y = -2; y < 17; y++) for (let x = -1; x < 19; x++) {
+    const X = (o.x + x) | 0, Y = (o.y + y) | 0; if ((x - 9) ** 2 + (y - 7) ** 2 > 95 || X < 5 || Y < 5 || X > W - 6 || Y > H - 6) continue;
+    const i = Y * W + X, c = m[i]; if (SOLID[c] && c !== BEDROCK) { if (R() < .1) toss(X, Y, (R() - .5) * 3, -R() * 2, c, true); put(i, EMPTY); }
+  }
+}
+// 주인은 가게 가까이에서 울리는 자명종을 끄러 나갔다가 돌아온다
+function errand(o) {
+  const c = o.state !== 'angry' && ringing(o.x + 9, o.y + 8, 210); if (c && o.state !== 'lured') { o.home = { x: o.x, y: o.y }; o.state = 'lured'; o.eye = null; sfx.roar(); }
+  if (o.state !== 'lured') return false; o.eye = null; o.alert = 0; const inside = Math.abs(o.x + 9 - shop.x) < shop.half - 4 && Math.abs(o.y - shop.y + 15) < 40, dest = c ? { x: c.x - 7, y: c.y - 8 } : o.home, out = c && !inShop(c.x, c.y), gate = { x: shop.x + shop.s * (shop.half + 14) - 9, y: shop.y - 16 }, to = out && inside || !out && !inside && Math.abs(o.y - shop.y) > 20 ? gate : dest;
+  const dx = to.x - o.x, dy = to.y - o.y, d = Math.hypot(dx, dy) || 1; o.vx += (dx / d * 1.05 - o.vx) * .1; o.vy += (dy / d * 1.05 - o.vy) * .1; o.x += o.vx; o.y += o.vy; if (!inside) plow(o);
+  if (c && Math.hypot(c.x - o.x - 7, c.y - o.y - 8) < 12) { c.t = RING1; c.vx = -shop.s * 1.5; c.vy = -2.5; sfx.block(); }
+  if (!c && Math.hypot(o.home.x - o.x, o.home.y - o.y) < 4) { Object.assign(o, o.home, { state: 'sleep', t: 140, vx: 0, vy: 0, see: 0 }); } return true;
+}
+
+// ---------- 신전 ----------
+function offer(t, cx, cy) {
+  altar.glow = 90; P.shake = 9; sfx.toll(); makeNoise(18, cx, cy, 120); ring({ x: altar.x, y: altar.y - 10, r: 80, t: 0, c: '#c4554a' });
+  for (let k = 0; k < 50; k++) toss(cx, cy, (R() - .5) * 4, -1 - R() * 4, FIRE, true);
+  addGood(OFFER[t.name], altar.x, altar.y - 14, 0);
+}
+const onAltar = (x, y) => altar.on && depth > 0 && Math.abs(x - altar.x) < 19 && y > altar.y - 44 && y < altar.y + 3;
+
+// ---------- 장비 없이 갈 수 있는 길 ----------
+// 점프와 턱 잡기로 오를 수 있는 높이만큼만 올라가며 문, 상점, 신전까지 길을 찾는다. 위로 한 칸에 3, 옆으로 한 칸에 2를 쓴다
+const RISE = 102, budget = new Int16Array(N), bodyAt = new Uint8Array(N), queued = new Uint8Array(N);
+function reachable() {
+  from.fill(-1); budget.fill(-1); bodyAt.fill(0); queued.fill(0); const goal = new Set(exits), s = (start.y - 12) * W + start.x - 3; let head = 0, size = 1; queue[0] = s; from[s] = s; budget[s] = RISE; queued[s] = 1;
+  const free = j => { if (bodyAt[j]) return bodyAt[j] === 1; const X = j % W, Y = j / W | 0, ok = Y > 3 && Y < H - 14 && X > 3 && X < W - 10 && m[j + 5 * W + 3] !== LAVA && !hits(X, Y, 6, 11); bodyAt[j] = ok ? 1 : 2; return ok; };
+  while (size) {
+    const i = queue[head]; head = (head + 1) % N; size--; queued[i] = 0; const x = i % W, y = i / W | 0, wet = isLiquid(m[i + 5 * W + 3]), stand = !free(i + W); let b = budget[i]; if (stand || wet) b = budget[i] = RISE;
+    for (const e of goal) if (stand && Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
+      goal.delete(e); const path = [], way = e.way = []; for (let j = i; j !== s; j = from[j]) path.push([j % W + 3, (j / W | 0) + 5]); path.reverse();
+      for (let k = 0; k < path.length; k += 4) { let X = 0, Y = 0, n = 0; for (let u = Math.max(0, k - 14); u <= Math.min(path.length - 1, k + 14); u += 2) { X += path[u][0]; Y += path[u][1]; n++; } X = Math.round(X / n); Y = Math.round(Y / n); if (hits(X - 3, Y - 5, 6, 11)) [X, Y] = path[k]; way.push({ x: X, y: Y }); }
+    }
+    const go = (j, v) => { if (v < 0 || v <= budget[j] || !free(j)) return; budget[j] = v; if (from[j] < 0) from[j] = i; if (!queued[j]) { queued[j] = 1; queue[(head + size++) % N] = j; } };
+    go(i + W, Math.min(b, 2)); go(i - W, b - 3); const side = stand || wet ? b : b - 2; go(i - 1, side); go(i + 1, side);
+  }
+  const been = (x, y) => { for (let Y = y - 34; Y < y; Y++) for (let X = x - 8; X < x + 8; X++) if (from[Y * W + X] >= 0) return true; return false; };
+  return !goal.size && been(shop.x + shop.s * 30, shop.y) && (!altar.on || been(altar.x, altar.y));
+}
+// 위아래로 난 굴에는 번갈아 턱을 두어 짐을 들고도 오르내릴 수 있게 한다
+function rungs(links, rock, boxy) {
+  for (const [p, q] of links) {
+    if (p.r === q.r) continue; const [a, b] = p.y < q.y ? [p, q] : [q, p], mid = (a.y + b.y) / 2; let s = R() < .5 ? 1 : -1;
+    for (let y = a.y + 30 | 0; y < b.y + 6; y += 29) {
+      const cx = (boxy ? y < mid ? a.x : b.x : a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y)) | 0; if (SOLID[m[y * W + cx]]) continue; let l = cx, r = cx; while (l > cx - 40 && !SOLID[m[y * W + l]]) l--; while (r < cx + 40 && !SOLID[m[y * W + r]]) r++; if (r - l > 56 || r - l < 20) continue;
+      const w = Math.floor((r - l) * .42); if (s > 0) slab(l, l + w, y, y + 4, rock); else slab(r - w, r + 1, y, y + 4, rock); s = -s;
+    }
+  }
+}
+
+// ---------- 그림 ----------
+bake('leap', 9, 9, 1, p => { for (const x of [.6, 5.2]) p.sh(p.lg(x, 0, x + 3.2, 0, '#f0c070', '#b8742c', '#6e3e18'), `M${x} 1.6Q${x + 1.6} 0 ${x + 3.2} 1.6V5H${x}Z`).bx('#3a3f55', x + .4, 5, 2.4, 1, .2).sh('#8ff5ff', `M${x + .6} 6.2H${x + 2.6}L${x + 1.6} 8.8Z`); p.bx('#3a3f55', 3.6, 2, 1.8, 1.6, .3).el('#8ff5ff', 4.5, 2.8, .5); });
+bake('jet', 9, 9, 1, p => { for (const x of [.9, 4.9]) p.bx(p.lg(x, 0, x + 3.2, 0, '#f0c070', '#b8742c', '#6e3e18'), x, .6, 3.2, 6.2, 1.4).bx('#4a4860', x + .7, 6.6, 1.8, 1, .3).sh('#ff8a3c', `M${x + .8} 7.6h1.6l-.8 1.6Z`); p.bx('#6e3e18', 3.8, 2.4, 1.4, 1.2); });
+bake('hook', 9, 9, 1, p => p.ln('#8a6a44', 1, 'M4.4 3.4Q1 4 1.4 6.4Q2 8.6 4.6 8.2Q6.6 7.8 6.2 6').ln('#c8ccd8', 1.2, 'M4.5 3.6V1M4.5 1Q1.4 .8 1.2 3M4.5 1Q7.6 .8 7.8 3').el('#eef0f6', 4.5, 1, .7));
+bake('clock', 9, 9, 1, p => p.bx(p.lg(0, 0, 9, 0, '#8a93aa', '#4c5368', '#1e2230'), .8, 6.2, 7.4, 2.4, .5).bx('#c8954a', 1.6, 5.4, 5.8, 1, .3).sh(p.rg(4, 3, 4, '#ffffff', '#ffb43c', '#a83a14'), 'M2.2 5.4V3Q2.4 .8 4.5 .8Q6.6 .8 6.8 3V5.4Z').ln('#5c1c0a', .4, 'M4.5 1.4V5.2').ln('#ffb43c', .5, 'M1.2 2.4L.3 1.8M7.8 2.4L8.7 1.8M1 4.2H.2M8 4.2H8.8').el('#8ff5c0', 2.2, 7.4, .4));
+bake('steel', 9, 9, 1, p => p.bx('#5d68ac', .4, 2.6, 2.6, 3.8, .7).sh(p.lg(0, 1, 0, 8, '#ffffff', '#a8b4c8', '#465064'), 'M3 1.2Q6.4 2.4 8.8 4.5Q6.4 6.6 3 7.8Z').ln('#5a6478', .5, 'M4.4 1.8L5.6 7M6.2 2.6L7 6'));
+bake('hunger', 9, 9, 1, p => p.bx('#3a1420', .4, 2.6, 2.6, 3.8, .7).sh(p.lg(0, 1, 0, 8, '#e08068', '#a03038', '#3c0c18'), 'M3 1.2Q6.4 2.4 8.8 4.5Q6.4 6.6 3 7.8Z').sh('#fff6dc', 'M3.4 2L4.4 3.6L5 2.4ZM3.4 7L4.4 5.4L5 6.6Z').el('#ffd98a', 1.7, 4.5, .7));
+bake('gaze', 9, 9, 1, p => p.sh('#fff6e4', 'M.2 4.5Q4.5 .2 8.8 4.5Q4.5 8.8 .2 4.5Z').el(p.rg(4.5, 4.5, 2.4, '#f0a090', '#a83440', '#3c0c18'), 4.5, 4.5, 2.1).el('#120810', 4.5, 4.5, .8, 1.6));
+bake('glass', 9, 9, 1, (p, q) => p.ln('#3a3f55', 1.3, 'M3 2.6L2.4 .6M5.8 2.6L6.6 .6').sh(p.rg(3.6, 3.4, 6, '#ffffff', '#c8dcf0', '#5a7aa8'), 'M4.5 8.7C1 6.6 .4 4.6 1 3.2C1.8 1.6 3.8 1.8 4.5 3C5.2 1.8 7.2 1.6 8 3.2C8.6 4.6 8 6.6 4.5 8.7Z').el(p.rg(4.5, 5, 2.2, '#ffffff', '#ff5a6a', 'rgba(140,20,40,0)'), 4.5, 5, 2.2).ln('#26304c', .4, 'M5.6 2.8L4.4 4.6L5.6 5.6L4.4 7.6M4.4 4.6L2.6 5'));
+// 유물: 소리를 다스리던 도시의 장비. 황동 틀과 강철에 세트의 빛이 켜진다
+const BRASS = ['#f6d48a', '#b8782c', '#5c3414'], STEEL = ['#d8deec', '#7c859c', '#353a4c'], LIT = { cat: '#8ff5c0', mole: '#ffb13d', bat: '#c77dff', boom: '#ff6b5d' };
+const device = (id, f) => bake(id, 9, 9, 1, p => f(p, p.lg(0, 0, 9, 9, ...BRASS), p.lg(0, 0, 9, 9, ...STEEL), LIT[setOf[id]]));
+device('socks', (p, b, s, c) => p.sh(s, 'M2 .6H5.2V4.6Q8.6 5 8.6 7H1.6Z').bx(b, 1.8, 1.4, 3.6, .9, .2).bx('#1c2030', 1.4, 6.8, 7.3, 1.8, .7).ln(c, .7, 'M2.2 7.7H3.4M4.4 7.7H5.6M6.6 7.7H7.8'));
+device('mitts', (p, b, s, c) => p.sh(s, 'M1.6 4.6Q.2 3.6 1 2.8Q2 2.4 2.6 3.6V1Q3.2 .2 3.9 1V.7Q4.6 0 5.2 .8V1.2Q6 .6 6.5 1.5V2.2Q7.4 1.8 7.6 2.9V6H2.4Z').bx(b, 2, 6, 6, 2.5, .5).el(c, 5, 7.2, .8).ln('#353a4c', .4, 'M3.9 1.4V3.4M5.2 1.4V3.4M6.5 2V3.6'));
+device('bell', (p, b, s, c) => p.ln('#353a4c', 1.2, 'M1.6 5V3.8Q1.8 .9 4.5 .9Q7.2 .9 7.4 3.8V5').bx(b, .4, 4, 2.4, 4, .8).bx(b, 6.2, 4, 2.4, 4, .8).ln(c, .7, 'M3.4 6Q4 4.8 4.5 6T5.6 6'));
+device('claw', (p, b, s, c) => p.bx(b, .3, 1.4, 2.4, 6.2, .5).sh(s, 'M2.7 1.2L8.8 2.8L2.7 4.3Z').sh(s, 'M2.7 4.7L8.8 6.2L2.7 7.8Z').ln('#353a4c', .4, 'M4 1.6L4.8 3.6M5.8 2.1L6.4 3.3M4 5L4.8 7M5.8 5.5L6.4 6.7').el(c, 1.5, 4.5, .7));
+device('lamp', (p, b, s, c) => p.ln('#353a4c', 1.1, 'M.6 3Q4.5 .2 8.4 3').el(b, 4.5, 5, 3.4).el('#1c2030', 4.5, 5, 2.7).el(p.rg(4, 4.4, 2.6, '#ffffff', '#ffe9a0', c), 4.5, 5, 2.2).ln('#ffffff', .4, 'M3.2 4.2L4 3.6'));
+device('nose', (p, b, s, c) => p.bx(b, .8, .6, 7.4, 7.8, 1).el('#0c1a18', 4.5, 4, 2.9).ln(c, .5, 'M4.5 4L6.4 2.2M4.5 2.6A1.4 1.4 0 1 0 5.9 4').el('#ffffff', 3.4, 4.8, .5).bx('#353a4c', 2, 7.3, 5, .6, .2));
+device('wings', (p, b, s, c) => p.sh(s, 'M4 3.4L.2 1.2L.8 3.8L.2 6L2 6L4 7.2Z').sh(s, 'M5 3.4L8.8 1.2L8.2 3.8L8.8 6L7 6L5 7.2Z').ln(c, .45, 'M3.8 4L.9 2.4M3.8 5.2L1.2 5.2M5.2 4L8.1 2.4M5.2 5.2L7.8 5.2').bx(b, 3.6, 2.4, 1.8, 5.4, .6));
+device('fangs', (p, b, s, c) => p.bx(b, 1.2, .8, 6.6, 1.4, .3).bx('rgba(220,235,250,.9)', 2, 2.2, 5, 4.4, .6).bx('#c43a4c', 2.4, 3.8, 4.2, 2.5, .4).bx(s, 3.6, 6.6, 1.8, .9, .2).ln('#d8deec', .6, 'M4.5 7.4V8.9').ln(c, .5, 'M6.8 3Q8.6 4.4 7.2 6'));
+device('cape', (p, b, s, c) => { p.bx(b, 1, .5, 7, 1.7, .4).bx(b, 1, 6.9, 7, 1.7, .4); for (const x of [2.7, 6.3]) p.ln('#353a4c', 1.3, `M${x} 2.2V6.8`).ln('#d8deec', .6, `M${x - .9} 2.8L${x + .9} 3.7L${x - .9} 4.6L${x + .9} 5.5L${x - .9} 6.4`); p.el(c, 4.5, 4.5, .9); });
+device('drum', (p, b, s, c) => p.sh('#4a3428', 'M2.4 .4H5.6V4Q8.6 4.6 8.6 6.4H2Z').bx(b, 2.2, 1.6, 3.6, 1, .2).bx(s, 1.6, 6.2, 7.2, 1.4, .3).ln(c, .6, 'M.4 8.8Q1.4 8 2.4 8.8T4.4 8.8T6.4 8.8T8.4 8.8'));
+device('horn', (p, b, s, c) => { p.bx(s, .6, 1.6, 7.8, 6.6, .8).el('#1c2030', 3.4, 4.9, 2.3).el(p.rg(3, 4.5, 2, '#ffd8c8', c, '#7a1c18'), 3.4, 4.9, 1.7); for (let k = 0; k < 3; k++) p.bx(k < 2 ? c : '#ffd8c8', 6.5, 6.4 - k * 1.7, 1.2, 1.1, .2); p.ln('#353a4c', .6, 'M7 1.6V.2'); });
+device('cracker', (p, b, s, c) => p.sh(b, 'M4.5 .2L8.4 2.4V6.6L4.5 8.8L.6 6.6V2.4Z').el('#1c2030', 4.5, 4.5, 2.9).el(p.rg(4.5, 4.5, 2.4, '#ffffff', c, '#5a1410'), 4.5, 4.5, 2).ln('#ffd8c8', .4, 'M2.2 4.5A2.3 2.3 0 0 1 4.5 2.2M6.8 4.5A2.3 2.3 0 0 1 4.5 6.8'));
+function drawBombs(ox, oy) { for (const b of bombs) { const on = b.t >= RING0 && b.t < RING1, x = b.x - ox + 2.5 + (on ? (R() - .5) * 1.4 : 0), y = b.y - oy + 2.5; vg.save(); vg.translate(x, y); vg.scale(.85, .85); if (on) vg.rotate(Math.sin(tick * 1.6) * .3); lay(SPR.clock, -4.5, -5); vg.restore(); } }
+function drawRope(ox, oy) { const k = P.hook; if (!k) return; brush.seg(INK, 1.4, P.x + 3 - ox, P.y + 3 - oy, k.x - ox, k.y - oy).seg('#c9a878', .7, P.x + 3 - ox, P.y + 3 - oy, k.x - ox, k.y - oy).el('#d8dce6', k.x - ox, k.y - oy, 1.5); }
+function drawAltar(ox, oy) {
+  if (!altar.on || !depth) return; const x = altar.x - ox, y = altar.y - oy, p = brush, g1 = altar.glow > 0 ? altar.glow / 90 : .25 + Math.sin(tick * .04) * .08; if (x < -60 || y < -60 || x > VW + 60 || y > VH + 60) return;
+  for (const s of [-1, 1]) { p.bx(p.lg(x + s * 26 - 4, 0, x + s * 26 + 4, 0, '#7e7a88', '#4a4654', '#24212c'), x + s * 26 - 4, y - 46, 8, 46, .8).bx('#8a8694', x + s * 26 - 5.4, y - 48, 10.8, 3, .6).bx('#5a5664', x + s * 26 - 5.4, y - 3, 10.8, 3, .6); }
+  p.sh(p.lg(0, y - 62, 0, y - 44, '#6a6674', '#35323e'), new Path2D(`M${x - 34} ${y - 48}L${x} ${y - 62}L${x + 34} ${y - 48}Z`)).sh('#f4ead2', new Path2D(`M${x - 7} ${y - 52}Q${x} ${y - 57} ${x + 7} ${y - 52}Q${x} ${y - 48.6} ${x - 7} ${y - 52}Z`)).el('#a83440', x, y - 52.2, 2.1);
+  p.el(`rgba(210,70,60,${g1 * .5})`, x, y - 16, 16, 13).bx(p.lg(0, y - 9, 0, y, '#8a8694', '#4a4654', '#2a2733'), x - 14, y - 7, 28, 7, .8).bx('#9a96a4', x - 17, y - 9, 34, 2.6, .6).el('#5c1a22', x, y - 8.2, 9, .9).el(`rgba(240,120,90,${g1})`, x, y - 8.2, 7, .7); if (altar.glow > 0) altar.glow--;
+}
+function drawKit(X, Y, u) {
+  const list = [kit.drill ? 'steel' : '', kit.move, kit.tool, ...curses]; list.forEach((id, k) => { const x = X + k * 32 * u, bad = SLOT[id] === 'curse'; box(x, Y, 28 * u, 28 * u, 4 * u, 'rgba(12,14,20,.7)', bad ? UI.red : id ? UI.brass : UI.line, 1.4 * u); if (!id) return; g.globalAlpha = id === 'clock' && kit.out ? .3 : 1; sprite(SPR[id], x + 14 * u, Y + 14 * u, 21 * u); g.globalAlpha = 1; if (id === kit.tool) drawLoad(x, Y, u); });
+}
+function drawWanted(R0, y, u) { for (let k = 0; k < Math.min(3, wanted); k++) { const x = R0 - (k * 21 + 16) * u; box(x, y, 16 * u, 20 * u, u, '#d9c8a0', '#6a4a28', u); g.fillStyle = '#2a2030'; g.beginPath(); g.arc(x + 8 * u, y + 9 * u, 4.6 * u, 0, 7); g.fill(); g.fillStyle = '#fbf4e0'; g.fillRect(x + 5.4 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillRect(x + 8.8 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillStyle = UI.red; g.fillRect(x + 3 * u, y + 16 * u, 10 * u, 1.6 * u); } }

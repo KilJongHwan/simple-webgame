@@ -50,7 +50,7 @@ function drawScene() {
     const look = { mx: input.mx, my: input.my, x: cam.x, y: cam.y }; cam.x = cam.y = 0; input.mx = (X + 60) / VW; input.my = (G - 4) / VH;
     [...team].reverse().forEach(p => { const x = X - (p === me ? 0 : 19), was = { ...p }; P = p; if (p !== me) p.in = { ...p.in, ax: 1, ay: .1, d: 30 }; Object.assign(P, { x, y: G - 11, vx: walking ? flee ? 1.6 : .6 : 0, ground: true, step: t * (flee ? 1.4 : .7) + (p === me ? 0 : 2), inv: 0, jet: false, face: 1, dead: 0, grind: 0, held: null }); if (x < VW + 30 && x > lx - 6) drawPlayer(0, 0); Object.assign(P, was); });
     P = me; input.mx = look.mx; input.my = look.my; cam.x = look.x; cam.y = look.y;
-    if (kind !== 'chase' && t > scene.act) { nightcap(Math.round(X) - 1, G - 14, '#b9483f'); if (team.length > 1) nightcap(Math.round(X) - 20, G - 14, '#1f9e94'); const q = t % 80 / 80; snore(X + 9 + q * 6, G - 18 - q * 14, q); }
+    if (kind !== 'chase' && t > scene.act) { const q = t % 80 / 80; snore(X + 9 + q * 6, G - 18 - q * 14, q); }
     if (lull && t > scene.pack) { lay(SPR.musicbox, stopX - 15, G - 8); for (let q = 0; q < 6; q++) { const a = (t * .5 + q * 20) % 120, x = stopX - 12 + Math.sin(a * .06 + q) * 14 + (q - 3) * a * .25, y = G - 14 - a; vg.globalAlpha = 1 - a / 120; p.el('#bfe6ff', x, y, 1.4, 1.05, -.4).ln('#bfe6ff', .55, new Path2D(`M${x + 1.2} ${y - .3}v-5q1 1.4 2.4 1.6`)); } vg.globalAlpha = 1; }
   }
   if (kind === 'dawn') for (let q = 0; q < 6; q++) { const x = (t * .5 + q * 47) % (VW + 60) - 30, y = VH * .3 + Math.sin(q * 2 + t * .02) * 10 + q * 5, w = Math.sin(t * .22 + q) * 2; vg.globalAlpha = k; p.ln('#2c2a4a', .8, new Path2D(`M${x - 4} ${y - w}q2.4 -1.6 4 1q1.6 -2.6 4 -1`)); vg.globalAlpha = 1; }

@@ -34,7 +34,7 @@ function openMenu(k) { if (!menu.on) hush(); trailMenu.push([menu.on, menu.at]);
 function closeMenu() { [menu.on, menu.at] = trailMenu.pop() || ['', 0]; menu.hot = -1; menu.was = listName(); }
 const listName = () => menu.on || (mode === 'title' ? 'title' : mode === 'over' && modeT > 25 || mode === 'win' && modeT >= scene.done ? 'over' : '');
 function toTitle() { quitNet(); newRun(1); setMode('title'); }
-function again() { if (role === 'guest') askAgain(); else newRun(mode === 'win' ? 1 : runFrom || 1); }
+function again() { if (role === 'guest') askAgain(); else newRun(mode === 'win' ? 1 : runFrom || 1, mode === 'win' ? null : trial); }
 function menuSpots() {
   const k = listName(); if (!k) return []; const u = unit() * (touch.on ? 1.2 : 1), list = LISTS[k](), H1 = 46 * u, w = 300 * u, y0 = k === 'title' ? cv.height * .7 : k === 'over' ? cv.height * (mode === 'win' ? .87 : .78) : k === 'keys' ? cv.height * .74 : cv.height / 2 - list.length * H1 / 2 + 10 * u;
   // 결과 화면에서는 가로로 놓는다

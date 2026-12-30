@@ -7,9 +7,9 @@ function buildHub() {
   form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); loot.length = slimes.length = bats.length = gims.length = suns.length = lamps.length = decor.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); shop.on = false; openShop();
   const { x0, x1, top, floor } = HUB; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const out1 = x < 4 || y < 4 || x >= W - 4 || y >= H - 4; put(y * W + x, out1 ? BEDROCK : x >= x0 - 9 && x < x1 + 9 && y >= top - 9 && y < floor + 9 ? x >= x0 && x < x1 && y >= top && y < floor ? EMPTY : BRICK : DIRT); }
   // 드릴을 써 볼 흙더미
-  for (let x = 704; x < x1; x++) { const h = Math.round(44 * Math.sin(Math.min(1, (x - 700) / 46) * 1.57) + Math.sin(x * .4) * 1.5); for (let y = floor - h; y < floor; y++) put(y * W + x, (x * 7 + y * 13) % 53 < 2 ? GOLD : DIRT); }
+  if (!dev) for (let x = 704; x < x1; x++) { const h = Math.round(44 * Math.sin(Math.min(1, (x - 700) / 46) * 1.57) + Math.sin(x * .4) * 1.5); for (let y = floor - h; y < floor; y++) put(y * W + x, (x * 7 + y * 13) % 53 < 2 ? GOLD : DIRT); }
   Object.assign(start, { x: 350, y: floor }); exits.splice(0, exits.length, { x: 634, y: floor, to: 1, quiet: false, seen: true, way: [], at: 0, far: 1e9 });
-  for (const x of [384, 506, 580, 690]) lamps.push({ x, y: top + 1, hang: true, a: 0, tone: 0, mark: 0 }); addLoot('vase', 684, floor);
+  for (const x of [384, 506, 580, 690]) lamps.push({ x, y: top + 1, hang: true, a: 0, tone: 0, mark: 0 }); addLoot('vase', dev ? 606 : 684, floor); if (dev) trialDoor(floor);
 }
 let hubArt = null;
 function hubWall() {
@@ -45,7 +45,7 @@ function lightHub(spot) { if (!inHub()) return; const F = HUB.floor; spot(SPOTS[
 // 로비의 글자는 물건 앞에 섰을 때만 나온다
 function hubHud(sx, sy) {
   const u = unit() * (touch.on ? 1.22 : 1), at = (x, y) => [(x - cam.x) * sx, (y - cam.y) * sy], tag = (name, wx, wy, extra) => { const [x, y] = at(wx, wy); g.shadowColor = '#05060a'; g.shadowBlur = 9 * u; for (let k = 0; k < 2; k++) { write(name, x, y, 18 * u, UI.bone, 'center', true); if (extra) write(extra, x, y - 24 * u, 15 * u, UI.brass, 'center', true); } g.shadowBlur = 0; if (!touch.on) keycap('E', x, y + 27 * u, u * .85); };
-  if (covered()) return; const s = spotAt(me), e = !me.dead && nearExit(); if (e) { const n = team.filter(p => atDoor(p, e)).length; tag('출발', e.x, HUB.floor - 74, team.length > 1 ? `${n} / 2` : ''); }
+  if (covered()) return; const s = spotAt(me), e = !me.dead && nearExit(); if (e) { const n = team.filter(p => atDoor(p, e)).length; tag(e.trial ? WHO[e.to === 4 ? 'smith' : 'glutton'][1] : '출발', e.x, HUB.floor - 74, team.length > 1 ? `${n} / 2` : ''); }
   else if (s) tag(s.name, s.x, HUB.floor - 56, s === SPOTS[0] && net.wire && !net.mate && net.host ? `참가 코드 ${net.code}` : '');
   for (const p of pops) { const [x, y] = at(p.x, p.y - Math.min(14, p.t * .6)); g.globalAlpha = clamp((70 - p.t) / 20, 0, 1); write(p.text, x, y, 17 * u, p.color, 'center', true); } g.globalAlpha = 1; cross();
 }

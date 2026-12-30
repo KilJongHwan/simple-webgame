@@ -38,6 +38,7 @@ const sfx = (() => {
     shatter: () => { for (let k = 0; k < 5; k++) setTimeout(() => tone(2400 - k * 260, 700, .12, .07, 'triangle'), k * 28); burst(6000, .35, .3); },
     bite: () => { if (gate('i', 45)) { burst(1700, .06, .22); tone(180, 90, .06, .1, 'square'); } }, stomp: () => { burst(1100, .13, .35); tone(300, 70, .13, .2, 'square'); }, block: () => { tone(1250, 900, .22, .12, 'triangle'); tone(1870, 1400, .28, .07, 'triangle'); },
     toll: () => { for (const [f, v] of [[196, .3], [294, .16], [392, .12], [494, .07]]) tone(f, f * .985, 2.2, v, 'sine'); }, chime: () => { [1568, 2093, 1760].forEach((f, k) => setTimeout(() => tone(f, f * .99, .5, .09, 'triangle'), k * 90)); },
+    beat: v => { tone(62, 40, .14, .3 * v, 'sine'); setTimeout(() => tone(54, 36, .16, .22 * v, 'sine'), 150); },
     tick: () => tone(1100, 900, .07, .09, 'square'), alarm: () => { for (let k = 0; k < 4; k++) setTimeout(() => tone(k & 1 ? 620 : 880, k & 1 ? 600 : 860, .16, .1, 'square'), k * 170); }, slam: v => { if (v > .05) { burst(700, .22, .4 * v); tone(90, 40, .22, .35 * v); } },
     gaze: () => { tone(55, 110, 1.6, .28, 'sawtooth'); tone(82, 165, 1.6, .16, 'sine'); }, charge: t => { tone(220, 1500, t, .06, 'sawtooth'); }, laser: t => { tone(1700, 240, Math.max(.18, t), .13, 'sawtooth'); burst(5200, Math.max(.2, t), .2); },
     shoot: () => { burst(3200, .12, .3); tone(900, 240, .12, .1, 'square'); },
