@@ -52,16 +52,16 @@ function render() {
   drawUI(); if (portrait()) turnPhone();
 }
 function light(ox, oy) {
-  const bx = ox >> 2, by = oy >> 2;
-  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
-    const o = y * LW + x; let solid = 0, sky = 0, r = 0, G = 0, b = 0;
+  const bx = ox >> 2, by = oy >> 2, wide = LW, tall = LH, lit = lr, pass = op, E = eimg.data;
+  for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
+    const o = y * wide + x, X0 = (bx + x) * 4, Y0 = (by + y) * 4; let solid = 0, sky = 0, r = 0, G = 0, b = 0;
     for (let q = 0; q < 8; q++) {
-      const X = Math.min(W - 1, (bx + x) * 4 + (q & 3)), Y = Math.min(H - 1, (by + y) * 4 + (q > 3 ? 2 : 0) + (q & 1)), c = m[Y * W + X];
-      if (SOLID[c]) solid++; if (Y < surf[X] && !SOLID[c]) sky++; const e = GLOW[c]; if (e) { r += e[0]; G += e[1]; b += e[2]; }
+      let X = X0 + (q & 3), Y = Y0 + (q > 3 ? 2 : 0) + (q & 1); if (X >= W) X = W - 1; if (Y >= H) Y = H - 1; const c = m[Y * W + X];
+      if (SOLID[c]) solid++; else if (Y < surf[X]) sky++; if (c >= GEM) { const e = GLOW[c]; if (e) { r += e[0]; G += e[1]; b += e[2]; } }
     }
-    op[o] = .95 - solid / 8 * .2; const s = sky / 8 * .85; r /= 5; G /= 5; b /= 5;
-    lr[o * 3] = Math.max(s, r); lr[o * 3 + 1] = Math.max(s, G); lr[o * 3 + 2] = Math.max(s * 1.15, b);
-    eimg.data[o * 4] = r * 150; eimg.data[o * 4 + 1] = G * 150; eimg.data[o * 4 + 2] = b * 150; eimg.data[o * 4 + 3] = 255;
+    pass[o] = .95 - solid / 8 * .2; const s = sky / 8 * .85; r /= 5; G /= 5; b /= 5;
+    lit[o * 3] = Math.max(s, r); lit[o * 3 + 1] = Math.max(s, G); lit[o * 3 + 2] = Math.max(s * 1.15, b);
+    E[o * 4] = r * 150; E[o * 4 + 1] = G * 150; E[o * 4 + 2] = b * 150; E[o * 4 + 3] = 255;
   }
   const spot = (x, y, r, G, b) => { const X = (x >> 2) - bx, Y = (y >> 2) - by; if (X < 0 || Y < 0 || X >= LW || Y >= LH) return; const o = (Y * LW + X) * 3; lr[o] = Math.max(lr[o], r); lr[o + 1] = Math.max(lr[o + 1], G); lr[o + 2] = Math.max(lr[o + 2], b); };
   if (mode !== 'title') everyone(() => {
@@ -71,10 +71,9 @@ function light(ox, oy) {
   });
   glowSpots(spot); lightHub(spot);
   for (let pass = 0; pass < 2; pass++) {
-    for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) spread(x, y, -1);
-    for (let y = LH - 1; y >= 0; y--) for (let x = LW - 1; x >= 0; x--) spread(x, y, 1);
+    spread(-1); spread(1);
   }
-  const A = mode === 'title' ? theme.amb.map(v => v + 60) : stage === 5 && cycle.on ? [190, 70, 84] : stage === 2 && cycle.on ? theme.amb.map(v => v + 34) : mood === 'dark' ? theme.amb.map(v => v * .55) : theme.amb, D = limg.data; for (let o = 0; o < LW * LH; o++) { D[o * 4] = A[0] + lr[o * 3] * 170; D[o * 4 + 1] = A[1] + lr[o * 3 + 1] * 165; D[o * 4 + 2] = A[2] + lr[o * 3 + 2] * 150; D[o * 4 + 3] = 255; }
+  const A = mode === 'title' ? theme.amb.map(v => v + 60) : stage === 5 && cycle.on ? [190, 70, 84] : stage === 2 && cycle.on ? theme.amb.map(v => v + 34) : mood === 'dark' ? theme.amb.map(v => v * .55) : theme.amb, D = limg.data, [a0, a1, a2] = A; for (let o = 0, n = wide * tall; o < n; o++) { D[o * 4] = a0 + lit[o * 3] * 170; D[o * 4 + 1] = a1 + lit[o * 3 + 1] * 165; D[o * 4 + 2] = a2 + lit[o * 3 + 2] * 150; D[o * 4 + 3] = 255; }
   lg.putImageData(limg, 0, 0); eg.putImageData(eimg, 0, 0);
 }
 // 빛나는 것들
@@ -90,9 +89,15 @@ function glowSpots(spot) {
   for (const p of parts) { const e = GLOW[p.c]; if (e) spot(p.x, p.y, e[0] * .8, e[1] * .8, e[2] * .8); }
   for (const s of slimes) { const e = GLOW[s.c]; if (e) spot(s.x + 4, s.y + 3, e[0], e[1], e[2]); }
 }
-function spread(x, y, d) {
-  const o = y * LW + x, a = op[o], hx = x + d >= 0 && x + d < LW ? o + d : -1, vy = y + d >= 0 && y + d < LH ? o + d * LW : -1;
-  for (let c = 0; c < 3; c++) { let v = lr[o * 3 + c]; if (hx >= 0) v = Math.max(v, lr[hx * 3 + c] * a); if (vy >= 0) v = Math.max(v, lr[vy * 3 + c] * a); lr[o * 3 + c] = v; }
+// 옆 칸과 위아래 칸의 빛을 이어받는다. d 는 훑는 방향
+function spread(d) {
+  const lit = lr, pass = op, wide = LW, n = wide * LH, row = d * wide * 3, col = d * 3, x0 = d < 0 ? 0 : wide - 1, y0 = d < 0 ? 0 : LH - 1;
+  for (let k = 0, o = d < 0 ? 0 : n - 1, y = y0, x = x0; k < n; k++, o -= d) {
+    const a = pass[o], i = o * 3, h = x !== x0, v = y !== y0; let r = lit[i], g = lit[i + 1], b = lit[i + 2], t;
+    if (h) { if ((t = lit[i + col] * a) > r) r = t; if ((t = lit[i + col + 1] * a) > g) g = t; if ((t = lit[i + col + 2] * a) > b) b = t; }
+    if (v) { if ((t = lit[i + row] * a) > r) r = t; if ((t = lit[i + row + 1] * a) > g) g = t; if ((t = lit[i + row + 2] * a) > b) b = t; }
+    lit[i] = r; lit[i + 1] = g; lit[i + 2] = b; x -= d; if (x < 0 || x >= wide) { x = x0; y -= d; }
+  }
 }
 
 // ---------- 화면 글자와 표시 ----------

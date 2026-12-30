@@ -170,7 +170,7 @@ function makeShade() {
 function fit(S, RW, RH) {
   if (S.w === RW && S.h === RH && S.sw === view.width) return; const { q, tex, into } = S; Object.assign(S, { w: RW, h: RH, sw: view.width, dw: RW + PAD * 2, dh: RH + PAD * 2 }); for (const t of S.all || []) q.deleteTexture(t);
   S.data = tex(S.dw, S.dh); S.h1 = tex(S.dw, S.dh); S.h2 = tex(S.dw, S.dh, true); S.lit = tex(S.dw, S.dh, true); S.dir = tex(S.dw, S.dh, true); S.base = tex(LW, LH, true); S.back = tex(RW, RH, true); S.spr = tex(view.width, view.height, true); S.haze = tex(LW, LH, true); S.all = [S.data, S.h1, S.h2, S.lit, S.dir, S.base, S.back, S.spr, S.haze];
-  S.f1 = into(S.h1); S.f2 = into(S.h2); S.fl = into(S.lit, S.dir); S.cells = new Uint8Array(S.dw * S.dh * 4); S.bpx = new Uint32Array(RW * RH); [S.hc, S.hg] = layer(LW, LH);
+  S.f1 = into(S.h1); S.f2 = into(S.h2); S.fl = into(S.lit, S.dir); S.cells = new Uint8Array(S.dw * S.dh * 4); S.cells4 = new Uint32Array(S.cells.buffer); S.bpx = new Uint32Array(RW * RH); [S.hc, S.hg] = layer(LW, LH);
 }
 // 구역마다 재질 다섯 장을 새로 굽는다
 function clothe(S) {
@@ -188,20 +188,36 @@ const SKIN = [
 ];
 // 층이 깊을수록 도시가 깨어난다: 3층까지는 밤, 4층은 새벽, 5층은 아침
 const dayOf = () => mode === 'title' ? 0 : [0, 0, 0, 0, .5, .8, 1][depth];
+const roof = new Int16Array(W), blades = new Uint8Array(W);
 // 먼 풍경과 칸 정보를 모은다
 function gather(S, ox, oy, RW, RH) {
-  const T = theme, fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, mx = (RW * .62 - ox * .06 + 22 | 0) - 50, my = (RH * .44 - oy * .03 | 0) - 50, haze = rgb(mix(T.sky[1], T.moon, .14)), B = S.bpx, D = S.cells;
+  const T = theme, fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, mx = (RW * .62 - ox * .06 + 22 | 0) - 50, my = (RH * .44 - oy * .03 | 0) - 50, haze = rgb(mix(T.sky[1], T.moon, .14)), B = S.bpx;
   paintMoon(clamp(Math.round(noise / 16.6), 0, 6));
-  for (let y = 0, o = 0; y < RH; y++) { const SK = sky[clamp((y + fy * .5) * 256 / (RH + 110) | 0, 0, 255)], fr = ((y + fy) % FH) * FW, nr = ((y + ny) % MH) * MW, My = y - my; for (let x = 0; x < RW; x++, o++) { let v = near[nr + (x + nx) % MW] || far[fr + (x + fx) % FW]; if (!v) { const Mx = x - mx; v = Mx >= 0 && My >= 0 && Mx < 100 && My < 100 && moonPx[My * 100 + Mx] || ((x + ox) * 7919 + (y + oy) * 104729) % 1301 === 0 && haze || SK; } B[o] = v; } }
-  const grow = c => c === DIRT || c === STONE, tall = depth && SKIN[stage - 1].grow;
-  for (let y = 0, o = 0; y < S.dh; y++) for (let x = 0; x < S.dw; x++, o += 4) {
-    const X = x + ox - PAD, Y = y + oy - PAD; if (X < 0 || Y < 0 || X >= W || Y >= H) { D[o] = 8; D[o + 1] = D[o + 2] = 0; D[o + 3] = 255; continue; }
-    const i = Y * W + X, c = m[i]; const a = SOLID[c] ? 255 : 0; let k = c, t = crack[i];
-    if (c === EMPTY && Y > 14 && Y < H - 5) {
-      const u = tall ? stage === 1 ? 1 + (X * 13 + (X >> 2) * 7) % 3 + tuft[X] : (X * 13 + (X >> 2) * 7) % 3 : 0; for (let q = 1; q <= u; q++) { const j = i + W * q, b = m[j]; if (b) { if (grow(b) && cut[j] < 40) { k = 30; t = q / (u + 1) * 255; } break; } }
-      const h = hang[X] ? hang[X] + 1 : 0; if (k === EMPTY) for (let q = 1; q <= h; q++) { const j = i - W * q, b = m[j]; if (b) { if (grow(b) && cut[j] < 40) { k = 31; t = q / (h + 1) * 255; } break; } }
-    } else if (c === FIRE) t = sh[i] * 16;
-    D[o] = k * 8; D[o + 1] = cut[i]; D[o + 2] = t; D[o + 3] = a;
+  const nearA = near, farA = far, moonA = moonPx, tuftA = tuft, hangA = hang;
+  const mod = (v, n) => (v % n + n) % n, spark = mod(7919, 1301);
+  for (let y = 0, o = 0; y < RH; y++) {
+    const SK = sky[clamp((y + fy * .5) * 256 / (RH + 110) | 0, 0, 255)], fr = ((y + fy) % FH) * FW, nr = ((y + ny) % MH) * MW, My = y - my, lit = My >= 0 && My < 100, moon = My * 100 - mx; let f = fx % FW, n = nx % MW, z = mod(ox * 7919 + (y + oy) * 104729, 1301);
+    for (let x = 0; x < RW; x++, o++) {
+      B[o] = nearA[nr + n] || farA[fr + f] || lit && x >= mx && x < mx + 100 && moonA[moon + x] || (z ? SK : haze);
+      if (++f === FW) f = 0; if (++n === MW) n = 0; if ((z += spark) >= 1301) z -= 1301;
+    }
+  }
+  const tall = depth && SKIN[stage - 1].grow, wide = S.dw, D4 = S.cells4, x0 = ox - PAD, y0 = oy - PAD, none = (255 << 24 | 8) >>> 0;
+  // 칸마다 바로 위에서 만난 재료의 줄을 기억해 두고 늘어진 풀의 길이를 잰다
+  for (let x = 0; x < wide; x++) { const X = x + x0; if (X < 0 || X >= W) continue; let Y = Math.min(H, y0) - 1; for (let q = 0; q < 24 && Y >= 0 && !m[Y * W + X]; q++) Y--; roof[x] = Math.max(Y, -1); blades[x] = tall ? (stage === 1 ? 1 + tuftA[X] : 0) + (X * 13 + (X >> 2) * 7) % 3 : 0; }
+  for (let y = 0, o = 0; y < S.dh; y++) {
+    const Y = y + y0; if (Y < 0 || Y >= H) { D4.fill(none, o, o += wide); continue; } const airy = Y > 14 && Y < H - 5;
+    for (let x = 0; x < wide; x++, o++) {
+      const X = x + x0; if (X < 0 || X >= W) { D4[o] = none; continue; }
+      const i = Y * W + X, c = m[i]; let k = c, t = crack[i];
+      if (c === EMPTY) {
+        if (airy) {
+          for (let q = 1, u = blades[x]; q <= u; q++) { const j = i + W * q, b = m[j]; if (b) { if ((b === DIRT || b === STONE) && cut[j] < 40) { k = 30; t = q / (u + 1) * 255; } break; } }
+          const h = hangA[X], q = Y - roof[x]; if (h && k === EMPTY && q <= h + 1 && roof[x] >= 0) { const j = i - W * q, b = m[j]; if ((b === DIRT || b === STONE) && cut[j] < 40) { k = 31; t = q / (h + 2) * 255; } }
+        }
+      } else { roof[x] = Y; if (c === FIRE) t = sh[i] * 16; }
+      D4[o] = (k * 8 | cut[i] << 8 | (t & 255) << 16 | (SOLID[c] ? 255 : 0) << 24) >>> 0;
+    }
   }
   if (tick % 6 === 0) for (let Y = Math.max(0, oy); Y < Math.min(H, oy + RH); Y++) for (let i = Y * W + Math.max(0, ox), e = i + Math.min(RW, W - ox); i < e; i++) if (cut[i] > 80) cut[i]--;
 }

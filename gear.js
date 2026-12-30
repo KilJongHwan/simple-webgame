@@ -95,14 +95,15 @@ const onAltar = (x, y) => altar.on && depth > 0 && Math.abs(x - altar.x) < 19 &&
 const RISE = 102, budget = new Int16Array(N), bodyAt = new Uint8Array(N), queued = new Uint8Array(N);
 function reachable() {
   from.fill(-1); budget.fill(-1); bodyAt.fill(0); queued.fill(0); const goal = new Set(exits), s = (start.y - 12) * W + start.x - 3; let head = 0, size = 1; queue[0] = s; from[s] = s; budget[s] = RISE; queued[s] = 1;
-  const free = j => { if (bodyAt[j]) return bodyAt[j] === 1; const X = j % W, Y = j / W | 0, ok = Y > 3 && Y < H - 14 && X > 3 && X < W - 10 && m[j + 5 * W + 3] !== LAVA && !hits(X, Y, 6, 11); bodyAt[j] = ok ? 1 : 2; return ok; };
+  // 가로 6, 세로 11 의 몸이 들어가는 자리를 아래에서 위로 한 번에 표시한다
+  const tall = new Uint8Array(W); for (let Y = H - 5; Y > 3; Y--) for (let X = W - 5, row = Y * W, run = 0; X > 3; X--) { const i = row + X; if (SOLID[m[i]]) { tall[X] = 0; run = 0; } else { if (tall[X] < 11) tall[X]++; run = tall[X] === 11 ? run + 1 : 0; if (run > 5 && Y < H - 14 && X < W - 10 && m[i + 5 * W + 3] !== LAVA) bodyAt[i] = 1; } }
+  let i = s; const go = (j, v) => { if (v <= budget[j] || v < 0 || !bodyAt[j]) return; budget[j] = v; if (from[j] < 0) from[j] = i; if (!queued[j]) { queued[j] = 1; let q = head + size++; if (q >= N) q -= N; queue[q] = j; } };
   while (size) {
-    const i = queue[head]; head = (head + 1) % N; size--; queued[i] = 0; const x = i % W, y = i / W | 0, wet = isLiquid(m[i + 5 * W + 3]), stand = !free(i + W); let b = budget[i]; if (stand || wet) b = budget[i] = RISE;
-    for (const e of goal) if (stand && Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
+    i = queue[head]; if (++head === N) head = 0; size--; queued[i] = 0; const wet = isLiquid(m[i + 5 * W + 3]), stand = !bodyAt[i + W]; let b = budget[i]; if (stand || wet) b = budget[i] = RISE;
+    if (stand && goal.size) { const x = i % W, y = i / W | 0; for (const e of goal) if (Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
       goal.delete(e); const path = [], way = e.way = []; for (let j = i; j !== s; j = from[j]) path.push([j % W + 3, (j / W | 0) + 5]); path.reverse();
       for (let k = 0; k < path.length; k += 4) { let X = 0, Y = 0, n = 0; for (let u = Math.max(0, k - 14); u <= Math.min(path.length - 1, k + 14); u += 2) { X += path[u][0]; Y += path[u][1]; n++; } X = Math.round(X / n); Y = Math.round(Y / n); if (hits(X - 3, Y - 5, 6, 11)) [X, Y] = path[k]; way.push({ x: X, y: Y }); }
-    }
-    const go = (j, v) => { if (v < 0 || v <= budget[j] || !free(j)) return; budget[j] = v; if (from[j] < 0) from[j] = i; if (!queued[j]) { queued[j] = 1; queue[(head + size++) % N] = j; } };
+    } }
     go(i + W, Math.min(b, 2)); go(i - W, b - 3); const side = stand || wet ? b : b - 2; go(i - 1, side); go(i + 1, side);
   }
   const been = (x, y) => { for (let Y = y - 34; Y < y; Y++) for (let X = x - 8; X < x + 8; X++) if (from[Y * W + X] >= 0) return true; return false; };
