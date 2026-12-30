@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 4, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 5, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -95,11 +95,12 @@ const THINGS = {
   k: { list: () => [keeper], slide: true, fixed: true, keys: ['x', 'y', 'state', 't', 'hp', 'hit', 'gun', 'gt', 'aim', 'dir', 'lock', 'see', 'alert', 'rays'] },
   w: { list: () => [worm], slide: true, fixed: true, keys: ['x', 'y', 'on', 'a', 'flee', 'hit', 'bite', 'seg'] },
   c: { list: () => [cycle], fixed: true, keys: ['t', 'on', 'warn', 'k'] },
-  f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'daze', 'gape', 'gulp', 'act', 'sq', 'hit', 'gut'] },
-  m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'swing', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor'] },
+  f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'daze', 'gape', 'gulp', 'act', 'sq', 'hit', 'gut', 'dive', 'imp', 'reel'] },
+  m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor', 'imp', 'next'] },
   n: { list: () => [warden], slide: true, fixed: true, keys: ['x', 'y', 'on', 't', 'face'] },
   v: { list: () => waves, slide: true, keys: ['x', 'y', 's', 'c', 'by', 't', 'all'] },
-  q: { list: () => coals, slide: true, keys: ['x', 'y', 't'] },
+  j: { list: () => jets, slide: true, keys: ['x', 'y', 't', 'by'] },
+  d: { list: () => bolts, slide: true, keys: ['x', 'y', 'vx', 'vy', 't', 'by'] },
   h: { list: () => echoes, slide: true, keys: ['x', 'y', 't'] },
   r: { list: () => [altar], fixed: true, keys: ['on', 'x', 'y', 'glow'] },
   i: { list: () => [kit], fixed: true, keys: ['move', 'tool', 'load', 'drill', 'out'] }
@@ -148,7 +149,7 @@ function askAgain() { if (modeT > 25) send({ again: 1 }); }
 function enter(s, bin) {
   ({ stage, depth, form, mood, runFrom } = s); trail.splice(0, trail.length, ...s.trail); Object.assign(start, s.start); Object.assign(shop, s.shop); lamps.splice(0, lamps.length, ...s.lamps); decor.splice(0, decor.length, ...s.decor);
   exits.splice(0, exits.length, ...s.exits.map(e => ({ ...e, at: 0, far: 1e9, way: Array.from({ length: e.way.length / 2 }, (_, k) => ({ x: e.way[k * 2], y: e.way[k * 2 + 1] })) })));
-  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms, waves, coals, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); worm.on = foe.on = smith.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
+  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms, waves, jets, bolts, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); worm.on = foe.on = smith.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
   for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, climb: null, hook: null, leapt: false, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
   cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play'); if (ride.on) { phase('trip'); ride.s = ride.v = 0; }
 }

@@ -7,13 +7,13 @@ const WHO = { smith: ['종을 녹인 자', '바르단', '#ff6a2a'], glutton: ['�
 // 지금 줄을 걸 수 있는 자리
 function gap(o) {
   if (!o.on || o.state !== 'awake' || o.dying) return null;
-  if (o === smith) { const id = o.kneel > 0 ? 'ironheart' : o.phase === 1 && o.stuck > 0 ? o.tears ? 'breastplate' : 'pauldron' : ''; return id && { o, id, x: o.x + (id === 'pauldron' ? o.face > 0 ? 25 : 1 : o.face > 0 ? 14.4 : 11.6), y: o.y + (id === 'pauldron' ? 6 : id === 'ironheart' ? 17 : 13) }; }
-  if (o.gape > 0) { const a = mouthAt(); return { o, id: 'deadbell', x: a.x, y: a.y + 3 }; }
-  return o.phase === 1 && o.daze > 0 ? { o, id: 'lantern', x: o.x + FOEW / 2 + o.face * 24, y: o.y + 1 } : null;
+  if (o === smith) { const id = o.kneel > 0 ? 'ironheart' : o.phase === 1 && o.stun > 0 ? o.tears ? 'breastplate' : 'pauldron' : '', [u, v] = id === 'pauldron' ? [18, -58] : id === 'breastplate' ? [18, -52] : [13, -54]; return id && { o, id, x: o.x + SMW / 2 + o.face * u, y: o.y + SMH + v }; }
+  if (o.gape > 0) { const a = mouthAt(); return { o, id: 'deadbell', x: a.x, y: a.y }; }
+  return o.phase === 1 && o.reel > 0 ? { o, id: 'lantern', ...spotOn(o, FOEW, FOEH, 40, 2) } : null;
 }
 function gapAt() {
-  const { gx, gy, ax, ay, d } = aim(), free = thumb() && !aimed(); let best = null, bestD = 18;
-  for (const o of [smith, foe]) { const s = gap(o); if (!s) continue; const dx = s.x - gx, dy = s.y - gy, far = Math.hypot(dx, dy); if (far > 80) continue; const along = dx * ax + dy * ay, near = free ? far / 5 : Math.min(Math.hypot(gx + ax * d - s.x, gy + ay * d - s.y) - 6, along > 0 ? Math.abs(dx * ay - dy * ax) : 99); if (near < bestD) { bestD = near; best = s; } }
+  const { gx, gy, ax, ay, d } = aim(), free = thumb() && !aimed(); let best = null, bestD = 24;
+  for (const o of [smith, foe]) { const s = gap(o); if (!s) continue; const dx = s.x - gx, dy = s.y - gy, far = Math.hypot(dx, dy); if (far > 125) continue; const along = dx * ax + dy * ay, near = free ? far / 5 : Math.min(Math.hypot(gx + ax * d - s.x, gy + ay * d - s.y) - 6, along > 0 ? Math.abs(dx * ay - dy * ax) : 99); if (near < bestD) { bestD = near; best = s; } }
   return best;
 }
 function hookOn() { if (P.rip) return true; const s = gapAt(); if (!s) return false; P.rip = { o: s.o, id: s.id, t: 0 }; sfx.grab(); sfx.block(); P.shake = Math.max(P.shake, 2); return true; }
@@ -23,9 +23,9 @@ function stepRip() {
   if (!s || s.id !== r.id) { P.rip = null; P.in.grab = 0; if (!o.on || o.dying) return; P.vx = -from * 4.4; P.vy = -3.4; P.inv = Math.max(P.inv, 40); P.shake = 7; sfx.roar(); sfx.crack(3); return; }
   const dx = P.x + 3 - s.x, dy = P.y + 5 - s.y, d = Math.hypot(dx, dy) || 1, need = PIECE[s.id].need, wish = P.in.r - P.in.l, hard = wish && wish === from; r.t++; r.x = s.x; r.y = s.y;
   o.k += (hard ? 1.5 : .4) * (1 + lv.power * .15); const u = Math.min(1, o.k / need); r.u = u;
-  if (d > 60) { P.vx -= dx / d * Math.min(1.6, (d - 60) * .1); P.vy -= dy / d * Math.min(.6, (d - 60) * .04); } if (d > 110) { P.rip = null; sfx.no(); return; }
+  if (d > 96) { P.vx -= dx / d * Math.min(1.6, (d - 96) * .1); P.vy -= dy / d * Math.min(.6, (d - 96) * .04); } if (d > 165) { P.rip = null; sfx.no(); return; }
   P.shake = Math.max(P.shake, .6 + u * 3.4); if (r.t % Math.max(3, 11 - u * 8 | 0) === 0) { sfx.crack(3 - u * 2); toss(s.x, s.y, Math.sign(dx) * R() * 4, -R() * 3, FIRE, true); } if (hard && tick % 4 === 0) toss(P.x + 3, P.y + 10, -from * R() * 1.5, -R(), SAND, true);
-  if (role === 'solo' && !cine.hold) Object.assign(cine, { t: 17, all: 40, x: (s.x + P.x + 3) / 2, y: (s.y + P.y) / 2 - 6, zoom: 1 + u * .42, slow: 1, bars: 0, name: '', dark: u * .4, on: null });
+  if (role === 'solo' && !cine.hold) Object.assign(cine, { t: 17, all: 40, x: (s.x + P.x + 3) / 2, y: (s.y + P.y) / 2 - 6, zoom: 1 + u * .42, slow: 1, bars: 0, name: '', dark: u * .4, on: null, film: '', band: '', end: null });
   if (o.k >= need) tear(s, from);
 }
 // 떨어져 나온 조각은 뜯은 사람의 손에 매달려 온다
@@ -39,7 +39,7 @@ function tear(s, from = 1) {
 // 국면이 바뀌는 장면. 세상이 멈추고, 웅크렸던 보스가 다시 일어선다
 function turn(o, w, h, color, done) {
   const x = o.x + w / 2, y = o.y + h / 2; const cry = () => { everyone(() => { if (!P.dead) { heal(1); pop(P.x + 3, P.y - 6, '+', '#cf5a4e', true); } }); sfx.roar(); sfx.boom(16); everyone(() => { P.shake = 12; }); for (let k = 0; k < 4; k++) ring({ x, y, r: 60 + k * 44, t: -k * 3, c: k & 1 ? '#fff6e0' : color }); done(); };
-  if (role !== 'solo') { cry(); return; } cue({ t: 96, x, y: y - 4, zoom: 1.6, hold: true, bars: .1, dark: .75, on(at) { if (at === 14 || at === 32) { sfx.beat(1.3); me.shake = 3; } if (at === 48) cry(); if (at > 48 && at < 78) me.shake = Math.max(me.shake, 4); if (at < 48 && at % 3 === 0) { const a = R() * 6.283; toss(x + Math.cos(a) * 40, y + Math.sin(a) * 30, -Math.cos(a) * 2, -Math.sin(a) * 1.6, o === smith ? FIRE : GEM, true); } } });
+  if (role !== 'solo') { cry(); return; } let said = false; const once = () => { if (!said) { said = true; cry(); } }; cue({ t: 104, x, y: y - 24, zoom: 1.3, hold: true, bars: .1, dark: .75, band: o === smith ? 'smith' : 'glutton', end: once, on(at) { if (at === 14 || at === 32) { sfx.beat(1.3); me.shake = 3; } if (at === 48) once(); if (at > 48 && at < 78) me.shake = Math.max(me.shake, 4); if (at < 48 && at % 3 === 0) { const a = R() * 6.283; toss(x + Math.cos(a) * 40, y + Math.sin(a) * 30, -Math.cos(a) * 2, -Math.sin(a) * 1.6, o === smith ? FIRE : GEM, true); } } });
 }
 
 // ---------- 그림 ----------
@@ -56,5 +56,6 @@ function drawRip(ox, oy) {
 // 세 칸은 세 국면이다
 function bossBar(u) {
   const o = [smith, foe].find(b => b.on && b.state === 'awake' && b.met && !b.dying); if (!o) return; const [title, name, c] = WHO[o === smith ? 'smith' : 'glutton'], s = gap(o), id = s ? s.id : o.phase > 2 ? o === smith ? 'ironheart' : 'deadbell' : o === smith ? o.tears ? 'breastplate' : 'pauldron' : 'lantern', k = Math.min(1, o.k / PIECE[id].need), left = o.phase === 1 ? o === smith ? 1 - (o.tears + k) / 2 : 1 - k : o.phase === 2 ? Math.max(0, o.hp / 100) : 1 - k;
-  const w = 124 * u, gap1 = 7 * u, x = cv.width / 2 - w * 1.5 - gap1, y = cv.height - 30 * u; label(`${title}, ${name}`, cv.width / 2, y - 15 * u, 17 * u, '#fff6e6', 'center'); for (let n = 1; n < 4; n++) { const X = x + (n - 1) * (w + gap1), v = n < 4 - o.phase ? 1 : n === 4 - o.phase ? left : 0; box(X, y, w, 9 * u, 4 * u, 'rgba(9,8,14,.85)', v > 0 ? c : '#3a3440', 1.5 * u); g.fillStyle = o.hit > 0 ? '#fff' : c; if (v > 0) g.fillRect(X + 2 * u, y + 2 * u, (w - 4 * u) * v, 5 * u); }
+  const w = 124 * u, gap1 = 7 * u, x = cv.width / 2 - w * 1.5 - gap1, y = cv.height - 36 * u; label(`${title}, ${name}`, cv.width / 2, y - 15 * u, 17 * u, '#fff6e6', 'center'); for (let n = 1; n < 4; n++) { const X = x + (n - 1) * (w + gap1), v = n < 4 - o.phase ? 1 : n === 4 - o.phase ? left : 0; box(X, y, w, 9 * u, 4 * u, 'rgba(9,8,14,.85)', v > 0 ? c : '#3a3440', 1.5 * u); g.fillStyle = o.hit > 0 ? '#fff' : c; if (v > 0) g.fillRect(X + 2 * u, y + 2 * u, (w - 4 * u) * v, 5 * u); }
+  if (o.phase !== 2) { const W1 = w * 1.6, i = Math.min(1, o.imp / 100), X = cv.width / 2, Y = y + 14 * u; g.fillStyle = 'rgba(9,8,14,.8)'; g.fillRect(X - W1 / 2, Y, W1, 5 * u); g.fillStyle = s ? tick % 10 < 5 ? '#ffffff' : '#8ff5ff' : i > .7 ? '#fff0b0' : '#d8dcea'; g.fillRect(X - W1 / 2 * i, Y + u, W1 * i, 3 * u); }
 }
