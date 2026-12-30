@@ -10,7 +10,7 @@ function resetRaid() { Object.assign(raid, { lock: 0, squad: 1500, heat: 0, call
 function lockdown() { raid.lock = LOCK; raid.squad = 200; wanted = Math.min(3, wanted + 1); sfx.alarm(); sfx.slam(1); ring({ x: keeper.x + 9, y: keeper.y + 8, r: 150, t: 0, c: '#e2503c' }); }
 function stepRaid() {
   if (raid.heat > 0) raid.heat--;
-  if (raid.lock > 0) { if (--raid.lock % 170 === 0) sfx.alarm(); if (!raid.lock) { sfx.slide(); sfx.ding(); } }
+  if (raid.lock > 0) { if (--raid.lock % 170 === 0) sfx.alarm(); if (!raid.lock) { sfx.slide(); sfx.ding(); tell('s', 'slide'); tell('s', 'ding'); } }
   if (!wanted || --raid.squad > 0) return;
   if (foe.on && foe.state === 'awake' || smith.on && smith.state === 'awake') { raid.squad = 300; return; }
   raid.squad = raid.lock ? 560 : 2700 - wanted * 500; const n = Math.min(raid.lock ? 2 : wanted, GUNNERS - bats.filter(b => b.gun).length); if (n > 0 && flyIn(me.x, me.y, n, true)) { raid.heat = Math.max(raid.heat, 240); sfx.alarm(); }
