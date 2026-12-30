@@ -49,7 +49,7 @@ const sfx = (() => {
     jump: () => tone(210, 380, .1, .06, 'triangle'), hurt: () => { if (gate('h', 200)) tone(260, 80, .2, .14, 'square'); },
     note: k => { const f = [523, 659, 784, 659, 587, 698, 880, 698][k % 8]; tone(f, f, .6, .07, 'sine'); tone(f * 2, f * 2, .35, .03, 'triangle'); },
     clank: () => { burst(2600, .1, .3); tone(230, 88, .2, .16, 'square'); tone(1310, 1180, .35, .05, 'triangle'); }, rumble: () => { burst(190, .42, .3); tone(47, 40, .3, .16, 'sawtooth'); }, slide: () => { for (let k = 0; k < 7; k++) setTimeout(() => { burst(3400, .05, .1); tone(520 - k * 22, 380, .04, .03, 'square'); }, k * 46); },
-    brake: () => { tone(1900, 620, .8, .05, 'sawtooth'); burst(4200, .7, .16); }, ding: () => { tone(1319, 1312, .9, .09, 'sine'); tone(1976, 1968, .7, .04, 'sine'); },
+    ding: () => { tone(1319, 1312, .9, .09, 'sine'); tone(1976, 1968, .7, .04, 'sine'); },
     splat: () => { burst(1400, .22, .25); tone(320, 90, .18, .12); }, fizz: () => { if (gate('f', 70)) burst(5000, .16, .05); }
   };
 })();

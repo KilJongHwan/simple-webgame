@@ -1,6 +1,6 @@
 'use strict';
 // 구역마다 하나씩 있는 규칙과, 출구까지 이끄는 불빛
-// 1 이끼와 종꽃  2 성당 종과 유리 바닥  3 순찰 등불  4 프레스와 증기구  5 큰 눈과 휘장  6 쓰러지는 책장과 물속
+// 1 이끼와 종꽃  2 성당 종과 유리 바닥  3 순찰 등불  4 프레스와 증기구  5 스캐너와 차광막  6 쓰러지는 책장과 물속
 // 4층부터는 도시가 깨어나 천장 틈으로 햇빛이 든다. 빛 속에 서 있으면 들킨다
 const suns = [], gims = [], lamps = [], decor = [], cycle = { t: 0, on: false, warn: false, k: 0 };
 const RHYTHM = { 2: { rest: 900, warn: 0, on: 330 }, 5: { rest: 780, warn: 110, on: 170 } };
@@ -144,7 +144,7 @@ function stepGims() {
     if (stage === 2 && cycle.on && (t - beat.rest) % 82 === 0) { sfx.toll(); everyone(() => { ring({ x: P.x + 3, y: P.y + 5, r: 150, t: 0, c: '#fff2c4' }); P.shake = Math.max(P.shake, 2.5); }); }
     if (stage === 5) {
       if (cycle.warn && (t - beat.rest) % 28 === 0) sfx.tick(); if (cycle.on && !was) { sfx.gaze(); for (const p of team) p.shake = 6; }
-      // 큰 눈이 떠 있는 동안 움직이면 들킨다
+      // 스캐너가 켜져 있는 동안 움직이면 들킨다
       everyone(() => { P.seen = cycle.on && !P.dead && !hidden('veil') && (Math.hypot(P.vx, P.vy) > .55 || P.in.dig); if (P.seen && t > beat.rest + beat.warn + 12) { makeNoise(1.35, P.x + 3, P.y + 5); if (tick % 10 === 0) sfx.tick(); } });
     }
   }

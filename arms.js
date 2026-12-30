@@ -29,7 +29,7 @@ function burnAlong(r, hit, back) {
   for (const q of [...slimes, ...bats]) if (toRay(r, q.x + 4, q.y + 3) < 7) { q.hp -= 60; q.hit = 6; q.awake = true; }
   for (const q of loot) if (!q.keep && q !== P.held && toRay(r, q.x + q.k.w / 2, q.y + q.k.h / 2) < 6 && once(q)) damageLoot(q, .2);
   for (const q of gims) if (q.kind === 'watch' && !q.dead && toRay(r, q.x, q.y) < 9) breakWatch(q);
-  if (worm.on && toRay(r, worm.x, worm.y) < 12 && once(worm)) hitWorm(55);
+  if (worm.on && toRay(r, worm.x, worm.y) < MAW + 5 && once(worm)) hitWorm(55);
   if (shop.on && keeper.state !== 'dead' && toRay(r, keeper.x + 9, keeper.y + 8) < 11 && once(keeper)) hitKeeper(80);
   if (foe.on && !foe.dive && toRay(r, foe.x + FOEW / 2, foe.y) < 26 && once(foe)) { foe.gulp = 0; foe.sq = 10; sfx.splat(); hurtFoe(36, false, r.x1, r.y1); }
   if (r.smith && once(smith)) hurtSmith(36, false, r.x1, r.y1);

@@ -1,13 +1,9 @@
 'use strict';
-// ---------- 드론 떼: 천공기가 없는 층에서 큰 소리를 내면 몰려온다 ----------
+// ---------- 드론 떼: 천공기가 없는 층에서 큰 소리를 내면 몰려온다. 부를수록 무장 드론이 늘어난다 ----------
 let flockRest = 0;
 function stepFlock() {
   if (flockRest > 0) { flockRest--; return; } if (level().hunter !== 'flock' || noise < 99 || smith.on && smith.state === 'awake') return; // 바르단이 깨어 있으면 드론도 물러나 있다
-  flockRest = 1100; noise = 40; let got = 0;
-  for (let k = 0; k < 3000 && got < 5 && bats.length < 26; k++) {
-    const a = R() * 6.283, r = 150 + R() * 130, x = ear.x + Math.cos(a) * r | 0, y = ear.y + Math.sin(a) * r | 0; if (x < 12 || y < 12 || x > W - 20 || y > H - 20 || inShop(x, y) || team.some(p => Math.hypot(p.x - x, p.y - y) < 110) || hits(x, y, 7, 5)) continue;
-    bats.push({ x, y, vx: 0, vy: 0, hp: 8, awake: true, load: null, cd: 0, turn: R() * 6 }); got++;
-  }
+  flockRest = 900; noise = 40; raid.heat = 420; raid.calls++; flyIn(ear.x, ear.y, 5 + depth, false); flyIn(ear.x, ear.y, Math.min(raid.calls, GUNNERS - bats.filter(b => b.gun).length), true);
   sfx.roar(); setTimeout(() => sfx.screech(), 250); P.shake = Math.max(P.shake, 6); ring({ x: ear.x, y: ear.y, r: 150, t: 0, c: '#8a5fb0' });
 }
 

@@ -47,12 +47,13 @@ const keeper = { state: 'sleep', t: 0, x: 0, y: 0, vx: 0, vy: 0, hp: 260, alert:
 const inShop = (x, y) => shop.on && Math.abs(x - shop.x) < shop.half + 3 && y > shop.y - 52 && y < shop.y + 4;
 const here = () => inShop(P.x + 3, P.y + 5), stealing = () => !!P.held && P.held.price > 0;
 function openShop() {
-  Object.assign(keeper, { state: 'sleep', miss: 0, t: wanted ? 60 : 160, x: shop.x + shop.s * 8 - 9, y: shop.y - 15, vx: 0, vy: 0, hp: 220 + depth * 25, alert: 0, see: 0, hit: 0, cd: 0, gun: 'rest', gt: 0, dir: 1, shots: 0, rays: null, eye: null }); if (!shop.on) return;
-  const up = (1 + (depth - 1) * .5) * (wanted ? 1.5 : 1), cost = v => Math.round(v * up / 10) * 10;
+  Object.assign(keeper, { state: 'sleep', miss: 0, t: wanted ? 60 : 160, x: shop.x + shop.s * 8 - 9, y: shop.y - 15, vx: 0, vy: 0, hp: 320 + depth * 40, alert: 0, see: 0, hit: 0, cd: 0, gun: 'rest', gt: 0, dir: 1, shots: 0, rays: null, eye: null }); if (!shop.on) return;
+  const up = (1 + (depth - 1) * .5) * (1 + wanted * .5), cost = v => Math.round(v * up / 10) * 10;
   shopGoods().forEach((f, k) => { const id = f(); addGood(id, shop.x - shop.s * (26 + k * 16), shop.y - 6, cost(PRICE[id] || RELIC_PRICE)); });
 }
-function rage() {
-  if (keeper.state === 'angry' || keeper.state === 'dead') return; keeper.state = 'angry'; keeper.t = 0; crime(); sfx.roar(); P.shake = 10; stop = 6;
+// grudge: 수배 전단을 보고 덤비는 것이라 새 죄가 되지 않는다
+function rage(grudge) {
+  if (keeper.state === 'angry' || keeper.state === 'dead') return; keeper.state = 'angry'; keeper.t = 0; if (!grudge) { crime(); lockdown(); } sfx.roar(); P.shake = 10; stop = 6;
   for (const t of loot) if (t.price && !holders(t).length) t.price = Math.round(t.price * 1.5);
 }
 function hearNoise(v, x, y) { if (shop.on && keeper.state !== 'angry' && keeper.state !== 'dead' && Math.hypot(x - keeper.x, y - keeper.y) < 190) keeper.alert += v * 4; }
@@ -61,6 +62,7 @@ function stepKeeper() {
   if (!shop.on || keeper.state === 'dead') return; const o = keeper; if (o.hit > 0) o.hit--; if (o.cd > 0) o.cd--;
   everyone(() => { if (!stealing() || here()) return; crime(); if (o.state !== 'angry' && !o.miss) o.miss = 600; P.held.price = 0; pop(P.x + 3, P.y - 14, '!', '#e3c486', true); equip(P.held); });
   if (errand(o)) { P = me; return; } if (o.miss > 0 && o.state !== 'angry' && --o.miss === 0) rage(); if (o.state === 'dead') { P = me; return; }
+  if (wanted > 1 && !robbed.has(stage) && o.state !== 'angry' && team.some(p => !p.dead && inShop(p.x + 3, p.y + 5))) { rage(true); P = me; return; }
   const thief = team.find(p => { P = p; return !p.dead && stealing() && here(); }); if (thief && o.state !== 'angry') P = thief; else whom(o.x + 9, o.y + 8);
   if (!P.dead && stomp(o, 18, 15)) rage();
   const dx = P.x + 3 - o.x - 9, dy = P.y + 5 - o.y - 8, d = Math.hypot(dx, dy) || 1;
@@ -78,11 +80,11 @@ function stepKeeper() {
     o.eye = o.state === 'open' && taking ? lure || who : null; if (o.eye && Math.hypot(P.vx, P.vy) > .45 && (!lure || tick % 5 === 0) && ++o.see > 7) rage();
     P = me; return;
   }
-  o.eye = null; // 화난 주인은 벽을 뚫고 천천히 쫓아오며 광선을 쏜다. 그 소리가 땅벌레도 부른다
-  o.t++; const sp = o.gun === 'rest' ? .85 + depth * .05 : .22, hold = d < 58 ? -.4 : 1; o.vx += (dx / d * sp * hold - o.vx) * .06; o.vy += (dy / d * sp * hold - o.vy) * .06; if (o.t < 40) { o.vx = 0; o.vy = 0; o.aim = Math.atan2(dy, dx); o.gt = 60; }
+  o.eye = null; // 화난 주인은 벽을 뚫고 천천히 쫓아오며 광선을 쏜다. 그 소리가 천공기도 부른다
+  o.t++; const sp = o.gun === 'rest' ? 1 + depth * .06 : .25, hold = d < 58 ? -.4 : 1; o.vx += (dx / d * sp * hold - o.vx) * .06; o.vy += (dy / d * sp * hold - o.vy) * .06; if (o.t < 40) { o.vx = 0; o.vy = 0; o.aim = Math.atan2(dy, dx); o.gt = 60; }
   o.x = clamp(o.x + o.vx, 8, W - 28); o.y = clamp(o.y + o.vy, 8, H - 26); if (o.t >= 40 && d < 250) shootEyes(o); else o.rays = null;
   plow(o);
-  if (worm.on && Math.hypot(worm.x - o.x - 9, worm.y - o.y - 7) < 17 && !o.hit) { o.hp -= 45; o.hit = 40; }
+  if (worm.on && Math.hypot(worm.x - o.x - 9, worm.y - o.y - 7) < MAW + 9 && !o.hit) { o.hp -= 90; o.hit = 40; }
   if (!P.dead && !P.inv && !o.cd && o.t > 50 && overlap(P, 6, 11, o, 18, 15)) { o.cd = 60; hurt(1, 'keeper'); P.vx = Math.sign(dx || 1) * 3.4; P.vy = -2.6; o.vx *= -1; o.vy *= -1; }
   if (o.hp <= 0) {
     o.state = 'dead'; dropTool('lens', o.x + 9, o.y + 8, { n: EYE_SHOTS, hue: stage - 1 }); cue({ t: 60, x: o.x + 9, y: o.y + 7, zoom: 1.4, slow: 3, dark: .5 }); sfx.splat(); P.shake = 10; for (let k = 0; k < 60; k++) toss(o.x + 9, o.y + 7, (R() - .5) * 6, -R() * 4, k % 3 ? GOLD : GEM);
