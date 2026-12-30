@@ -26,7 +26,7 @@ const byExit = (x, y, r) => exits.some(e => Math.hypot(x - e.x, y - e.y) < r);
 
 const airAt = (x, y) => { const c = m[(y | 0) * W + (x | 0)]; return !SOLID[c] && c !== WOOD; };
 function clearDisc(cx, cy, r) {
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const X = (cx + x) | 0, Y = (cy + y) | 0; if (x * x + y * y <= r * r && X > 4 && X < W - 5 && Y > 4 && Y < H - 5) put(Y * W + X, EMPTY); }
+  for (let y = -r; y <= r; y++) { const Y = (cy + y) | 0, w = r * r - y * y; if (Y > 4 && Y < H - 5) for (let x = -r; x <= r; x++) { const X = (cx + x) | 0; if (x * x <= w && X > 4 && X < W - 5) put(Y * W + X, EMPTY); } }
 }
 // 구역의 건축 양식에 따라 길의 생김새가 다르다
 const styleOf = () => THEMES[stage - 1].style;
@@ -44,7 +44,7 @@ function tunnel(ax, ay, bx, by, r) {
 }
 // 빈 칸에서 내려가며 처음 닿는 바닥
 function floorAt(x, y) { y |= 0; x |= 0; while (y < H - 5 && !SOLID[m[y * W + x]]) y++; return y; }
-function slab(x0, x1, y0, y1, c) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (x > 3 && x < W - 4 && y > 3 && y < H - 4) put(y * W + x, c); }
+function slab(x0, x1, y0, y1, c) { for (let y = y0; y < y1; y++) if (y > 3 && y < H - 4) for (let x = x0; x < x1; x++) if (x > 3 && x < W - 4) put(y * W + x, c); }
 
 // 보스의 홀: 들쭉날쭉한 천장, 위층에서 내려오는 계단, 숨고 오를 발코니.
 function carveHall(gate, end, rock, cell) {
