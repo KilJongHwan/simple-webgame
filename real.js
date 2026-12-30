@@ -193,7 +193,7 @@ function gather(S, ox, oy, RW, RH) {
   const T = theme, fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, mx = (RW * .62 - ox * .06 + 22 | 0) - 50, my = (RH * .44 - oy * .03 | 0) - 50, haze = rgb(mix(T.sky[1], T.moon, .14)), B = S.bpx, D = S.cells;
   paintMoon(clamp(Math.round(noise / 16.6), 0, 6));
   for (let y = 0, o = 0; y < RH; y++) { const SK = sky[clamp((y + fy * .5) * 256 / (RH + 110) | 0, 0, 255)], fr = ((y + fy) % FH) * FW, nr = ((y + ny) % MH) * MW, My = y - my; for (let x = 0; x < RW; x++, o++) { let v = near[nr + (x + nx) % MW] || far[fr + (x + fx) % FW]; if (!v) { const Mx = x - mx; v = Mx >= 0 && My >= 0 && Mx < 100 && My < 100 && moonPx[My * 100 + Mx] || ((x + ox) * 7919 + (y + oy) * 104729) % 1301 === 0 && haze || SK; } B[o] = v; } }
-  const grow = c => c === DIRT || c === STONE, tall = SKIN[stage - 1].grow;
+  const grow = c => c === DIRT || c === STONE, tall = depth && SKIN[stage - 1].grow;
   for (let y = 0, o = 0; y < S.dh; y++) for (let x = 0; x < S.dw; x++, o += 4) {
     const X = x + ox - PAD, Y = y + oy - PAD; if (X < 0 || Y < 0 || X >= W || Y >= H) { D[o] = 8; D[o + 1] = D[o + 2] = 0; D[o + 3] = 255; continue; }
     const i = Y * W + X, c = m[i]; const a = SOLID[c] ? 255 : 0; let k = c, t = crack[i];
@@ -237,7 +237,7 @@ function compose(ox, oy, RW, RH) {
   const a = aim(), hd = !P.dead && mode !== 'title'; q.uniform4f(lamp.u.uHead, a.gx + a.ax * 3, a.gy - 2, a.ax, a.ay); q.uniform4f(lamp.u.uHeadC, 1.7, 1.55, 1.3, hd ? 170 + lv.lamp * 40 : 0); tri();
   pass(last, null, cw, ch, [['uData', S.data], ['uH', S.h2], ['uLit', S.lit], ['uDir', S.dir], ['uBase', S.base], ['uBack', S.back], ['uSpr', S.spr], ['uHaze', S.haze]]);
   const u = last.u; q.uniform1i(u.uMat, 8); q.uniform2f(u.uRes, cw, ch); q.uniform2f(u.uCam, cam.x, cam.y); q.uniform2f(u.uView, VW, VH); q.uniform2f(u.uOrg, ox - PAD, oy - PAD); q.uniform2f(u.uOx, ox, oy); q.uniform2f(u.uSize, RW, RH); q.uniform2f(u.uLO, ox & ~3, oy & ~3); q.uniform2f(u.uLS, LW * 4, LH * 4); q.uniform1f(u.uT, tick / 60 % 3600); q.uniform1f(u.uQ, 3); q.uniform1f(u.uFS, FS);
-  const K = SKIN[stage - 1], T = theme, sk = mix(T.sky[0], T.sky[1], .5), lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255; q.uniform1f(u.uDay, day); q.uniform1f(u.uBackK, clamp((.29 + day * .1) / lum, .4, 1.5)); q.uniform1f(u.uTopK, K.topK); q.uniform1f(u.uEm, K.em); q.uniform1f(u.uSeam, K.seam); q.uniform1f(u.uRough, K.rough);
+  const K = SKIN[stage - 1], T = theme, sk = mix(T.sky[0], T.sky[1], .5), lum = (sk[0] * .3 + sk[1] * .59 + sk[2] * .11) / 255; q.uniform1f(u.uDay, day); q.uniform1f(u.uBackK, clamp((.29 + day * .1) / lum, .4, 1.5)); q.uniform1f(u.uTopK, depth ? K.topK : 0); q.uniform1f(u.uEm, K.em); q.uniform1f(u.uSeam, K.seam); q.uniform1f(u.uRough, K.rough);
   q.uniform3fv(u.uTopA, K.top[0]); q.uniform3fv(u.uTopB, K.top[1]); q.uniform3fv(u.uBlA, K.blade[0]); q.uniform3fv(u.uBlB, K.blade[1]); q.uniform3fv(u.uSand, K.sand); const seen = near6.reduce((v, s) => Math.max(v, s.see), 0); q.uniform3fv(u.uSunC, [dawn[0], dawn[1] * (1 - seen * .55), dawn[2] * (1 - seen * .7)]); tri();
   return S.c;
 }

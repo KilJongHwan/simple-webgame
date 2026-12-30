@@ -100,17 +100,11 @@ function nightcap(x, y, c) { lay(capOf(c), x - .6, y - 5); }
 
 // ---------- 도둑 ----------
 // 도자기 가면을 쓴 밤 배달부. 큰 두건, 허리 등불, 등에 멘 놋쇠 분사통, 붉은 목도리
-// 옷차림: 옷, 두건, 테두리, 목도리 [바탕, 밝은 결, 술]. 세트를 모으면 세트 색이 되지만, 둘이 할 때는 두건과 목도리가 그대로라 서로를 알아본다
-const LOOKS = [
-  { suit: '#232a58', hood: '#3d4a90', trim: '#8fa0f0', scarf: ['#c8283e', '#f0586a', '#ffd8b0'] },
-  { suit: '#4e2f22', hood: '#a8643a', trim: '#ffc890', scarf: ['#1f9e94', '#6ae8d0', '#eafff4'] }
-];
-LOOKS.forEach((L, n) => bake('mate' + n, 11, 7, 1, p => p.sh(p.lg(0, 0, 0, 7, L.trim, L.hood, L.suit), 'M.4 6.8C-.2 4 1.4 1.6 4.4 1.2C7.6 .6 10.4 2.4 10.7 6.8Z').sh(L.scarf[0], 'M5.4 1.6L7.2 1.4L6.8 6.8H5Z').ln(L.scarf[1], .4, 'M6 1.8L5.7 6.6').el('#0a0818', 8.7, 4.6, 2, 2.1).el('#fbf1de', 8.9, 4.8, 1.6, 1.7).ln('#1a1230', .4, 'M7.9 4.3l.7 .7M8.6 4.3l-.7 .7M9.3 4.3l.7 .7M10 4.3l-.7 .7').bx('#2a2038', .2, 5.4, 2, 1.5, .4), 1.4));
 function drawPlayer(ox, oy) {
   if (P.inv > 12 && tick % 8 < 3) return;
   const x = P.x - ox, y = P.y - oy, f = P.face, { gx, gy, ax, ay } = aim(), p = brush, run = P.ground && Math.abs(P.vx) > .3, sw = run ? Math.sin(P.step * .63) : 0, bob = run ? Math.abs(Math.cos(P.step * .63)) * .6 : Math.sin(tick * .05) * .2;
   if (P.held) { const hx = P.held.x + P.held.k.w / 2 - ox, hy = P.held.y + P.held.k.h / 2 - oy, a = gx - ox + ax * 12, b = gy - oy + 2.5 + ay * 12, l = Math.hypot(hx - a, hy - b) || 1; for (const [c, w, z] of [['rgba(80,200,255,.35)', 2.4, 0], ['#8ff5ff', .7, 0], ['#ffffff', .35, 1.6]]) { vg.strokeStyle = c; vg.lineWidth = w; vg.beginPath(); for (let k = 0; k <= l; k += 2) { const u = k / l, v = Math.sin(k * .5 - tick * .5 + z) * 1.7 * Math.sin(u * 3.14); vg.lineTo(a + (hx - a) * u - ay * v, b + (hy - b) * u + ax * v); } vg.stroke(); } } // 끄는 줄
-  const L0 = LOOKS[P.look], [red, pale, fringe] = L0.scarf, [suit, hood0, trim] = full('boom') ? ['#8e2f3e', '#c84a52', '#ffb48a'] : full('mole') ? ['#5c3e2a', '#8f6846', '#e0b87a'] : full('bat') ? ['#432c74', '#6f4fb0', '#c8a8ff'] : full('cat') ? ['#23544e', '#3f8a80', '#a8f0d8'] : [L0.suit, L0.hood, L0.trim], hood = team.length > 1 ? L0.hood : hood0;
+  const L0 = dressed(P), [red, pale, fringe] = L0.scarf, [suit, hood0, trim] = full('boom') ? ['#8e2f3e', '#c84a52', '#ffb48a'] : full('mole') ? ['#5c3e2a', '#8f6846', '#e0b87a'] : full('bat') ? ['#432c74', '#6f4fb0', '#c8a8ff'] : full('cat') ? ['#23544e', '#3f8a80', '#a8f0d8'] : [L0.suit, L0.hood, L0.trim], hood = team.length > 1 || P.look ? L0.hood : hood0;
   const dug = P.grind > 0 ? clamp(Math.atan2(ay, ax * f), -1.2, 1.2) : 0;
   // 목도리: 뒤에서 휘날린다
   const nk = P.scarf; nk[0].x = P.x + 3 - f * 1.4; nk[0].y = P.y + 4.4; for (let k = 1; k < nk.length; k++) { const a = nk[k], q = nk[k - 1]; if (Math.hypot(a.x - q.x, a.y - q.y) > 60) { a.x = q.x; a.y = q.y; } a.x += -P.vx * .1 - f * .34; a.y += .1 + Math.sin(tick * .11 - k * .7) * .2; const D = Math.hypot(a.x - q.x, a.y - q.y) || 1; if (D > 1.45) { a.x = q.x + (a.x - q.x) / D * 1.45; a.y = q.y + (a.y - q.y) / D * 1.45; } }
@@ -120,6 +114,7 @@ function drawPlayer(ox, oy) {
     if (dug) { c.translate(3, 5); c.rotate(dug); c.translate(-3, -5); }
     if (has('cape')) { const w = Math.sin(tick * .2) * .8 + Math.abs(P.vx); q.sh(q.lg(-6, 0, 3, 0, '#5a1f72', '#a048b8'), `M2 3C-2 4 ${-4.5 - w} 7 ${-5.5 - w} 11.4Q${-2 - w} 10 1 11.2Z`).ln('#ffce6a', .4, `M${-5.5 - w} 11.4Q${-2 - w} 10 1 11.2`); }
     if (has('wings')) { const w = P.jet && tick & 4 ? -3 : 0; q.sh('#7a4ac0', `M0 4C-3 ${1 + w} -7 ${1 + w} -9 ${3 + w}C-7.4 ${3.8 + w} -7.6 5 -7 ${6.4 + w}C-5.6 5.4 -4.6 6 -4 ${7.6 + w}C-3 6.4 -1 6.6 0 7Z`).ln('#c8a8ff', .35, `M0 4.6L-8 ${3.2 + w}M-.4 5.4L-6.6 ${6 + w}`); }
+    if (L0.back) L0.back(q, L0, Math.sin(tick * .1) * .6 + Math.abs(P.vx) * .3);
     // 분사통
     q.bx(q.lg(-3.6, 0, 0, 0, '#f0c070', '#b8742c', '#6e3e18'), -3.4, 3.2, 3.2, 5.8, 1.3).bx('#6e3e18', -3.4, 5, 3.2, .5).bx('#6e3e18', -3.4, 7, 3.2, .5).ln('#d8a050', .6, 'M-1.8 3.2V1.8H.6').bx('#4a4860', -2.7, 8.8, 1.8, 1.1, .3); if (has('drum')) q.bx('#c23a48', -6.6, 2.6, 3, 6, .8).bx('#ffe08a', -6.8, 2.4, 3.4, .9, .3).bx('#ffe08a', -6.8, 7.9, 3.4, .9, .3);
     // 다리와 장화
@@ -128,11 +123,8 @@ function drawPlayer(ox, oy) {
     const k = -P.vx * f * .5, fl = P.ground ? 0 : clamp(P.vy * .5, -1, 1.2); q.sh(q.lg(0, 3, 0, 10, hood, suit, '#12122a'), `M.4 3.6H6.2C7 6 ${7.2 + k * .3} 8 ${7.3 + k} ${9.6 - fl}Q${5.4 + k} ${8.9 - fl} ${3.4 + k} ${9.9 - fl}Q${1 + k} ${9 - fl} ${-1.2 + k} ${9.8 - fl}C-.9 7 -.4 5 .4 3.6Z`).ln(trim, .4, `M${7.2 + k} ${9 - fl}Q${5.4 + k} ${8.3 - fl} ${3.4 + k} ${9.2 - fl}Q${1 + k} ${8.4 - fl} ${-1 + k} ${9.1 - fl}`).ln('rgba(0,0,0,.35)', .4, 'M2 5.4L1.2 8.4M4.8 5.4L5.3 8.2');
     q.bx('#7a4a2a', 0, 6.4, 6.6, .9, .3).bx('#ffce6a', 3, 6.2, 1.3, 1.3, .3).el(q.rg(6.2, 8, 1.4, '#fff8d8', '#ffc85a', '#a8641a'), 6.2, 8.1, .95, 1.15).bx('#4a3018', 5.6, 6.7, 1.2, .5, .2); if (has('cracker')) q.bx('#ff5d5d', -.6, 6, 1, 3, .3).bx('#fff', -.6, 7, 1, .6);
     // 두건
-    const tip = Math.sin(tick * .09) * .5 - Math.abs(P.vx) * .4; if (full('cat')) q.sh(hood, 'M-.8 -3L-1.6 -8L2.6 -5ZM4 -5L7.6 -8L7.8 -3Z').sh('#a8f0d8', 'M-.4 -4.4L-.8 -6.4L1.2 -5ZM5.2 -5L6.9 -6.5L6.9 -4.2Z');
-    q.sh(q.lg(-2, -6, 6, 5, trim, hood, suit), `M7.7 2.6C8.8 -1.4 7.4 -5.4 3.2 -5.7C0 -5.9 -1.6 -4.4 ${-5.4 + tip} ${-3.4 - tip * .4}C-3 -2.9 -2.5 -1.6 -2.4 .4C-2.3 2.6 -1.2 4.3 .8 4.9H5.6C6.8 4.6 7.4 3.8 7.7 2.6Z`).ln('rgba(10,8,30,.4)', .4, 'M-1.2 -1.8Q0 -4.2 2.6 -4.6M-1 1.6Q-.4 3.4 1 4.2').ln(trim, .45, 'M7.5 -.9C7.4 -3.4 5.8 -4.3 4.2 -4.2C2 -4 1 -2.2 1 -.2C1 2.4 2.4 4.1 4.6 4.1');
-    q.el('#0a0818', 4.7, 0, 3.3, 3.7).el(q.rg(4.6, -1, 4, '#ffffff', '#fbf1de', '#c8b69c'), 5, .3, 2.75, 3.05);
-    // 가면의 눈: 시끄러우면 커지고, 가끔 깜빡인다
-    const big = noise > 58 ? 1.25 : 1, shut = tick % 210 < 7; for (const e of [4.1, 6.4]) { if (shut) q.ln('#1a1230', .5, `M${e - .6} .3h1.2`); else q.el('#1a1230', e, .2, .62 * big, 1.15 * big).el('#9fe8ff', e + .15, -.25, .24, .4); } q.sh('#d8344c', 'M3.7 1.7Q4.1 2.7 3.7 3Q3.2 2.7 3.7 1.7Z').ln('rgba(120,90,80,.55)', .22, 'M6 -2.5l-.5 .9l.6 .5'); q.el('#ffce6a', 1.6, 4.4, .8).el(hood, 1.9, 4.2, .6);
+    const tip = Math.sin(tick * .09) * .5 - Math.abs(P.vx) * .4; if (full('cat') && P.look < 2) q.sh(hood, 'M-.8 -3L-1.6 -8L2.6 -5ZM4 -5L7.6 -8L7.8 -3Z').sh('#a8f0d8', 'M-.4 -4.4L-.8 -6.4L1.2 -5ZM5.2 -5L6.9 -6.5L6.9 -4.2Z');
+    L0.head(q, { hood, trim, suit, tip }); q.el('#c9a04a', 1.6, 4.4, .8).el(hood, 1.9, 4.2, .6);
     if (has('nose')) q.el('#ff5d72', 7.4, 1.4, 1.1); if (has('fangs')) q.sh('#fff', 'M4.4 2.4h.8l-.4 1.3ZM6 2.4h.8l-.4 1.3Z'); if (has('lamp')) q.bx('#e9b04c', 2.6, -6.2, 3.4, 2, .6).el('#fffbe0', 6.2, -5.2, 1.1, 1.2); if (has('horn')) q.sh('#e9b04c', 'M-2 0L-5.6 -2.4V2.8L-2 1.4Z'); if (has('bell')) q.el(q.rg(3.8, 5, 1.2, '#fff6c0', '#ffce4a', '#b8741e'), 4.2, 5.2, 1.05);
   }, { flip: f < 0 });
   // 드릴: 톱니 상자와 돌아가는 나선 날
