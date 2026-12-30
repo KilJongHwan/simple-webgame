@@ -5,7 +5,7 @@ let foundEnds = []; try { foundEnds = JSON.parse(localStorage.getItem('hush-carg
 function finish(kind) {
   const n = Math.min(24, hauled.length), stand = Math.round(VW * .34 / .6); Object.assign(scene, { kind, pack: 70 + stand + 20, beams: [] }); scene.act = scene.pack + n * 7 + 50; scene.done = scene.act + 90;
   if (!foundEnds.includes(kind) && runFrom === 1) { foundEnds.push(kind); try { localStorage.setItem('hush-cargo-ends', JSON.stringify(foundEnds)); } catch { /* 저장소를 못 쓰는 환경 */ } }
-  tell('end', kind, hauled.slice(), [...robbed], total); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; P.inv = 0; setMode('win'); sfx.set();
+  tell('end', kind, hauled.slice(), [...robbed], total); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; P.inv = 0; ride.on = false; setMode('win'); sfx.set();
 }
 function stepScene() {
   const t = modeT, n = Math.min(24, hauled.length); if (t >= scene.pack && t < scene.pack + n * 7 && (t - scene.pack) % 7 === 0) sfx.gem();
@@ -43,7 +43,7 @@ function drawScene() {
   const flee = kind === 'chase' ? Math.max(0, t - scene.act - 26) * 1.5 : 0, X = Math.min(stopX, lx + Math.max(0, t - 62) * .6) + flee, walking = X < stopX || flee > 0, bag = Math.min(1, 1 - out / Math.max(1, n));
   // 쫓아 나온 주인들, 또는 자장가에 잠든 주인들
   if (kind === 'chase' && t > scene.act - 10) [...robbed].forEach((id, q) => { const a = t - scene.act - q * 9, up = ease(a / 26), x = Math.round(lx - 34 + q * 30 + Math.max(0, a - 40) * .62); if (a > 0) { vg.save(); vg.beginPath(); vg.rect(0, 0, W1, G + 1); vg.clip(); drawFace(id, x, G + Math.round((1 - up) * 24) - (a > 40 ? Math.abs(Math.round(Math.sin(a * .3) * 3)) : 0), 'angry'); vg.restore(); } });
-  if (lull) [1, 2, 3, 4, 5, 6].forEach((id, q) => { const up = ease((t - 150 - q * 26) / 50); if (up <= 0) return; const x = Math.round(q < 4 ? 5 + q * 23 : VW - 50 + (q - 4) * 24), y = G + Math.round((1 - up) * 24); vg.save(); vg.beginPath(); vg.rect(0, 0, W1, G + 1); vg.clip(); drawFace(id, x, y + Math.round(Math.sin(tick * .04 + q)), 'sleep'); nightcap(x + 6, y - KEEPERS[id - 1].h + 1, ['#5b6fd8', '#c8507a', '#4f9a7c'][q % 3]); vg.restore(); });
+  if (lull) [1, 2, 3, 4, 5, 6].forEach((id, q) => { const up = ease((t - 150 - q * 26) / 50); if (up <= 0) return; const x = Math.round(q < 4 ? 5 + q * 23 : VW - 50 + (q - 4) * 24), y = G + Math.round((1 - up) * 24); vg.save(); vg.beginPath(); vg.rect(0, 0, W1, G + 1); vg.clip(); drawFace(id, x, y + Math.round(Math.sin(tick * .04 + q)), 'sleep'); vg.restore(); });
   if (X > lx + 4 && bag > 0 && n) { const r = Math.round((4 + Math.min(8, n * .5)) * (.5 + bag * .5)), bx = X - 9 - r * .5, by = G - r + 1; p.el(INK, bx, by, r + .5).el(p.rg(bx - r * .3, by - r * .4, r * 1.5, '#d8aa70', '#a8794a', '#5c3a20'), bx, by, r).ln('rgba(60,34,16,.6)', .4, new Path2D(`M${bx - r * .4} ${by - r * .5}q${r * .3} ${r * .6} 0 ${r}`)).bx('#ffce6a', bx + r * .5, by - r * .85, 3, 1.3, .5); }
   for (let q = 0; q < Math.min(n, out + 1); q++) { const [px1, py] = pile(q), a = clamp((t - scene.pack - q * 7) / 18, 0, 1), c = SPR[hauled[hauled.length - n + q]], x = stopX - 6 + (px1 - stopX + 6) * a, y = py - Math.sin(a * 3.14) * 34; if (t >= scene.pack + q * 7) lay(c, x - c.width / RES / 2 + 1, y - c.height / RES + 2); }
   if (t > 62) {

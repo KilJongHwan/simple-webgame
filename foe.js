@@ -69,7 +69,7 @@ function suck() {
     const dx = o.x - q.x - w / 2, dy = o.y - q.y - h / 2, d = Math.hypot(dx, dy) || 1; if (d > 105 || dx * foe.face > 14) return 1e9; const k = f * (1.15 - d / 105); q.vx += dx / d * k; q.vy += dy / d * k - .04; return d;
   };
   for (let k = bombs.length - 1; k >= 0; k--) if (pull(bombs[k], 5, 5, .5) < 13) { bombs.splice(k, 1); swallow({ clock: true }); return; }
-  for (let k = loot.length - 1; k >= 0; k--) { const t = loot[k]; if (t.price || t.relic || SLOT[t.name] || t.k.mass > 4.5) continue; if (pull(t, t.k.w, t.k.h, .42) < 15) { for (const p of holders(t)) p.held = null; loot.splice(k, 1); swallow(t); return; } }
+  for (let k = loot.length - 1; k >= 0; k--) { const t = loot[k]; if (t.price || t.relic || t.mate != null || SLOT[t.name] || t.k.mass > 4.5) continue; if (pull(t, t.k.w, t.k.h, .42) < 15) { for (const p of holders(t)) p.held = null; loot.splice(k, 1); swallow(t); return; } }
   for (const s of slimes) if (pull(s, 8, 6, .35) < 13) s.hp = 0; for (const b of bats) if (pull(b, 7, 5, .35) < 13) b.hp = 0;
   everyone(() => { if (!P.dead && pull(P, 6, 11, P.climb ? 0 : .13) < 12 && !P.inv) { hurt(1, 'glutton'); P.vx = foe.face * 4; P.vy = -3; foe.gulp = 0; foe.cd = 110; } });
   if (tick % 2 === 0) { const a = foe.face * (30 + R() * 60), b = (R() - .5) * 60; toss(o.x + a, o.y + b, -a * .07, -b * .07, SMOKE, true); }

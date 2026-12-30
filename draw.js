@@ -16,6 +16,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 function render() {
+  if (ride.on && ride.at === 'trip') { drawTrip(); drawUI(); if (portrait()) turnPhone(); return; }
   if (mode === 'win') { vg.imageSmoothingEnabled = true; drawScene(); drawUI(); if (portrait()) turnPhone(); return; }
   const ox = cam.x | 0, oy = cam.y | 0;
   const RW = VW + 1, RH = VH + 1;
@@ -29,9 +30,9 @@ function render() {
   });
   drawBombs(ox, oy); drawArms(ox, oy); drawRip(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.dead) { drawRope(ox, oy); drawPlayer(ox, oy); } });
-  if (keeper.state === 'angry' || keeper.state === 'lured') drawKeeper(ox, oy);
+  drawRideFront(ox, oy); if (keeper.state === 'angry' || keeper.state === 'lured') drawKeeper(ox, oy);
   for (const q of rings) { if (q.t < 0) continue; const u = q.t / 18, r = q.r * (1 - (1 - u) ** 2), n = Math.round(r * 1.6) + 8; vg.fillStyle = q.c || '#e3c486'; for (let k = 0; k < n; k++) { const a = k / n * 6.283; vg.fillRect(Math.round(q.x - ox + Math.cos(a) * r), Math.round(q.y - oy + Math.sin(a) * r), u < .6 ? 2 : 1, u < .6 ? 2 : 1); } }
-  drawWorm(ox, oy); drawWarden(ox, oy); drawWaves(ox, oy); light(ox, oy); const shot = real && compose(ox, oy, RW, RH);
+  drawWorm(ox, oy); drawFallen(ox, oy); drawWarden(ox, oy); drawWaves(ox, oy); light(ox, oy); const shot = real && compose(ox, oy, RW, RH);
 
   const sx = cv.width / VW, sy = cv.height / VH, jx = (R() - .5) * P.shake * opt.shake * sx * .5, jy = (R() - .5) * P.shake * opt.shake * sy * .5;
   if (shot) { g.setTransform(1, 0, 0, 1, jx, jy); g.imageSmoothingEnabled = true; g.drawImage(shot, 0, 0, cv.width, cv.height); g.setTransform(1, 0, 0, 1, jx - (cam.x - ox) * sx, jy - (cam.y - oy) * sy); }
@@ -40,14 +41,14 @@ function render() {
   if (!shot) { g.globalCompositeOperation = 'multiply'; g.drawImage(lc, lx, ly, w, h); }
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.drawImage(ec, lx, ly, w, h); g.globalAlpha = 1;
   const halo = (X, Y, r, c, a) => { if (shot) a *= .45; const x = (X - ox) * sx, y = (Y - oy) * sy, q = g.createRadialGradient(x, y, 0, x, y, r * sx); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.fillRect(x - r * sx, y - r * sx, r * 2 * sx, r * 2 * sx); };
-  if (mode !== 'title') for (const p of team) if (!p.dead) halo(p.x + 3, p.y + 4, 70, [255, 176, 96], .2); for (const e of exits) halo(e.x, e.y - 24, 70, e.quiet ? [110, 180, 255] : [255, 150, 80], .28); if (shop.on) for (const a of [-52, 52]) halo(shop.x + a, shop.y - 30, 44, boss().halo, .3); for (const l of lamps) if (Math.abs(l.x - cam.x - VW / 2) < VW && Math.abs(l.y - cam.y - VH / 2) < VH) halo(l.x + (l.hang ? 0 : Math.cos(l.a) < 0 ? -6 : 6), l.y + (l.hang ? 15 : -18), 30, [255, 196, 100], .3);
+  if (mode !== 'title') for (const p of team) if (!p.dead || dying()) halo(p.x + 3, p.y + 4, 70, [255, 176, 96], .2); for (const e of exits) halo(e.x, e.y - 24, 70, e.quiet ? [110, 180, 255] : [255, 150, 80], .28); if (shop.on) for (const a of [-52, 52]) halo(shop.x + a, shop.y - 30, 44, boss().halo, .3); for (const l of lamps) if (Math.abs(l.x - cam.x - VW / 2) < VW && Math.abs(l.y - cam.y - VH / 2) < VH) halo(l.x + (l.hang ? 0 : Math.cos(l.a) < 0 ? -6 : 6), l.y + (l.hang ? 15 : -18), 30, [255, 196, 100], .3);
   if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + SMW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (foe.on) halo(foe.x + FOEW / 2 + foe.face * 24, foe.y + 1, 66, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
   for (const o of loot) if (!o.price && o.mate == null) halo(o.x + o.k.w / 2, o.y + o.k.h / 2, 24, [255, 214, 120], .16);
   if (P.flash > .01) { g.fillStyle = `rgba(255,210,140,${P.flash})`; g.fillRect(0, 0, cv.width * 1.1, cv.height * 1.1); }
   g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
   const vig = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .42, cv.width / 2, cv.height / 2, cv.width * .66); vig.addColorStop(0, 'rgba(6,4,16,0)'); vig.addColorStop(1, 'rgba(6,4,16,.62)'); g.fillStyle = vig; g.fillRect(0, 0, cv.width, cv.height); if (mode === 'play') { drawGlare(sx, sy); drawCine(sx, sy); }
-  if (mode === 'title') title(); else if (mode === 'play' && cineK() > .3 && (cine.hold || cine.zoom > 1.2)) { if (touch.on && !cine.hold) thumbs(); } else if (inHub()) { hubHud(sx, sy); if (touch.on && !covered()) thumbs(); drawPause(); } else { hud(sx, sy); if (mode === 'over' || mode === 'win') over(); else { if (touch.on) thumbs(); drawPause(); drawFresh(); } }
-  if (mode === 'play' && modeT < 26) { const r = (modeT / 26) ** 2 * cv.width * .8, x = (P.x + 3 - cam.x) * sx, y = (P.y + 5 - cam.y) * sy; g.fillStyle = '#07060c'; g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill(); }
+  if (mode === 'title') title(); else if (ride.on) drawRideOver(); else if (mode === 'play' && cineK() > .3 && (cine.hold || cine.zoom > 1.2)) { if (touch.on && !cine.hold) thumbs(); } else if (inHub()) { hubHud(sx, sy); if (touch.on && !covered()) thumbs(); drawPause(); } else { hud(sx, sy); if (mode === 'over' || mode === 'win') over(); else { if (touch.on) thumbs(); drawPause(); drawFresh(); } }
+  if (mode === 'play' && modeT < 26 && !ride.on) { const r = (modeT / 26) ** 2 * cv.width * .8, x = (P.x + 3 - cam.x) * sx, y = (P.y + 5 - cam.y) * sy; g.fillStyle = '#07060c'; g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2, true); g.fill(); }
   drawUI(); if (portrait()) turnPhone();
 }
 function light(ox, oy) {
@@ -64,7 +65,7 @@ function light(ox, oy) {
   }
   const spot = (x, y, r, G, b) => { const X = (x >> 2) - bx, Y = (y >> 2) - by; if (X < 0 || Y < 0 || X >= LW || Y >= LH) return; const o = (Y * LW + X) * 3; lr[o] = Math.max(lr[o], r); lr[o + 1] = Math.max(lr[o + 1], G); lr[o + 2] = Math.max(lr[o + 2], b); };
   if (mode !== 'title') everyone(() => {
-    if (P.dead) return; const { gx, gy, ax, ay } = aim(), a = 1.15 + lv.lamp * .3; spot(gx, gy, a, a * .92, a * .8);
+    if (P.dead) { if (dying()) { const a = .4 + P.dead / LAST * .3; spot(P.x + 3, P.y + 6, a, a * .84, a * .7); } return; } const { gx, gy, ax, ay } = aim(), a = 1.15 + lv.lamp * .3; spot(gx, gy, a, a * .92, a * .8);
     // 머리 전등: 보는 쪽으로 멀리 비춘다
     for (let k = 8; k < 120 + lv.lamp * 40; k += 4) { const X = (gx + ax * k) | 0, Y = (gy + ay * k) | 0; if (X < 1 || X >= W - 1 || Y < 1 || Y >= H - 1) break; const u = a * (1.05 - k / (230 + lv.lamp * 60)); spot(X, Y, u, u * .93, u * .78); if (SOLID[m[Y * W + X]]) break; }
   });
@@ -80,7 +81,7 @@ function light(ox, oy) {
 function glowSpots(spot) {
   if (shop.on) { const open = keeper.state === 'open', r = open && stealing() ? .35 : 1; for (const a of [-52, 52]) { const l = boss().light; spot(shop.x + a, shop.y - 31, l[0], l[1] * r, l[2] * r); } if (open) spot(keeper.x + 9, keeper.y - 2, 1.6, 1.2 * r, .5 * r); if (keeper.state === 'angry') spot(keeper.x + 9, keeper.y + 5, ...boss().color.map(v => v / 170)); }
   lightGims(spot); lightArms(spot);
-  for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } spot(start.x, start.y - 12, .7, .6, .7);
+  for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } lightRide(spot);
   for (const t of traps) if (t.kind === 'arrow' && t.on) spot(t.x + t.s * 2, t.y, .5, .14, .12);
   for (const p of team) if (p.beam && p.beam.on) spot(p.beam.x, p.beam.y, 1.4, 1, .5);
   if (worm.on) spot(worm.x, worm.y, .9, .25, .3);
@@ -249,6 +250,8 @@ function cause(x, y, u) {
 function walked(x, y, u, fell) {
   for (let k = 0; k < FLOORS; k++) { const X = x + (k - (FLOORS - 1) / 2) * 58 * u, s = trail[k], T = s && THEMES[s - 1], end = fell && k === trail.length - 1; if (k) { g.fillStyle = s ? UI.brass : UI.line; g.fillRect(X - 37 * u, y - .7 * u, 16 * u, 1.4 * u); } box(X - 19 * u, y - 19 * u, 38 * u, 38 * u, 3 * u, s ? css(T.mid) : 'rgba(15,17,24,.7)', end ? UI.red : s ? UI.brass : UI.line, (s ? 1.8 : 1) * u); if (s) emblem(g, s, X - 10.5 * u, y - 10.5 * u, 3 * u, css(T.moon)); }
 }
+const ink = pen(() => g);
+function maw(x, y, r) { g.save(); g.translate(x, y); g.scale(r / 9.4, r / 9.4); ink.el('#120e16', 0, 0, 10).el(ink.rg(-2.8, -3.8, 14, '#b8926a', '#6e4628', '#120e16'), 0, 0, 9.4); wormMouth(ink, 0, 0, 5.6); g.restore(); }
 function over() {
   const u = unit(), k = clamp(modeT / 25, 0, 1), x = cv.width / 2; dim(.75 * k); g.globalAlpha = k;
   const y0 = cv.height * .2;
@@ -263,7 +266,7 @@ let prev = performance.now(), acc = 0;
 let wasTouch = touch.on;
 function frame(now) {
   if (wasTouch !== touch.on) { wasTouch = touch.on; resize(); }
-  advance(now); sfx.frame(); render(); requestAnimationFrame(frame);
+  requestAnimationFrame(frame); advance(now); sfx.frame(); render();
 }
 function advance(now) {
   acc = Math.min(acc + Math.max(0, now - prev), 60); prev = now;
