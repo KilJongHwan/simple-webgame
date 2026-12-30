@@ -8,48 +8,54 @@
 <style>
 html,body{margin:0;height:100%;background:#07060c;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%;cursor:none;touch-action:none}
-#lobby{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,6,20,.72);color:#fff;font:900 20px "Arial Rounded MT Bold","Malgun Gothic",system-ui,sans-serif}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,9,14,.7);color:#ece5d6;font:400 17px "Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
 #lobby[hidden]{display:none}
-#lobby .panel{position:relative;box-sizing:border-box;width:min(560px,94vw);max-height:94vh;padding:30px 30px 18px;border-radius:26px;background:#1d1836;border:4px solid #0d0a16;box-shadow:inset 0 0 0 2px #4a3f7a;display:grid;gap:16px}
-#lobby .way{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-#lobby form{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0}
-#lobby button,#lobby input{box-sizing:border-box;min-width:0;height:60px;border-radius:18px;border:3px solid #0d0a16;font:inherit;color:#fff;cursor:pointer}
-#lobby .make{background:#e8344c}#lobby form button{background:#1f9e94;padding:0 18px}#lobby .copy{background:#c98a34;padding:0 22px}
-#lobby input{width:100%;background:#0d0a16;text-align:center;letter-spacing:.16em;text-transform:uppercase;cursor:text;user-select:text;-webkit-user-select:text}
-#lobby input::placeholder{color:#6d659a;letter-spacing:0}
-#lobby button:focus-visible,#lobby input:focus-visible{outline:3px solid #ffcf6a;outline-offset:2px}
-#lobby .room{display:none;justify-items:center;gap:14px}#lobby .code{font-size:64px;letter-spacing:.14em;margin-right:-.14em;color:#ffcf6a;user-select:text;-webkit-user-select:text}
-#lobby.host .room{display:grid}#lobby.host .way{display:none}
-#lobby .note{min-height:28px;text-align:center;font-size:16px;color:#cfc8f0}
-#lobby.busy .note::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border-radius:50%;border:3px solid #6ae8d0;border-top-color:transparent;vertical-align:-3px;animation:spin 1s linear infinite}
+#lobby .panel{position:relative;box-sizing:border-box;width:min(440px,94vw);max-height:96vh;padding:26px 30px 18px;border-radius:4px;background:rgba(15,17,24,.98);border:1px solid rgba(236,226,204,.16);display:grid;gap:18px}
+#lobby h2{margin:0;font-size:22px;font-weight:600}
+#lobby .way{display:grid;gap:12px}#lobby form{display:grid;grid-template-columns:1fr 92px;gap:8px;margin:0}
+#lobby button,#lobby input{box-sizing:border-box;min-width:0;height:48px;border-radius:3px;border:1px solid rgba(236,226,204,.22);background:transparent;font:inherit;color:#ece5d6;cursor:pointer;transition:border-color .15s,background .15s}
+#lobby button:hover{border-color:#cfab6b;background:rgba(207,171,107,.08)}
+#lobby .main{background:#cfab6b;border-color:#cfab6b;color:#14161d;font-weight:600}#lobby .main:hover{background:#dcbb80}
+#lobby input{width:100%;background:#0b0d13;text-align:center;letter-spacing:.18em;text-transform:uppercase;cursor:text;user-select:text;-webkit-user-select:text}
+#lobby input::placeholder{color:#74727a;letter-spacing:0;text-transform:none}
+#lobby button:focus-visible,#lobby input:focus-visible{outline:2px solid #cfab6b;outline-offset:2px}
+#lobby .room,#lobby .both{display:none;gap:12px}#lobby .code{text-align:center;font-size:44px;font-weight:600;letter-spacing:.2em;margin-right:-.2em;user-select:text;-webkit-user-select:text}
+#lobby.host .room,#lobby.pair .both{display:grid}#lobby.host .way,#lobby.pair .way{display:none}#lobby .pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lobby .note{min-height:24px;text-align:center;font-size:14px;color:#9a98a0}
+#lobby.busy .note::after{content:"";display:inline-block;width:10px;height:10px;margin-left:9px;border-radius:50%;border:1.5px solid #cfab6b;border-top-color:transparent;vertical-align:-1px;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#lobby .shut{position:absolute;right:-14px;top:-14px;width:44px;height:44px;border-radius:50%;background:#4a3f7a;font-size:20px;line-height:1}
-@media (max-height:420px){#lobby .panel{padding:20px 22px 10px;gap:8px}#lobby .code{font-size:46px}#lobby button,#lobby input{height:50px}#lobby .shut{right:-8px;top:-8px;width:44px;height:44px}}
+#lobby .shut{position:absolute;right:14px;top:14px;width:44px;height:44px;border:0;color:#8f8d92;font-size:18px;line-height:1}#lobby .shut:hover{background:none;color:#ece5d6}
+@media (max-height:420px){#lobby .panel{padding:16px 24px 10px;gap:10px}#lobby .code{font-size:36px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="lobby" hidden><div class="panel">
-<div class="way"><button class="make" type="button">은신처 열기</button><form><input maxlength="5" placeholder="초대 코드" aria-label="초대 코드 다섯 자" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>합류</button></form></div>
-<div class="room"><div class="code"></div><button class="copy" type="button">초대장 복사</button></div>
+<h2>함께하기</h2>
+<div class="way"><button class="make main" type="button">방 만들기</button><form><input maxlength="5" placeholder="참가 코드" aria-label="참가 코드 다섯 자" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>참가</button></form></div>
+<div class="room"><div class="code"></div><div class="pairs"><button class="copy main" type="button">링크 복사</button><button class="stop" type="button">취소</button></div></div>
+<div class="both"><button class="part" type="button">연결 끊기</button></div>
 <div class="note" role="status"></div><button class="shut" type="button" aria-label="닫기">✕</button>
 </div></div>
-<script src="world.js?v=20261230"></script>
-<script src="relic.js?v=20261230"></script>
-<script src="level.js?v=20261230"></script>
-<script src="gimmick.js?v=20261230"></script>
-<script src="sound.js?v=20261230"></script>
-<script src="game.js?v=20261230"></script>
-<script src="sprites.js?v=20261230"></script>
-<script src="keeper.js?v=20261230"></script>
-<script src="art.js?v=20261230"></script>
-<script src="figures.js?v=20261230"></script>
-<script src="shops.js?v=20261230"></script>
-<script src="ending.js?v=20261230"></script>
-<script src="real.js?v=20261230"></script>
-<script src="lobby.js?v=20261230"></script>
-<script src="net.js?v=20261230"></script>
-<script src="book.js?v=20261230"></script>
-<script src="draw.js?v=20261230"></script>
+<script src="world.js?v=20261230b"></script>
+<script src="relic.js?v=20261230b"></script>
+<script src="level.js?v=20261230b"></script>
+<script src="gimmick.js?v=20261230b"></script>
+<script src="sound.js?v=20261230b"></script>
+<script src="game.js?v=20261230b"></script>
+<script src="sprites.js?v=20261230b"></script>
+<script src="keeper.js?v=20261230b"></script>
+<script src="art.js?v=20261230b"></script>
+<script src="figures.js?v=20261230b"></script>
+<script src="looks.js?v=20261230b"></script>
+<script src="shops.js?v=20261230b"></script>
+<script src="ending.js?v=20261230b"></script>
+<script src="real.js?v=20261230b"></script>
+<script src="lobby.js?v=20261230b"></script>
+<script src="net.js?v=20261230b"></script>
+<script src="ui.js?v=20261230b"></script>
+<script src="hub.js?v=20261230b"></script>
+<script src="book.js?v=20261230b"></script>
+<script src="draw.js?v=20261230b"></script>
 </body>
 </html>

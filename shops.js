@@ -109,7 +109,7 @@ function drawLamps(ox, oy) {
     if (l.hang) { p.seg(INK, 1.3, x, y - 1, bx, by - 4).seg('#8a8098', .5, x, y - 1, bx, by - 4); if (l.mark) { p.seg(INK, .7, bx - 6, by + 4, bx - 6, by + 12).seg(INK, .7, bx + 6, by + 4, bx + 6, by + 12).seg('#5a5068', 1, bx - 6.4, by + 4, bx + 6.4, by + 4); lay(SPR['board' + l.tone], bx - 9, by + 11); emblem(vg, l.mark, bx - 4, by + 14.8, 1.15, lampCol[l.tone][1]); } }
     else { vg.save(); vg.translate(x, y); vg.scale(s, 1); lay(SPR.post, -7, -27.4); vg.restore(); if (l.mark) { p.seg(INK, 1.6, x, y - 25, x, y - 30).seg('#8a8098', .7, x, y - 25, x, y - 30); lay(SPR['board' + l.tone], x - 9, y - 44); emblem(vg, l.mark, x - 4, y - 40.6, 1.15, lampCol[l.tone][1]); } }
     vg.save(); vg.translate(bx, by - 6); vg.rotate(sw); lay(SPR['lantern' + l.tone], -3.5, 0); vg.restore();
-    // 다음 길을 가리키는 깃
+    if (inHub()) continue; // 다음 길을 가리키는 깃
     const c = Math.cos(l.a), q = Math.sin(l.a), X = bx + c * 9 + c * Math.sin(tick * .08) * .6, Y = by - 1 + q * 9 + q * Math.sin(tick * .08) * .6, A = new Path2D(`M${X + c * 5} ${Y + q * 5}L${X - c * .6 - q * 3.2} ${Y - q * .6 + c * 3.2}L${X + c} ${Y + q}L${X - c * .6 + q * 3.2} ${Y - q * .6 - c * 3.2}Z`); p.ln(INK, 1.6, A).sh(lampCol[l.tone][1], A);
   }
 }

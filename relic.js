@@ -23,7 +23,7 @@ function shock(x, y, r, v) {
   for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x + 4 - x, o.y + 3 - y); if (d < r) { o.hp -= v; o.hit = 8; o.awake = true; o.vx += (o.x - x) / (d || 1) * 2.5; o.vy -= 1.5; } }
 }
 const rings = [];
-function onKill() { if (has('fangs') && ++kills % 6 === 0 && P.hp < 9) { P.hp++; pop(P.x + 3, P.y - 6, '♥', '#ff5d5d', true); sfx.buy(); } }
+function onKill() { if (has('fangs') && ++kills % 6 === 0 && P.hp < 9) { P.hp++; pop(P.x + 3, P.y - 6, '♥', '#cf5a4e', true); sfx.buy(); } }
 // 가진 세트의 남은 조각이 더 자주 나온다
 function pickRelic() {
   const left = Object.keys(setOf).filter(id => !has(id) && !loot.some(t => t.name === id)), mine = left.filter(id => SETS[setOf[id]].parts.some(has)), from = mine.length && R() < .6 ? mine : left;
@@ -33,8 +33,8 @@ function addGood(id, x, y, price) { loot.push({ name: id, relic: true, keep: tru
 function equip(t) {
   const i = loot.indexOf(t); if (i >= 0) loot.splice(i, 1); for (const p of team) if (p.held === t) { p.held = null; p.in.grab = 0; }
   const x = P.x + 3, y = P.y - 6;
-  if (t.name === 'heartpack') { P.hp = Math.min(9, P.hp + 2); pop(x, y, '♥♥', '#ff5d5d', true); sfx.buy(); return; }
-  if (t.name === 'bombpack') { bombCount += 4; pop(x, y, '+4', '#ff8a3c', true); sfx.buy(); return; }
+  if (t.name === 'heartpack') { P.hp = Math.min(9, P.hp + 2); pop(x, y, '♥♥', '#cf5a4e', true); sfx.buy(); return; }
+  if (t.name === 'bombpack') { bombCount += 4; pop(x, y, '+4', '#c98a52', true); sfx.buy(); return; }
   relics.add(t.name); refresh(); const s = setOf[t.name]; pop(x, y, GOODS[t.name], SETS[s].color, true); sfx.buy(); ring({ x, y: y + 10, r: 30, t: 0, c: SETS[s].color });
   if (full(s)) { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; tell('set', s); shock(x, y + 10, 90, 60); P.flash = .4; stop = 8; sfx.set(); }
 }
@@ -58,7 +58,7 @@ function hearNoise(v, x, y) { if (shop.on && keeper.state !== 'angry' && keeper.
 function hitKeeper(v) { if (keeper.state === 'dead') return; keeper.hp -= v; keeper.hit = Math.max(keeper.hit, 5); rage(); }
 function stepKeeper() {
   if (!shop.on || keeper.state === 'dead') return; const o = keeper; if (o.hit > 0) o.hit--; if (o.cd > 0) o.cd--;
-  everyone(() => { if (!stealing() || here()) return; if (o.state !== 'angry') { wanted++; robbed.add(stage); } P.held.price = 0; pop(P.x + 3, P.y - 14, '!', '#ffe066', true); equip(P.held); });
+  everyone(() => { if (!stealing() || here()) return; if (o.state !== 'angry') { wanted++; robbed.add(stage); } P.held.price = 0; pop(P.x + 3, P.y - 14, '!', '#e3c486', true); equip(P.held); });
   const thief = team.find(p => { P = p; return !p.dead && stealing() && here(); }); if (thief && o.state !== 'angry') P = thief; else whom(o.x + 9, o.y + 8);
   if (!P.dead && stomp(o, 18, 15)) rage();
   const dx = P.x + 3 - o.x - 9, dy = P.y + 5 - o.y - 8, d = Math.hypot(dx, dy) || 1;

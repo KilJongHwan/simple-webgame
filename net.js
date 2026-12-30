@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 1, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 2, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -13,7 +13,7 @@ function send(obj, bin) {
   new DataView(all.buffer).setUint32(0, a.length); all.set(a, 4); if (bin) all.set(bin, 4 + a.length);
   for (let k = 0; k < all.length; k += CHUNK) { const part = all.subarray(k, k + CHUNK), f = new Uint8Array(6 + part.length); f[0] = 2; new DataView(f.buffer).setUint32(1, net.outSeq++); f[5] = k + CHUNK >= all.length ? 1 : 0; f.set(part, 6); net.stats.out += f.length; net.wire.send(f, net.mate); }
 }
-const hello = to => { const a = enc.encode(JSON.stringify({ v: NET_VERSION, host: net.host })), f = new Uint8Array(1 + a.length); f[0] = 1; f.set(a, 1); net.wire.send(f, to); };
+const hello = to => { const a = enc.encode(JSON.stringify({ v: NET_VERSION, host: net.host, look: myLook })), f = new Uint8Array(1 + a.length); f[0] = 1; f.set(a, 1); net.wire.send(f, to); };
 function receive(f, from) {
   if (f[0] === 1) { meet(JSON.parse(dec.decode(f.subarray(1))), from); return; } if (f[0] !== 2 || from !== net.mate) return;
   net.heard = performance.now(); net.stats.in += f.length; net.wait.set(new DataView(f.buffer, f.byteOffset).getUint32(1), f);
@@ -51,19 +51,19 @@ function meet(hi, from) {
   if (net.mate || hi.host === net.host) return; if (hi.v !== NET_VERSION) { lobbyNote('old'); return; }
   Object.assign(net, { mate: from, heard: performance.now(), outSeq: 0, inSeq: 0, bits: [] }); net.wait.clear();
   net.heart = heartbeat(); Object.assign(own, { seq: 0, ack: 0, grab: 0, held: 0, bits: -1 }); own.past.clear(); role = net.host ? 'host' : 'guest';
-  const a = person(0, net.host ? input : newHand()), b = person(1, net.host ? newHand() : input); team.splice(0, team.length, a, b); me = P = net.host ? a : b; loadBest(); if (net.host) { closeLobby(); newRun(1); } else lobbyNote('ready');
+  const a = person(0, net.host ? input : newHand()), b = person(1, net.host ? newHand() : input); team.splice(0, team.length, a, b); me = P = net.host ? a : b; me.look = myLook; (net.host ? b : a).look = goodLook(hi.look) ? hi.look : 0; loadBest(); if (net.host) { closeLobby(); newRun(0); } else lobbyNote('ready');
 }
 // 창이 가려져 화면이 멈춰도 게임은 계속 흘러야 친구가 멈추지 않는다
 function heartbeat() { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); w.onmessage = () => { const t = performance.now(); if (t - prev > 90) advance(t); if (net.mate && t - net.heard > QUIET_MS) lose(); }; return w; }
 function quitNet() {
   tries++; if (net.heart) net.heart.terminate(); if (net.wire) net.wire.close(); Object.assign(net, { wire: null, mate: '', heart: null });
-  if (role === 'solo') return; role = 'solo'; news.length = 0; const p = person(0, input); team.splice(0, team.length, p); P = me = p; loadBest(); newRun(1); setMode('title');
+  if (role === 'solo') return; role = 'solo'; news.length = 0; const p = person(0, input); p.look = myLook; team.splice(0, team.length, p); P = me = p; loadBest(); newRun(0);
 }
 function lose() {
   if (role === 'guest' || mode !== 'play') { quitNet(); openLobby('lost'); return; }
   // 친구가 나가면 남은 사람이 혼자 이어서 한다
   const gone = team[1]; if (gone.body) { const i = loot.indexOf(gone.body); if (i >= 0) loot.splice(i, 1); if (me.held === gone.body) me.held = null; } net.heart.terminate(); net.wire.close(); Object.assign(net, { wire: null, mate: '', heart: null });
-  role = 'solo'; news.length = 0; team.length = 1; P = me; keeper.eye = null; if (me.dead) { me.body = null; endRun(); } loadBest();
+  role = 'solo'; news.length = 0; team.length = 1; me.n = 0; P = me; keeper.eye = null; if (me.dead) { me.body = null; endRun(); } loadBest();
 }
 
 // ---------- 땅: 바뀐 칸만 줄여서 ----------
@@ -122,7 +122,7 @@ function tellGuest() {
 }
 function hear(q) {
   const p = team[1], fin = v => Number.isFinite(v) ? v : 0;
-  if (q.tap && q.tap in p.tap) { p.tap[q.tap] = 8; return; } if (q.again) { if (mode !== 'play' && modeT > 25) click(); return; } if (!q.i) return;
+  if (q.tap && q.tap in p.tap) { p.tap[q.tap] = 8; return; } if (q.again) { if (listName() === 'over') again(); return; } if (!q.i) return;
   const [seq, bits, ax, ay, d, grab, cx, cy, vw, vh, ack] = q.i.map(fin), a = p.in; out.seq = seq; out.age = 0; if (ack <= out.n) out.ack = Math.max(out.ack, ack); ['l', 'r', 'u', 'dig', 'use', 't', 'on'].forEach((k, n) => { a[k] = bits >> n & 1; });
   const L = Math.hypot(ax, ay) || 1; a.ax = ax / L; a.ay = ay / L; a.d = clamp(d, 0, 400); if (!grab) a.grab = 0; else if (grab !== out.grab) a.grab = 1; out.grab = grab;
   out.view = [clamp(cx | 0, 0, W - 2), clamp(cy | 0, 0, H - 2), clamp(vw | 0, 100, 420), clamp(vh | 0, 100, 440)];
@@ -134,7 +134,7 @@ const LOOP = ['start', 'frame', 'danger']; for (const k in sfx) if (!LOOP.includ
 
 // ---------- 친구 ----------
 const own = { seq: 0, ack: 0, grab: 0, held: 0, bits: -1, past: new Map() };
-function take(q, bin) { if (role === 'host') hear(q); else if (q.stage) enter(q.stage, bin); else if (q.n) follow2(q, bin); }
+function take(q, bin) { if (goodLook(q.look)) { team[role === 'host' ? 1 : 0].look = q.look; return; } if (role === 'host') hear(q); else if (q.stage) enter(q.stage, bin); else if (q.n) follow2(q, bin); }
 function knock(k) { send({ tap: k }); }
 function askAgain() { if (modeT > 25) send({ again: 1 }); }
 function enter(s, bin) {
@@ -142,7 +142,7 @@ function enter(s, bin) {
   exits.splice(0, exits.length, ...s.exits.map(e => ({ ...e, at: 0, far: 1e9, way: Array.from({ length: e.way.length / 2 }, (_, k) => ({ x: e.way[k * 2], y: e.way[k * 2 + 1] })) })));
   layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms]) l.length = 0; banner = null; relics.clear(); refresh(); worm.on = false; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
   for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
-  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(me.y - VH / 2, 0, H - VH - 2); closeLobby(); setMode('play');
+  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play');
 }
 const RELIC_K = { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, MATE_K = { w: 11, h: 7, v: 1, mass: 1.7, frag: 0 };
 const byId = (list, id) => id ? list.find(o => o.id === id) || null : null;
