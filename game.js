@@ -288,8 +288,8 @@ function drill(gx, gy, ax, ay) {
   for (const s of slimes) if (near(s, 8, 6)) { s.hp -= s.beetle && !s.flip ? v * .25 : v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
   if (worm.on && near(worm, 0, 0)) hitWorm(1 * might(), true);
-  if (smith.on && !smith.dying && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, smith, SMW, SMH)) grindSmith(v, tx, ty, ax);
-  if (foe.on && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, foe, FOEW, FOEH)) grindFoe(v, tx, ty, ax);
+  if (smith.on && !smith.dying && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, smithBody(), smithBody().w, smithBody().h)) grindSmith(v, tx, ty, ax);
+  if (foe.on && !foe.dive && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, bulk(foe, FOEW, FOEH), FOEW * BULK, FOEH * BULK)) grindFoe(v, tx, ty, ax);
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
 // 둘이 할 때 쓰러지면 짐이 된다. 친구가 끌고 갈 수 있고, 하트를 나눠 받으면 일어난다
@@ -654,7 +654,7 @@ function fade() {
   for (let k = pops.length - 1; k >= 0; k--) if (++pops[k].t > 70) pops.splice(k, 1);
 }
 function follow() {
-  const far = cine.hold && cine.t > 0, tx = far ? cine.x - VW / 2 : P.x + 3 - VW / 2 + (input.mx - .5) * 90, ty = far ? cine.y - VH / 2 : depth ? P.y + 5 - VH / 2 + (input.my - .5) * 120 : hubEye();
+  const titan = depth && [smith, foe].find(b => b.on && b.state === 'awake' && Math.abs(b.x - P.x) < 240 && Math.abs(b.y - P.y) < 130), far = cine.hold && cine.t > 0, tx = far ? cine.x - VW / 2 : P.x + 3 - VW / 2 + (input.mx - .5) * (titan ? 50 : 90) + (titan ? clamp((titan.x + 14 - P.x) * .4, -70, 70) : 0), ty = far ? cine.y - VH / 2 : depth ? P.y + 5 - VH / 2 + (input.my - .5) * (titan ? 60 : 120) - (titan ? 44 : 0) : hubEye();
   cam.x = clamp(cam.x + (tx - cam.x) * .12, 0, W - VW - 2); cam.y = clamp(cam.y + (ty - cam.y) * .12, 0, H - VH - 2);
 }
 // 알갱이가 움직이는 둘레
