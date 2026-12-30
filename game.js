@@ -267,10 +267,10 @@ function touchAim(gx, gy) {
   const d = Math.hypot(x, y); return { gx, gy, ax: x / d, ay: y / d, d };
 }
 function hurt(v, by) {
-  if (P.dead || v <= 0 || mode !== 'play' || role === 'guest' || !depth) return;
+  if (P.dead || v <= 0 || mode !== 'play' || role === 'guest' || !depth || ride.on) return;
   if (P.held && P.held.name === 'idol' && v < 50) { damageLoot(P.held, .25); P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 5); stop = 4; sfx.block(); return; }
   P.hp -= v; killer = by || ''; P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 6); sfx.hurt(); stop = 5; buzz(40);
-  if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
+  if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); else perish(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
 }
 const HARD = c => c === BRICK ? (curses.has('hunger') ? .3 : full('mole') ? .22 : kit.drill ? .1 : 0) : c === STONE || c === ICE ? (curses.has('hunger') ? .4 : full('mole') ? .32 : kit.drill ? .28 : .05) : c === DIRT || c === WOOD ? .4 : 1;
 // 드릴은 땅에 닿으면 몸째 끌고 들어간다. 오래 파면 과열되고, 도시의 벽돌은 뚫지 못한다
@@ -293,9 +293,21 @@ function drill(gx, gy, ax, ay) {
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
 // 둘이 할 때 쓰러지면 짐이 된다. 친구가 끌고 갈 수 있고, 하트를 나눠 받으면 일어난다
+const LAST = 74, dying = () => !!P.body && team.length < 2;
 function fallDown() {
   const b = { name: 'mate' + P.look, mate: P.n, keep: true, k: { w: 11, h: 7, v: 1, mass: 1.7, frag: 0 }, x: P.x - 2, y: P.y + 4, vx: P.vx, vy: -1.5, full: 1, v: 1, moved: true, hit: 0, sell: 0, ground: false, ang: 0, av: 0 };
   P.body = b; P.dead = 1; loot.push(b);
+}
+// 혼자일 때의 마지막 장면: 몸이 나가떨어지는 것을 느리게 당겨 보여 준 뒤 결과로 넘어간다
+function perish() {
+  fallDown(); const b = P.body, x = P.x + 3, y = P.y + 5; P.dead = LAST; P.inv = 0; P.flash = .16; stop = 12; b.ang = P.face * 1.5; for (let k = 0; k < 12; k++) toss(x, y, (R() - .5) * 6, -R() * 4, FIRE, true);
+  cue({ t: 84, x, y, zoom: 1.7, slow: 3, bars: .1, dark: .6, on() { cine.x += (b.x + 5 - cine.x) * .16; cine.y += (b.y + 3 - cine.y) * .16; } });
+}
+function lieDown() {
+  const b = P.body; P.inv = 0; if (P.dead === LAST) { const s = killer === 'spike' ? 0 : 1; b.vx = P.vx * s; b.vy = s ? Math.min(P.vy, -1.6) : 0; b.av = s * .16 * (Math.sign(P.vx) || P.face); }
+  // 천공기는 문 것을 땅속으로 끌고 간다
+  if (killer === 'worm' && worm.on) Object.assign(b, { x: worm.x + Math.cos(worm.a) * 10 - 5, y: worm.y + Math.sin(worm.a) * 10 - 3, vx: 0, vy: 0, ang: worm.a, av: 0 });
+  P.x = b.x + 2; P.y = b.y - 4; if (--P.dead <= 0) endRun();
 }
 function standUp(p, hp) {
   const b = p.body, i = loot.indexOf(b); if (i >= 0) loot.splice(i, 1); for (const q of team) if (q.held === b) { q.held = null; q.in.grab = 0; }
@@ -333,7 +345,7 @@ function travel(swim) {
 }
 function stepPlayer() {
   if (mode !== 'play') return; P.beam = null; P.jet = false;
-  if (P.dead) { if (P.body) stepDown(); else if (--P.dead <= 0) endRun(); return; }
+  if (P.dead) { if (role === 'solo' || team.length < 2) lieDown(); else stepDown(); return; }
   if (P.inv > 0) P.inv--;
   const t = touching(P, 6, 11), swim = t.liquid > 22, wish = P.in.r - P.in.l, load = P.held ? P.held.k.mass / (1 + lv.power * .35) : 0;
   // 용암은 순식간에, 불과 산은 조금씩 하트를 깎는다
@@ -525,17 +537,17 @@ let runFrom = 1; const trail = [], robbed = new Set(), hauled = [], PRELUDE = { 
 // 0 은 로비다
 function newRun(from = 1, gear = null) {
   if (from && role === 'solo' && net.wire) quitNet();
-  const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
+  ride.on = false; const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
   money = shownMoney = 260 * past.length; total = 0; bombCount = 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); resetKit(); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); trial = gear; if (gear) Object.assign(kit, { tool: gear.tool, load: gear.load && { ...gear.load } }); startStage(); if (gear) placeTrial(); setMode('play');
 }
 function setMode(v) { mode = v; modeT = 0; sfx.danger(0); }
 function saveBest() { if (runFrom === 1 && total > record) { record = total; try { localStorage.setItem(bestKey(), record); } catch { /* 저장소를 못 쓰는 환경 */ } } }
 // 든 채로 승강기를 타면 다음 맵까지 가져간다. 쓰러진 친구는 다음 층에서 일어나고, 데려가면 더 건강하다
-function leave(door) {
-  if (!depth) { sfx.honk(); if (door.trial) newRun(door.to, { tool: kit.tool, load: kit.load }); else newRun(1); return; }
+function depart(door) {
+  if (!depth) { if (door.trial) newRun(door.to, { tool: kit.tool, load: kit.load }); else newRun(1); return; }
   for (const p of team) if (p.body) p.hp = holders(p.body).length ? 3 : 1;
   for (const p of team) p.carry = p.held && p.held.mate == null && !team.some(q => q.carry === p.held) ? p.held : null;
-  for (const p of team) p.held = null; sfx.honk();
+  for (const p of team) p.held = null;
   if (!door.to) { let lull = false; for (const p of team) { const t = p.carry; p.carry = null; if (!t || t.keep) continue; if (t.name === 'musicbox') lull = true; else { hauled.push(t.name); money += t.v; total += t.v; } } saveBest(); finish(lull ? 'lullaby' : robbed.size ? 'chase' : 'dawn'); return; }
   if (door.quiet) { for (const p of team) if (p.hp < 4) p.hp++; bounty = 1; } else bounty = 1.3; depth++; stage = door.to; trail.push(stage); startStage(); setMode('play');
 }
@@ -626,10 +638,11 @@ function steer() {
 function step() {
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
   if (stop > 0) { stop--; if (role === 'solo') return; }
+  if (ride.on) { stepRide(); return; }
   if (mode === 'play' && stepCine()) return;
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
-  if (mode === 'win') { stepScene(); return; } if (mode === 'over') return;
+  if (mode === 'win') { stepScene(); return; } if (mode === 'over') { hum(); stepParts(); fade(); calm(); return; }
   if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepWorm(); stepFoe(); stepSmith(); stepFlock(); stepWarden(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());

@@ -179,29 +179,34 @@ function drawMobs(ox, oy) {
     }, { hit: b.hit });
   } if (tick % 90 < 60) for (const s of slimes) if (!s.awake && !s.spider && s.x > ox && s.x < ox + VW && s.y > oy && s.y < oy + VH) snore(s.x - ox + 9 + (tick % 90) * .05, s.y - oy - 6 - (tick % 90) * .12, (tick % 90) / 60);
 }
+// 혼자 쓰러질 때는 짐이 아니라 사람 모습 그대로 나가떨어진다. 천공기에게 물리면 입에서 몸이 반쯤 나와 있다
+function drawFallen(ox, oy) {
+  if (!dying() || mode === 'title') return; const b = P.body, x = b.x + 5.5 - ox, y = b.y + 3.5 - oy, bit = killer === 'worm' && worm.on; vg.save();
+  if (bit) { const q = new Path2D(); q.rect(-50, -50, VW + 100, VH + 100); q.arc(worm.x + Math.cos(worm.a) * 3 - ox, worm.y + Math.sin(worm.a) * 3 - oy, 5, 0, 7); vg.clip(q, 'evenodd'); }
+  const turn = bit ? worm.a + 1.57 + Math.sin(tick * .5) * .25 : b.ang - P.face * 1.5; vg.translate(x, y - Math.max(0, Math.cos(turn)) * 2); vg.rotate(turn); vg.translate(-(P.x + 3 - ox), -(P.y + 5.5 - oy)); drawPlayer(ox, oy); vg.restore();
+}
+function wormMouth(p, mx, my, open) {
+  p.el('#2a1c18', mx, my, open + 1.2).el(p.rg(mx, my, open, '#ffd890', '#d8501c', '#2a0a08'), mx, my, open);
+  for (const [N, r, l, d] of [[13, open + .4, 2.4, 1], [9, open * .62, 1.6, -1]]) for (let k = 0; k < N; k++) { const a = k / N * 6.283 + tick * .03 * d, C = Math.cos(a), S = Math.sin(a), t = .55; p.sh('#d8deec', new Path2D(`M${mx + C * r - S * t} ${my + S * r + C * t}L${mx + C * (r - l)} ${my + S * (r - l)}L${mx + C * r + S * t} ${my + S * r - C * t}Z`)); }
+}
 function drawWorm(ox, oy) {
   if (!worm.on) return; const p = brush, n = worm.seg.length, hit = worm.hit > 8, X = worm.x - ox, Y = worm.y - oy;
   const ring = (x, y, r, k) => { p.el(INK, x, y, r + .6).el(hit ? '#fff' : p.rg(x - r * .3, y - r * .4, r * 1.5, k & 1 ? '#7c859c' : '#b8926a', k & 1 ? '#3a4054' : '#6e4628', '#120e16'), x, y, r); if (!hit && r > 3) p.ln('rgba(255,150,80,.35)', .5, `M${x - r * .8} ${y + r * .3}Q${x} ${y + r * .8} ${x + r * .8} ${y + r * .3}`); };
   for (let k = n - 1; k >= 0; k--) { const s = worm.seg[k]; ring(s.x - ox, s.y - oy, Math.max(2, 8.2 - k / n * 6), k); } ring(X, Y, 9.4, 0);
-  const c = Math.cos(worm.a), s = Math.sin(worm.a), open = 4.6 + Math.sin(tick * .22) * 1.8 + (worm.bite ? 1 : 0), mx = X + c * 3, my = Y + s * 3; p.el('#2a1c18', mx, my, open + 1.2).el(p.rg(mx, my, open, '#ffd890', '#d8501c', '#2a0a08'), mx, my, open);
-  for (const [N, r, l, d] of [[13, open + .4, 2.4, 1], [9, open * .62, 1.6, -1]]) for (let k = 0; k < N; k++) { const a = k / N * 6.283 + tick * .03 * d, C = Math.cos(a), S = Math.sin(a), t = .55; p.sh('#d8deec', new Path2D(`M${mx + C * r - S * t} ${my + S * r + C * t}L${mx + C * (r - l)} ${my + S * (r - l)}L${mx + C * r + S * t} ${my + S * r - C * t}Z`)); }
+  const c = Math.cos(worm.a), s = Math.sin(worm.a), open = 4.6 + Math.sin(tick * .22) * 1.8 + (worm.bite ? 1 : 0), mx = X + c * 3, my = Y + s * 3; wormMouth(p, mx, my, open);
 }
 
 // ---------- 문, 창문, 함정, 폭탄 ----------
 bake('window', 34, 46, 2, (p, q) => { const d = 'M4 44V15A13 13 0 0 1 30 15V44Z'; p.sh(p.lg(0, 0, 34, 0, '#8a7e90', '#5a5068', '#3a3248'), 'M1 44V15A16 16 0 0 1 33 15V44Z').sh(p.lg(0, 4, 0, 44, '#f4ffe8', '#a8cfc4', '#4a7a88'), d); q.save(); q.clip(path(d)); p.el('rgba(255,255,240,.9)', 11, 13, 5).sh('rgba(20,40,60,.55)', 'M0 46V34H6V29L9 26L12 29V33H18V27H24V32L28 30V46Z'); for (let k = 0; k < 5; k++) p.bx('#ffe9a0', 7 + k * 4.6, 36 + k % 2 * 3, 1.2, 1.8); q.restore(); p.ln('#2a2238', 1.3, 'M17 2V44M4 24H30').ln('#2a2238', .8, 'M4 15H30M10.5 15V44M23.5 15V44').bx(p.lg(0, 42, 0, 46, '#a89aac', '#4a4058'), -1, 42.6, 36, 3.2, .8).ln('#e8c890', .9, 'M25 8C26 20 24 30 25.5 45').ln('#a87a40', .3, 'M25 12l1 .6M25.2 18l1 .6M24.8 24l1 .6M24.8 30l1 .6M25 36l1 .6'); });
 for (const quiet of [0, 1]) bake('lift' + quiet, 48, 60, 2, (p, q) => {
-  const [hi, md, lo, glow] = quiet ? ['#f0f6ff', '#9fb8e8', '#46568e', '#cfe4ff'] : ['#fff0c0', '#e9a04c', '#8a3c20', '#ffd890'], m1 = p.lg(4, 0, 44, 0, hi, md, lo); p.sh('#241a34', 'M4 58V24A20 20 0 0 1 44 24V58Z').sh(m1, 'M5 58V24A19 19 0 0 1 43 24V58H39V24A15 15 0 0 0 9 24V58Z');
-  const d = 'M9 56V24A15 15 0 0 1 39 24V56Z'; p.sh(p.lg(0, 10, 0, 56, quiet ? '#2a3260' : '#5a2420', '#1a1026'), d); q.save(); q.clip(path(d)); p.el(p.rg(24, 20, 20, quiet ? 'rgba(170,205,255,.55)' : 'rgba(255,170,90,.55)', 'rgba(0,0,0,0)'), 24, 20, 20); for (let k = 0; k < 7; k++) p.seg('#0d0a16', 1.5, 11 + k * 4.35, 32, 11 + k * 4.35, 57).seg(md, .7, 10.8 + k * 4.35, 32, 10.8 + k * 4.35, 57); for (let k = 0; k < 6; k++) p.ln(md, .6, `M${11 + k * 4.35} 38q2.2 -4.4 4.35 0q-2.2 3 -4.35 0`); p.seg(md, 1.1, 9, 32, 39, 32).seg(md, .9, 9, 46, 39, 46); q.restore();
+  const [hi, md, lo, glow] = quiet ? ['#f0f6ff', '#9fb8e8', '#46568e', '#cfe4ff'] : ['#fff0c0', '#e9a04c', '#8a3c20', '#ffd890'], m1 = p.lg(4, 0, 44, 0, hi, md, lo); p.sh('#241a34', 'M4 58V24A20 20 0 0 1 44 24V58H38.6V24A14.6 14.6 0 0 0 9.4 24V58Z').sh(m1, 'M5 58V24A19 19 0 0 1 43 24V58H39V24A15 15 0 0 0 9 24V58Z');
+  p.sh(p.lg(0, 9, 0, 24, '#3a3340', '#1d1924'), 'M9 24A15 15 0 0 1 39 24Z').bx(p.lg(0, 22.6, 0, 25, hi, lo), 9, 22.8, 30, 2.2);
   for (let k = 0; k < 9; k++) { const a = Math.PI * (1 + k / 8); p.el(lo, 24 + Math.cos(a) * 17, 24 + Math.sin(a) * 17, .6); } for (const y of [30, 38, 46, 54]) p.el(lo, 7, y, .5).el(lo, 41, y, .5); p.bx(m1, 3, 55, 42, 3.4, .8).bx(lo, 3, 57.2, 42, 1).ln(hi, .5, 'M7 55V24A17 17 0 0 1 24 7');
   for (const s of [-1, 1]) { const X = 24 + s * 21.4; p.ln(INK, 1.2, `M${24 + s * 18} 24Q${X} 21 ${X} 25`).ln(md, .5, `M${24 + s * 18} 24Q${X} 21 ${X} 25`).sh('#3a2c30', `M${X - 2.4} 27L${X} 24.4L${X + 2.4} 27Z`).bx(glow, X - 1.7, 27, 3.4, 5.2, .6).bx('#fff', X - .8, 28, 1.6, 3.2, .5).bx('#3a2c30', X - 2.2, 32, 4.4, 1, .3).seg('#3a2c30', .3, X, 27, X, 32); }
   if (quiet) p.bx('#14131c', 20.8, .8, 6.4, 8.6, 1.4).bx('#c8954a', 21.2, 1.2, 5.6, 7.8, 1.2).bx('#cf5a4e', 22, 2.6, 4, 5, .4).bx('rgba(255,240,220,.7)', 22.6, 3.2, .9, 3.8, .3); else p.el(p.rg(23, 4, 4.4, '#fff6c0', '#ffce4a', '#a8641a'), 24, 5.2, 3.7).ln('#8a4a12', .5, 'M24 3v4.4M22.8 4.2h2M23.2 6.2h2');
 });
-function drawLift(x, y, e) {
-  vg.save(); vg.translate(x - 24, y - 58); const c = SPR['lift' + (e.quiet ? 1 : 0)]; vg.drawImage(c, -2, -2, c.width / RES, c.height / RES); vg.restore(); const pale = e.quiet ? '#e6f2ff' : '#ffeebb'; emblem(vg, e.to, x - 4.2, y - 46, 1.2, pale);
-  const k = Math.floor(tick / 9) % 4; for (let q = 0; q < 3; q++) { vg.globalAlpha = (q + 4 - k) % 4 === 0 ? 1 : .28; brush.ln(pale, 1, `M${x - 3} ${y - 24 + q * 5}l3 2.4l3 -2.4`); } vg.globalAlpha = 1;
-}
 function drawDoors(ox, oy) {
-  let x = start.x - ox, y = start.y - oy; if (x > -40 && x < VW + 40 && y > -10 && y < VH + 60) { const c = SPR.window; vg.drawImage(c, x - 19, y - 47, c.width / RES, c.height / RES); }
+  let x = start.x - ox, y = start.y - oy; if (x > -40 && x < VW + 40 && y > -10 && y < VH + 200) { if (depth) drawLanding(x, y); else { const c = SPR.window; vg.drawImage(c, x - 19, y - 47, c.width / RES, c.height / RES); } }
   for (const e of exits) { x = e.x - ox; y = e.y - oy; if (x > -40 && y > -10 && x < VW + 40 && y < VH + 70) drawLift(x, y, e); }
 }
 bake('spike', 5, 8, 1, p => { p.sh(p.lg(1, 0, 4, 0, '#ffffff', '#b8bccc', '#5a5e78'), 'M2.4 .1L4.2 7H.6Z').sh('rgba(216,40,64,.85)', 'M2.4 .1L3 2.4L2.5 3.2L1.9 2.2Z').bx('#6e4a5a', 0, 6.7, 5, 1.2, .4); }, 1.4);
@@ -216,7 +221,7 @@ function drawTraps(ox, oy) {
 // 보물 값이 깎인 만큼 금이 간다
 function drawLoot(ox, oy) {
   for (const o of loot) {
-    const x = o.x - ox, y = o.y - oy, w = o.k.w, h = o.k.h; if (x < -20 || y < -24 || x > VW + 20 || y > VH + 20) continue; vg.save(); if (Math.abs(o.ang) > .06) { vg.translate(x + w / 2, y + h / 2); vg.rotate(o.ang); vg.translate(-x - w / 2, -y - h / 2); } lay((o.hit > 19 ? WHITE : SPR)[o.name], x, y);
+    if (o === P.body && dying()) continue; const x = o.x - ox, y = o.y - oy, w = o.k.w, h = o.k.h; if (x < -20 || y < -24 || x > VW + 20 || y > VH + 20) continue; vg.save(); if (Math.abs(o.ang) > .06) { vg.translate(x + w / 2, y + h / 2); vg.rotate(o.ang); vg.translate(-x - w / 2, -y - h / 2); } lay((o.hit > 19 ? WHITE : SPR)[o.name], x, y);
     const n = Math.floor((1 - o.v / o.full) * 6); for (let k = 0; k < n; k++) { const a = x + 1.4 + (k * 5) % (w - 3), b = y + 2 + (k * 7) % Math.max(1, h - 4); brush.seg('#1d1626', .4, a, b, a + .9, b + 1, a + .3, b + 1.8, a + 1.2, b + 2.8); } vg.restore();
     if (tick % 90 < 14 && !o.moved) { const q = Math.sin(tick % 90 / 14 * 3.14) * 2.6, a = x + w - 1.5, b = y + 1.5; brush.seg('#fff', .5, a - q, b, a + q, b).seg('#fff', .5, a, b - q, a, b + q); }
   }
