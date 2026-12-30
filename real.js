@@ -192,7 +192,7 @@ const roof = new Int16Array(W), blades = new Uint8Array(W);
 // 먼 풍경과 칸 정보를 모은다
 function gather(S, ox, oy, RW, RH) {
   const T = theme, fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, mx = (RW * .62 - ox * .06 + 22 | 0) - 50, my = (RH * .44 - oy * .03 | 0) - 50, haze = rgb(mix(T.sky[1], T.moon, .14)), B = S.bpx;
-  paintMoon(clamp(Math.round(noise / 16.6), 0, 6));
+  paintMoon();
   const nearA = near, farA = far, moonA = moonPx, tuftA = tuft, hangA = hang;
   const mod = (v, n) => (v % n + n) % n, spark = mod(7919, 1301);
   for (let y = 0, o = 0; y < RH; y++) {
@@ -202,6 +202,7 @@ function gather(S, ox, oy, RW, RH) {
       if (++f === FW) f = 0; if (++n === MW) n = 0; if ((z += spark) >= 1301) z -= 1301;
     }
   }
+  wake2(B, ox, oy, RW, RH);
   const tall = depth && SKIN[stage - 1].grow, wide = S.dw, D4 = S.cells4, x0 = ox - PAD, y0 = oy - PAD, none = (255 << 24 | 8) >>> 0;
   // 칸마다 바로 위에서 만난 재료의 줄을 기억해 두고 늘어진 풀의 길이를 잰다
   for (let x = 0; x < wide; x++) { const X = x + x0; if (X < 0 || X >= W) continue; let Y = Math.min(H, y0) - 1; for (let q = 0; q < 24 && Y >= 0 && !m[Y * W + X]; q++) Y--; roof[x] = Math.max(Y, -1); blades[x] = tall ? (stage === 1 ? 1 + tuftA[X] : 0) + (X * 13 + (X >> 2) * 7) % 3 : 0; }

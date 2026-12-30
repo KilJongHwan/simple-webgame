@@ -5,7 +5,7 @@ let foundEnds = []; try { foundEnds = JSON.parse(localStorage.getItem('hush-carg
 function finish(kind) {
   const n = Math.min(24, hauled.length), stand = Math.round(VW * .34 / .6); Object.assign(scene, { kind, pack: 70 + stand + 20, beams: [] }); scene.act = scene.pack + n * 7 + 50; scene.done = scene.act + 90;
   if (!foundEnds.includes(kind) && runFrom === 1) { foundEnds.push(kind); try { localStorage.setItem('hush-cargo-ends', JSON.stringify(foundEnds)); } catch { /* 저장소를 못 쓰는 환경 */ } }
-  tell('end', kind, hauled.slice(), [...robbed], total); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; P.inv = 0; ride.on = false; setMode('win'); sfx.set();
+  tell('end', kind, hauled.slice(), [...robbed], total); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; P.inv = 0; resetRaid(); setMode('win'); sfx.set();
 }
 function stepScene() {
   const t = modeT, n = Math.min(24, hauled.length); if (t >= scene.pack && t < scene.pack + n * 7 && (t - scene.pack) % 7 === 0) sfx.gem();
@@ -20,10 +20,9 @@ function drawScene() {
   const warm = kind === 'chase' ? [[96, 38, 74], [255, 128, 84]] : [[74, 112, 176], [255, 196, 140]], top = mix([12, 12, 40], warm[0], k), low = mix(lull ? [54, 58, 124] : [48, 40, 92], warm[1], k);
   const p = brush; f(p.lg(0, 0, 0, G, css(top), css(mix(top, low, .55)), css(low)), 0, 0, W1, H1);
   vg.globalAlpha = 1 - k; for (let n = 0; n < 70; n++) if ((tick + n * 31) % 140 > 12) p.el(n % 7 ? '#cfd8ff' : '#fff6d8', (n * n * 37 + n * 61) % W1, (n * n * 13 + n * 53) % (G * .8 | 0), .25 + n % 5 * .11); vg.globalAlpha = 1;
-  // 지는 달은 눈을 감고 있고, 쫓길 때는 뜨고 있다
+  // 지는 달. 쫓길 때는 도시의 탐조등이 하늘을 훑는다
   const mr = lull ? 30 : 17, mx = lull ? VW * .84 : VW * .2, my = lull ? VH * .27 : VH * .22 + k * VH * .75; { const c = mix([255, 244, 206], low, k * .4); p.el(p.rg(mx, my, mr * 3, 'rgba(232,236,255,.34)', 'rgba(232,236,255,.1)', 'rgba(232,236,255,0)'), mx, my, mr * 3).el(p.rg(mx - mr * .3, my - mr * .35, mr * 1.5, css(mix(c, [255, 255, 255], .4)), css(c), css(mix(c, low, .45))), mx, my, mr); for (const [a, b, q] of [[.5, -.45, .16], [-.55, -.35, .12], [.3, .62, .1], [-.42, .5, .14]]) p.el(css(mix(c, low, .5), .35), mx + a * mr, my + b * mr, q * mr); }
-  if (kind === 'chase') { vg.fillStyle = '#fff'; vg.beginPath(); vg.ellipse(mx, my + 1, mr * .66, mr * .4, 0, 0, 7); vg.fill(); disc('#b9483f', mx + 4, my + 1, mr * .3); disc('#1d1226', mx + 5, my + 1, mr * .14); }
-  else { vg.strokeStyle = '#3a3560'; vg.lineWidth = lull ? 2 : 1.4; vg.beginPath(); vg.arc(mx, my - mr * .22, mr * .52, .5, 2.64); vg.stroke(); for (const a of [.75, 1.2, 1.57, 1.94, 2.4]) { vg.beginPath(); vg.moveTo(mx + Math.cos(a) * mr * .52, my - mr * .22 + Math.sin(a) * mr * .52); vg.lineTo(mx + Math.cos(a) * mr * .72, my - mr * .22 + Math.sin(a) * mr * .72); vg.stroke(); } }
+  if (kind === 'chase') for (let n = 0; n < 4; n++) { const x = VW * (.08 + n * .28), a = Math.sin(t * .013 + n * 1.9) * .55, X = x + Math.sin(a) * VH * 1.1, Y = G - Math.cos(a) * VH * 1.1, w = 26 * clamp((t - 20 - n * 14) / 30, 0, 1); if (w > 0) p.sh(p.lg(x, G, X, Y, 'rgba(255,90,60,.5)', 'rgba(255,110,70,0)'), new Path2D(`M${x - 2} ${G}L${X - w * Math.cos(a)} ${Y - w * Math.sin(a)}L${X + w * Math.cos(a)} ${Y + w * Math.sin(a)}L${x + 2} ${G}Z`)); }
   if (k > 0) { const sx = VW * .8, sy = G + 26 - k * 74; p.el(p.rg(sx, sy, 130, 'rgba(255,240,192,.75)', 'rgba(255,214,150,.22)', 'rgba(255,200,140,0)'), sx, sy, 130).el(p.rg(sx, sy, 18, '#ffffff', '#fff4cc', '#ffe6a4'), sx, sy, 17); }
   // 멀리 겹친 언덕과, 땅에 반쯤 잠긴 도시의 지붕
   const line = (h, c) => { vg.fillStyle = c; vg.beginPath(); vg.moveTo(0, H1); for (let x = 0; x <= W1 + 3; x += 3) vg.lineTo(x, h(x)); vg.lineTo(W1 + 3, H1); vg.fill(); };
@@ -61,11 +60,11 @@ function drawScene() {
   g.globalAlpha = a; heading(['새벽', '추격', '자장가'][ENDS.indexOf(kind)] || '', x, cv.height * .09, 34 * u, lull ? '#bfe6ff' : kind === 'chase' ? '#ff9a7a' : '#fff4cc'); label(won(Math.round(total * ease((t - scene.act) / 90))), x, cv.height * .21, 62 * u, '#e3c486', 'center'); const s = Math.floor(runT / 60); label(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}   최고 기록 ${won(record)}`, x, cv.height * .305, 18 * u, UI.bone, 'center'); walked(x, cv.height * .4, u, false); endMarks(x, cv.height * .505, u);
   g.globalAlpha = 1; if (t >= scene.done) cross();
 }
-// 본 엔딩만 그림이 채워진다: 해, 뜬 눈, 오르골
+// 본 엔딩만 그림이 채워진다: 해, 경보등, 오르골
 function endMark(n, X, y, u, got) {
   g.beginPath(); g.arc(X, y, 18 * u, 0, 7); g.fillStyle = got ? ['#4a6aa8', '#6a2a4a', '#2a2c66'][n] : 'rgba(15,17,24,.7)'; g.fill(); g.lineWidth = (got ? 1.8 : 1) * u; g.strokeStyle = got ? UI.brass : UI.line; g.stroke(); if (!got) { write('?', X, y + u, 17 * u, UI.mute, 'center'); return; }
   if (n === 0) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(X, y + 4 * u, 8 * u, Math.PI, 0); g.fill(); g.fillRect(X - 12 * u, y + 5 * u, 24 * u, 2.5 * u); for (const a of [-2.4, -1.57, -.74]) g.fillRect(X + Math.cos(a) * 12.5 * u - 1.2 * u, y + 4 * u + Math.sin(a) * 12.5 * u - 1.2 * u, 2.4 * u, 2.4 * u); }
-  if (n === 1) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(X, y, 12 * u, 7 * u, 0, 0, 7); g.fill(); g.fillStyle = '#b9483f'; g.beginPath(); g.arc(X, y, 5 * u, 0, 7); g.fill(); }
+  if (n === 1) { g.fillStyle = '#d8dce8'; g.fillRect(X - 9 * u, y + 6 * u, 18 * u, 3 * u); g.fillStyle = '#e2503c'; g.beginPath(); g.moveTo(X - 6.5 * u, y + 5 * u); g.lineTo(X - 6.5 * u, y - u); g.arc(X, y - u, 6.5 * u, Math.PI, 0); g.lineTo(X + 6.5 * u, y + 5 * u); g.fill(); g.strokeStyle = '#ffb08a'; g.lineWidth = 1.8 * u; for (const a of [-2.7, -2.13, -1.57, -1.01, -.44]) { g.beginPath(); g.moveTo(X + Math.cos(a) * 9.5 * u, y - u + Math.sin(a) * 9.5 * u); g.lineTo(X + Math.cos(a) * 13 * u, y - u + Math.sin(a) * 13 * u); g.stroke(); } }
   if (n === 2) sprite(SPR.musicbox, X, y, 22 * u);
 }
 function endMarks(x, y, u) { ENDS.forEach((e, n) => endMark(n, x + (n - 1) * 52 * u, y, u, foundEnds.includes(e) || scene.kind === e)); }

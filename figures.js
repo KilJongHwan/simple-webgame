@@ -173,27 +173,37 @@ function drawMobs(ox, oy) {
   for (const b of bats) {
     const x = b.x - ox, y = b.y - oy; if (x < -20 || y < -20 || x > VW + 20 || y > VH + 20) continue; const u = Math.sin(tick * .75 + b.x * .1) * 3.4;
     // 회수 드론: 보물을 집어 가는 비행 기계
+    if (b.gun) { drawGunner(b, x, y); continue; }
     cast(x, y, 7, 6, 8, p => {
       const on = b.awake, sp = Math.abs(Math.sin(tick * .9 + b.x)); for (const q of [-1, 1]) { const X = 3.5 + q * 4.8; if (on) p.el('rgba(200,220,240,.35)', X, -.4, 3 * (.4 + sp * .6), .5).el('#aab4cc', X, -.4, 3 * sp * .5 + .3, .25); else p.seg('#6a738a', .5, X, -.2, X + q * .5, 3.4); p.seg('#4c5368', .9, 3.5 + q * 1.8, 2, X, .6).bx('#c8954a', X - .6, -.2, 1.2, 1.2, .2); }
       p.sh(p.lg(0, 0, 0, 6, '#8a93aa', '#3a4054', '#141824'), 'M1 1.4L2.4 .2H4.6L6 1.4L5.4 4.2L3.5 5.2L1.6 4.2Z').el('#07080e', 3.5, 2.5, 1.35).el(on ? '#ffb43c' : '#4a3418', 3.5, 2.5, .9, on ? .9 : .25); if (on) p.el('#fff4d0', 3.5, 2.5, .35); p.ln('#aab4cc', .5, `M2.4 4.8L${1.6 - (on ? .5 : 0)} 6.4L2.6 7M4.6 4.8L${5.4 + (on ? .5 : 0)} 6.4L4.4 7`);
     }, { hit: b.hit });
   } if (tick % 90 < 60) for (const s of slimes) if (!s.awake && !s.spider && s.x > ox && s.x < ox + VW && s.y > oy && s.y < oy + VH) snore(s.x - ox + 9 + (tick % 90) * .05, s.y - oy - 6 - (tick % 90) * .12, (tick % 90) / 60);
 }
+// 무장 드론: 어두운 장갑과 붉은 렌즈 하나, 겨누는 총신
+function drawGunner(b, x, y) {
+  const a = b.gun === 2 ? b.aim : Math.atan2(b.vy, b.vx || .01), sp = Math.sin(tick * .9 + b.x), hot = b.gun === 2;
+  cast(x - 3, y - 2, 13, 10, 10, (p, q) => {
+    for (const s of [-1, 1]) p.seg('#2a2f3e', 1.5, 6.5 + s * 2, 4, 6.5 + s * 7, 1.4).el('rgba(210,225,245,.3)', 6.5 + s * 7, .2, 4.6 * Math.abs(sp) + .6, .6).bx('#c0301e', 6.5 + s * 7 - .8, .4, 1.6, 1.8, .3);
+    q.save(); q.translate(6.5, 6.4); q.rotate(a); p.bx('#0b0d14', 1, -1.3, 7.6, 2.6, .5).bx(p.lg(0, -1, 0, 1, '#8a93aa', '#2a2f3e'), 1, -.9, 7, 1.8, .3).bx(hot ? '#ffd0b0' : '#5c1210', 7.4, -.9, 1, 1.8, .2); q.restore();
+    p.sh(p.lg(0, 0, 0, 10, '#6a7288', '#262b3a', '#0c0e16'), 'M1.6 3.6L4 .8H9L11.4 3.6L10 8L6.5 10L3 8Z').ln('rgba(200,215,240,.55)', .5, 'M2.4 3.5L4.4 1.4H8.6').el('#07080e', 6.5, 4.8, 2.3).el(p.rg(6.5, 4.8, 1.8, '#ffffff', '#ff4a30', '#7a1410'), 6.5, 4.8, 1.6 + (hot ? .3 : 0));
+  }, { hit: b.hit });
+}
 // 혼자 쓰러질 때는 짐이 아니라 사람 모습 그대로 나가떨어진다. 천공기에게 물리면 입에서 몸이 반쯤 나와 있다
 function drawFallen(ox, oy) {
   if (!dying() || mode === 'title') return; const b = P.body, x = b.x + 5.5 - ox, y = b.y + 3.5 - oy, bit = killer === 'worm' && worm.on; vg.save();
-  if (bit) { const q = new Path2D(); q.rect(-50, -50, VW + 100, VH + 100); q.arc(worm.x + Math.cos(worm.a) * 3 - ox, worm.y + Math.sin(worm.a) * 3 - oy, 5, 0, 7); vg.clip(q, 'evenodd'); }
+  if (bit) { const q = new Path2D(); q.rect(-50, -50, VW + 100, VH + 100); q.arc(worm.x + Math.cos(worm.a) * 4 - ox, worm.y + Math.sin(worm.a) * 4 - oy, 8, 0, 7); vg.clip(q, 'evenodd'); }
   const turn = bit ? worm.a + 1.57 + Math.sin(tick * .5) * .25 : b.ang - P.face * 1.5; vg.translate(x, y - Math.max(0, Math.cos(turn)) * 2); vg.rotate(turn); vg.translate(-(P.x + 3 - ox), -(P.y + 5.5 - oy)); drawPlayer(ox, oy); vg.restore();
 }
 function wormMouth(p, mx, my, open) {
   p.el('#2a1c18', mx, my, open + 1.2).el(p.rg(mx, my, open, '#ffd890', '#d8501c', '#2a0a08'), mx, my, open);
-  for (const [N, r, l, d] of [[13, open + .4, 2.4, 1], [9, open * .62, 1.6, -1]]) for (let k = 0; k < N; k++) { const a = k / N * 6.283 + tick * .03 * d, C = Math.cos(a), S = Math.sin(a), t = .55; p.sh('#d8deec', new Path2D(`M${mx + C * r - S * t} ${my + S * r + C * t}L${mx + C * (r - l)} ${my + S * (r - l)}L${mx + C * r + S * t} ${my + S * r - C * t}Z`)); }
+  for (const [N, r, l, d] of [[13, open + .4, open * .48, 1], [9, open * .62, open * .32, -1]]) for (let k = 0; k < N; k++) { const a = k / N * 6.283 + tick * .03 * d, C = Math.cos(a), S = Math.sin(a), t = open * .11; p.sh('#d8deec', new Path2D(`M${mx + C * r - S * t} ${my + S * r + C * t}L${mx + C * (r - l)} ${my + S * (r - l)}L${mx + C * r + S * t} ${my + S * r - C * t}Z`)); }
 }
 function drawWorm(ox, oy) {
   if (!worm.on) return; const p = brush, n = worm.seg.length, hit = worm.hit > 8, X = worm.x - ox, Y = worm.y - oy;
   const ring = (x, y, r, k) => { p.el(INK, x, y, r + .6).el(hit ? '#fff' : p.rg(x - r * .3, y - r * .4, r * 1.5, k & 1 ? '#7c859c' : '#b8926a', k & 1 ? '#3a4054' : '#6e4628', '#120e16'), x, y, r); if (!hit && r > 3) p.ln('rgba(255,150,80,.35)', .5, `M${x - r * .8} ${y + r * .3}Q${x} ${y + r * .8} ${x + r * .8} ${y + r * .3}`); };
-  for (let k = n - 1; k >= 0; k--) { const s = worm.seg[k]; ring(s.x - ox, s.y - oy, Math.max(2, 8.2 - k / n * 6), k); } ring(X, Y, 9.4, 0);
-  const c = Math.cos(worm.a), s = Math.sin(worm.a), open = 4.6 + Math.sin(tick * .22) * 1.8 + (worm.bite ? 1 : 0), mx = X + c * 3, my = Y + s * 3; wormMouth(p, mx, my, open);
+  for (let k = n - 1; k >= 0; k--) { const s = worm.seg[k]; ring(s.x - ox, s.y - oy, Math.max(3, MAW - .6 - (k / n) ** 1.6 * 9), k); } ring(X, Y, MAW + .8, 0);
+  const c = Math.cos(worm.a), s = Math.sin(worm.a), open = 8 + Math.sin(tick * .22) * 2.2 + (worm.bite ? 1.4 : 0), mx = X + c * 4, my = Y + s * 4; wormMouth(p, mx, my, open);
 }
 
 // ---------- 문, 창문, 함정, 폭탄 ----------

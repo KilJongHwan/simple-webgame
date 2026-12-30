@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 5, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 6, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -84,7 +84,7 @@ function layGround([x0, y0, x1], b, whole) {
 // slide: 받은 자리로 미끄러지듯 옮긴다
 const THINGS = {
   s: { list: () => slimes, slide: true, keys: ['x', 'y', 'vx', 'vy', 'c', 'hit', 'sq', 'awake', 'spider', 'hang', 'beetle', 'flip', 'dir'] },
-  b: { list: () => bats, slide: true, keys: ['x', 'y', 'vx', 'vy', 'awake'] },
+  b: { list: () => bats, slide: true, keys: ['x', 'y', 'vx', 'vy', 'awake', 'gun', 'gt', 'aim'] },
   l: { list: () => loot, slide: true, keys: ['x', 'y', 'vx', 'vy', 'ang', 'name', 'v', 'full', 'price', 'hit', 'moved', 'relic', 'keep', 'mate'] },
   o: { list: () => bombs, slide: true, keys: ['x', 'y', 't'] },
   a: { list: () => arrows, slide: true, keys: ['x', 'y', 's'] },
@@ -93,7 +93,8 @@ const THINGS = {
   t: { list: () => traps, keys: ['kind', 'x', 'y', 'w', 's', 'on'] },
   e: { list: () => exits, keys: ['seen'], fixed: true },
   k: { list: () => [keeper], slide: true, fixed: true, keys: ['x', 'y', 'state', 't', 'hp', 'hit', 'gun', 'gt', 'aim', 'dir', 'lock', 'see', 'alert', 'rays'] },
-  w: { list: () => [worm], slide: true, fixed: true, keys: ['x', 'y', 'on', 'a', 'flee', 'hit', 'bite', 'seg'] },
+  w: { list: () => [worm], slide: true, fixed: true, keys: ['x', 'y', 'on', 'a', 'flee', 'hit', 'bite', 'seg', 'wake'] },
+  q: { list: () => [raid], fixed: true, keys: ['lock', 'heat'] },
   c: { list: () => [cycle], fixed: true, keys: ['t', 'on', 'warn', 'k'] },
   f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'daze', 'gape', 'gulp', 'act', 'sq', 'hit', 'gut', 'dive', 'imp', 'reel'] },
   m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor', 'imp', 'next'] },
@@ -137,7 +138,7 @@ function hear(q) {
   out.view = [clamp(cx | 0, 0, W - 2), clamp(cy | 0, 0, H - 2), clamp(vw | 0, 100, 420), clamp(vh | 0, 100, 440)];
 }
 // 소리는 그 일이 일어난 사람 둘레에서만 들린다
-const LOOP = ['start', 'frame', 'danger', 'clank', 'rumble', 'slide', 'brake', 'ding']; for (const k in sfx) if (!LOOP.includes(k)) {
+const LOOP = ['start', 'frame', 'danger', 'clank']; for (const k in sfx) if (!LOOP.includes(k)) {
   const f = sfx[k], hum1 = k === 'motor' || k === 'hiss'; sfx[k] = (...a) => { if (role !== 'host') return f(...a); const q = team[1], close = near2(P, me === P ? q : me, 230); if (!hum1 && (P === q ? k !== 'jump' : close)) news.push(['s', k, ...a]); if (P === me || close) return f(...a); };
 }
 
@@ -149,9 +150,9 @@ function askAgain() { if (modeT > 25) send({ again: 1 }); }
 function enter(s, bin) {
   ({ stage, depth, form, mood, runFrom } = s); trail.splice(0, trail.length, ...s.trail); Object.assign(start, s.start); Object.assign(shop, s.shop); lamps.splice(0, lamps.length, ...s.lamps); decor.splice(0, decor.length, ...s.decor);
   exits.splice(0, exits.length, ...s.exits.map(e => ({ ...e, at: 0, far: 1e9, way: Array.from({ length: e.way.length / 2 }, (_, k) => ({ x: e.way[k * 2], y: e.way[k * 2 + 1] })) })));
-  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms, waves, jets, bolts, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); worm.on = foe.on = smith.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
+  layGround([0, 0, W, H], bin, true); clearReal(); for (const l of [slimes, bats, loot, bombs, arrows, gims, suns, traps, parts, pops, rings, booms, waves, jets, bolts, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); resetRaid(); worm.wake = 0; worm.on = foe.on = smith.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
   for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, climb: null, hook: null, leapt: false, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
-  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play'); if (ride.on) { phase('trip'); ride.s = ride.v = 0; }
+  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play');
 }
 const RELIC_K = { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, MATE_K = { w: 11, h: 7, v: 1, mass: 1.7, frag: 0 };
 const byId = (list, id) => id ? list.find(o => o.id === id) || null : null;
@@ -179,13 +180,13 @@ function follow2(q, bin) {
   if (md === 'over' && mode === 'play') endRun();
 }
 const HEAR = {
-  s: (k, ...a) => { if (sfx[k]) sfx[k](...a); }, pop, puff, cue: o => cue(o), ride: k => { if (exits[k]) leave(exits[k]); }, ring: (x, y, r, c) => ring({ x, y, r, t: 0, c: c || undefined }), set: s => { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; },
+  s: (k, ...a) => { if (sfx[k]) sfx[k](...a); }, pop, puff, cue: o => cue(o), ring: (x, y, r, c) => ring({ x, y, r, t: 0, c: c || undefined }), set: s => { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; },
   crack: (id, k) => { for (const j of slabCells(id)) crack[j] = k; }, end: (kind, sold, mad, sum) => { hauled.splice(0, hauled.length, ...sold); robbed.clear(); for (const k of mad) robbed.add(k); total = sum; saveBest(); finish(kind); },
   slab: (id, vx, vy, va) => { const c = slabCells(id); if (!c.length) return; let x = 0, y = 0; for (const j of c) { x += j % W; y += j / W | 0; } x /= c.length; y /= c.length; slabs.push({ x, y, vx, vy, a: 0, va, t: 0, cells: c.map(j => [j % W - x, (j / W | 0) - y, sh[j]]) }); }
 };
 function stepGuest() {
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money; steer();
-  if (ride.on) { tick--; modeT--; stepRide(); own.seq++; sendInput(); return; } if (mode === 'win') { stepScene(); if (tick % 20 === 0) sendInput(); return; } if (mode === 'play') stepCine(); own.seq++; sendInput(); if (mode === 'over') return;
+  if (mode === 'win') { stepScene(); if (tick % 20 === 0) sendInput(); return; } if (mode === 'play') stepCine(); own.seq++; sendInput(); if (mode === 'over') return;
   if (mode === 'play') { if (me.dead) { if (me.body) { me.x = me.body.x + 2; me.y = me.body.y - 4; } } else foresee(); }
   for (const kind in THINGS) if (THINGS[kind].slide) for (const o of THINGS[kind].list()) if (o.tx != null) { o.x += (o.tx - o.x) * .4; o.y += (o.ty - o.y) * .4; } const q = team[0]; if (q.tx != null) { q.x += (q.tx - q.x) * .4; q.y += (q.ty - q.y) * .4; }
   for (const p of team) if (!p.dead && near2(p, me, 230)) { if (p.beam) sfx.motor(p.beam.on ? p.beam.hard ? 2 : 1 : .4); if (p.jet) sfx.hiss(2); }

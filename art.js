@@ -1,5 +1,5 @@
 'use strict';
-// 잠든 밤의 도시: 구역마다 먹색 덩어리, 테두리 빛, 안개, 건축이 다르다. 달은 도시의 눈이라 시끄러우면 떠진다.
+// 잠든 밤의 도시: 구역마다 먹색 덩어리, 테두리 빛, 안개, 건축이 다르다. 시끄러우면 창에 불이 켜지고 탐조등이 돈다(alarm.js).
 const THEMES = [
   { sky: [[16, 30, 48], [64, 122, 118]], far: [36, 74, 84], mid: [21, 44, 56], win: [255, 206, 120], moon: [222, 240, 206], a: [[11, 18, 27], [27, 50, 50], [142, 212, 120]], b: [[17, 22, 33], [46, 60, 72], [150, 186, 184]], c: [[34, 36, 46], [88, 90, 96], [214, 208, 176]], amb: [112, 122, 140], tuft: 3, hang: 13, gem: [110, 236, 214], style: 'garden' },
   { sky: [[36, 40, 104], [150, 182, 236]], far: [88, 112, 186], mid: [52, 66, 138], win: [255, 226, 170], moon: [236, 244, 255], a: [[74, 80, 132], [150, 162, 212], [255, 255, 255]], b: [[46, 92, 152], [112, 180, 230], [240, 252, 255]], c: [[92, 88, 130], [178, 172, 204], [255, 246, 226]], amb: [112, 116, 150], tuft: 0, hang: 9, gem: [255, 158, 214], style: 'chapel' },
@@ -36,13 +36,13 @@ function sleeper(q, x, y, s, line) {
 function lit(q, x, y, w, h, c) { q.fillStyle = c; q.fillRect(x, y, w, h); }
 function grab(q, w, h) { const d = q.getImageData(0, 0, w, h).data, o = new Uint32Array(w * h); for (let i = 0; i < o.length; i++) o[i] = d[i * 4 + 3] > 120 ? pack(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) : 0; return o; }
 function paintCity(T, seed) {
-  const d = dice(seed), [, q] = canvas(FW, FH), [, p] = canvas(MW, MH), fog = T.sky[1];
+  const dark1 = [], d = dice(seed), [, q] = canvas(FW, FH), [, p] = canvas(MW, MH), fog = T.sky[1];
   // 먼 거리: 뒤로 갈수록 안개에 잠긴 지붕들
   for (let row = 0; row < 3; row++) {
     const c = mix(T.far, fog, .58 - row * .29), base = 170 + row * 85;
     for (let x = -20; x < FW; x += 20 + d(30)) {
       const w = 17 + d(24), h = 28 + d(98 - row * 14); q.fillStyle = css(c); tower(q, x, base, w, h, T.style, d);
-      for (let y = base - h + 11; y < FH; y += 13) for (let u = 5; u < w - 5; u += 8) if (d() < .1) lit(q, x + u, y, 2, 4, css(mix(c, T.win, .25 + row * .27)));
+      for (let y = base - h + 11; y < FH; y += 13) for (let u = 5; u < w - 5; u += 8) { if (d() < .1) lit(q, x + u, y, 2, 4, css(mix(c, T.win, .25 + row * .27))); else if (x + u >= 0) dark1.push({ x: x + u, y, c, row }); }
     }
   }
   // 가까운 거리: 무너진 회랑
@@ -82,7 +82,7 @@ function paintCity(T, seed) {
       x += span + (T.style === 'garden' ? d(3) ? 0 : 20 + d(40) : T.style === 'chapel' || T.style === 'library' ? 0 : T.style === 'market' ? 4 + d(12) : 12 + d(44));
     }
   }
-  far = grab(q, FW, FH); near = grab(p, MW, MH);
+  far = grab(q, FW, FH); near = grab(p, MW, MH); keepPanes(dark1, seed);
 }
 // ---------- 땅속 무늬 ----------
 // 0 은 그대로, 양수는 밝게, 음수는 어둡게
@@ -146,17 +146,12 @@ const LIP = {
   chapel: [[0], [0], [4], [1]], market: [[0, 0, 0, 0, 0, 0, 0, 4], [0, 1, 1, 1, 1, 1, 0, 4], [4, 1, 1, 1, 1, 1, 4, 4], [3]],
   forge: [[0], [1, 1, 1, 1, 4, 4, 4, 4], [1, 1, 1, 4, 4, 4, 4, 1], [4]], library: [[0], [0], [1, 1, 1, 1, 1, 1, 1, 4], [4]], cradle: [[0], [0], [0, 0, 0, 0, 0, 2], [2, 0, 0, 0, 2, 2]]
 };
-// 달: 여섯 단계로 뜨는 눈
-function paintMoon(k) {
-  if (k === moonStep) return; moonStep = k; const M = theme.moon, S = theme.sky, body = mix(M, S[1], .16), shade = mix(M, S[1], .42), ink = mix(S[0], [0, 0, 0], .25), open = k / 6;
+// 달: 추격이 시작되면 붉게 물든다
+function paintMoon() {
+  const k = hunted() ? 1 : 0; if (k === moonStep) return; moonStep = k; const M = k ? mix(theme.moon, [214, 66, 48], .6) : theme.moon, S = theme.sky, body = rgb(mix(M, S[1], .16)), shade = rgb(mix(M, S[1], .42)), soft = rgb(mix(M, S[1], .27));
   for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) {
-    const X = x - 50, Y = y - 50, r = Math.hypot(X, Y); let c = 0;
-    if (r < 39) {
-      c = rgb(X + Y > 27 || Math.hypot(X - 15, Y + 19) < 6 || Math.hypot(X + 21, Y + 16) < 4 || Math.hypot(X - 8, Y - 27) < 4 ? shade : body);
-      const lid = Math.abs(X) < 27 ? Math.sqrt(1 - (X / 27) ** 2) : -1, low = 4 + 10 * lid, up = 4 + (10 - open * 25) * lid;
-      if (lid >= 0) { if (Y < low && Y > up) { const i = Math.hypot(X, Y - 3); c = rgb(i < 4.5 ? ink : i < 11 ? [232, 62, 66] : [255, 252, 240]); } if (Math.abs(Y - up) < 1.6 || open > 0 && Math.abs(Y - low) < 1) c = rgb(ink); }
-      if (open < .34) for (const a of [-18, -9, 0, 9, 18]) { const b = 5 + 10 * Math.sqrt(1 - (a / 27) ** 2); if (Y > b && Y < b + 6 && Math.abs(X - a - (Y - b) * a * .02) < 1) c = rgb(ink); }
-    }
+    const X = x - 50, Y = y - 50, r = Math.hypot(X, Y), sea = (a, b, q) => Math.hypot(X - a, Y - b) < q; let c = 0;
+    if (r < 39) c = Math.hypot(X + 9, Y + 9) > 41 || sea(15, -19, 6) || sea(-21, -16, 4) || sea(8, 25, 4) || sea(-12, 4, 7) ? shade : sea(-10, 1, 13) || sea(17, -15, 11) || sea(12, 20, 9) ? soft : body;
     moonPx[y * 100 + x] = c;
   }
 }
@@ -179,7 +174,7 @@ function paint(ox, oy, RW, RH) {
   const T = theme, t = tick >> 3, fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, mx = (RW * .62 - ox * .06 + 22 | 0) - 50, my = (RH * .44 - oy * .03 | 0) - 50;
   const rimC = rgb(tones[STAGES[themeAt - 1].rock[0]].ramp[1]), leaf = rgb(tones[STAGES[themeAt - 1].rock[0]].ramp[0]), haze = rgb(mix(T.sky[1], T.moon, .14)), haze2 = rgb(mix(T.sky[1], T.moon, .3));
   const lip = LIP[T.style], glow = .82 + Math.sin(tick * .05) * .12, winC = rgb(T.win.map(v => v * glow)), darkC = rgb(mix(T.a[0], [0, 0, 0], .35)), bookC = [[112, 44, 44], [134, 98, 44], [42, 88, 82], [70, 58, 108], [104, 98, 66]].map(c => rgb(c.map(v => v * .82))), glassC = [[232, 120, 170], [120, 190, 250], [250, 210, 120], [150, 130, 230]].map(c => rgb(c.map(v => v * .8)));
-  paintMoon(stage === 5 && cycle.on ? 6 : clamp(Math.round(noise / 16.6), 0, 6));
+  paintMoon();
   for (let y = 0; y < RH; y++) {
     const Y = y + oy, row = Y * W, SK = sky[clamp((y + fy * .5) * 256 / (RH + 110) | 0, 0, 255)], fr = ((y + fy) % FH) * FW, nr = ((y + ny) % MH) * MW, My = y - my;
     for (let x = 0; x < RW; x++) {
@@ -207,6 +202,7 @@ function paint(ox, oy, RW, RH) {
       } else px[o] = (i > W && m[i - W] === EMPTY && c < STEAM ? lutH : lutT)[c * 16 + sh[i]];
     }
   }
+  wake2(px, ox, oy, RW, RH, (x, y) => m[(y + oy) * W + x + ox] === EMPTY);
   // 떠다니는 먼지
   const mote = rgb(mix(T.moon, T.sky[1], .25)); for (let k = 0; k < 34; k++) { const x = ((k * 97 + tick * (.05 + k % 5 * .03) - ox * .8) % RW + RW) % RW | 0, y = ((k * 53 + Math.sin(tick * .01 + k) * 9 - tick * .04 * (T.style === 'forge' ? 6 : 1) - oy * .8) % RH + RH) % RH | 0; if (m[(y + oy) * W + x + ox] === EMPTY) px[y * RW + x] = mote; }
 }

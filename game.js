@@ -162,7 +162,7 @@ function spill(t, x, y) {
   }
   if (t.name === 'chest') { for (let k = 0; k < 60; k++) toss(x, y, (R() - .5) * 5, -1 - R() * 3, R() < .4 ? GEM : GOLD); }
 }
-const REACH = 46, inExit = (x, y) => exits.some(e => !guarded(e) && Math.abs(x - e.x) < 34 && y > e.y - 48 && y < e.y + 3);
+const REACH = 46, inExit = (x, y) => !barred() && exits.some(e => !guarded(e) && Math.abs(x - e.x) < 34 && y > e.y - 48 && y < e.y + 3);
 function stepLoot() {
   everyone(() => {
     if (!P.held || P.in.grab && !P.dead && P.held.v > 0) return; const both = holders(P.held).length > 1;
@@ -229,7 +229,7 @@ function stepLoot() {
     if (sp > (lifted ? 1.3 : 2)) {
       for (const s of slimes) if (s.hit <= 0 && overlap(t, w, h, s, 8, 6)) { stop = 3; s.hp -= Math.max(14, sp * mass * 9) * might(); s.hit = 10; s.awake = true; s.vx += clamp(t.vx * 1.3, -4, 4); s.vy -= 1.6; P.shake = Math.max(P.shake, 3); sfx.stomp(); if (frag > .5) damageLoot(t, .04 * frag); }
       for (const b of bats) if (b.load !== t && overlap(t, w, h, b, 7, 5)) b.hp = 0;
-      if (worm.on && t.moved && worm.hit <= 0 && Math.hypot(worm.x - cx, worm.y - cy) < 13) { hitWorm(sp * mass * 7); damageLoot(t, .1 * frag); }
+      if (worm.on && t.moved && worm.hit <= 0 && Math.hypot(worm.x - cx, worm.y - cy) < MAW + 6) { hitWorm(sp * mass * 7); damageLoot(t, .1 * frag); }
     }
   }
   P = me;
@@ -267,7 +267,7 @@ function touchAim(gx, gy) {
   const d = Math.hypot(x, y); return { gx, gy, ax: x / d, ay: y / d, d };
 }
 function hurt(v, by) {
-  if (P.dead || v <= 0 || mode !== 'play' || role === 'guest' || !depth || ride.on) return;
+  if (P.dead || v <= 0 || mode !== 'play' || role === 'guest' || !depth) return;
   if (P.held && P.held.name === 'idol' && v < 50) { damageLoot(P.held, .25); P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 5); stop = 4; sfx.block(); return; }
   P.hp -= v; killer = by || ''; P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 6); sfx.hurt(); stop = 5; buzz(40);
   if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); else perish(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
@@ -287,7 +287,7 @@ function drill(gx, gy, ax, ay) {
   const bite = o => { P.heat += .25; P.inv = Math.max(P.inv, 8); if (tick % 4 === 0) { sfx.bite(); P.shake = Math.max(P.shake, 2); toss(o.x + 4, o.y + 3, ax * 2 + (R() - .5) * 3, -1 - R() * 2, o.c || BRICK, true); } };
   for (const s of slimes) if (near(s, 8, 6)) { s.hp -= s.beetle && !s.flip ? v * .25 : v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
-  if (worm.on && near(worm, 0, 0)) hitWorm(1 * might(), true);
+  if (worm.on && near({ x: worm.x - MAW, y: worm.y - MAW }, MAW * 2, MAW * 2)) hitWorm(1 * might(), true);
   if (smith.on && !smith.dying && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, smithBody(), smithBody().w, smithBody().h)) grindSmith(v, tx, ty, ax);
   if (foe.on && !foe.dive && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, bulk(foe, FOEW, FOEH), FOEW * BULK, FOEH * BULK)) grindFoe(v, tx, ty, ax);
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
@@ -306,7 +306,7 @@ function perish() {
 function lieDown() {
   const b = P.body; P.inv = 0; if (P.dead === LAST) { const s = killer === 'spike' ? 0 : 1; b.vx = P.vx * s; b.vy = s ? Math.min(P.vy, -1.6) : 0; b.av = s * .16 * (Math.sign(P.vx) || P.face); }
   // 천공기는 문 것을 땅속으로 끌고 간다
-  if (killer === 'worm' && worm.on) Object.assign(b, { x: worm.x + Math.cos(worm.a) * 10 - 5, y: worm.y + Math.sin(worm.a) * 10 - 3, vx: 0, vy: 0, ang: worm.a, av: 0 });
+  if (killer === 'worm' && worm.on) Object.assign(b, { x: worm.x + Math.cos(worm.a) * 14 - 5, y: worm.y + Math.sin(worm.a) * 14 - 3, vx: 0, vy: 0, ang: worm.a, av: 0 });
   P.x = b.x + 2; P.y = b.y - 4; if (--P.dead <= 0) endRun();
 }
 function standUp(p, hp) {
@@ -368,7 +368,7 @@ function stepPlayer() {
   }
   travel(swim);
 }
-const atDoor = (p, e) => Math.abs(p.x + 3 - e.x) < 20 && Math.abs(p.y + 11 - e.y) < 14, nearExit = () => exits.find(e => atDoor(P, e) && !guarded(e));
+const atDoor = (p, e) => Math.abs(p.x + 3 - e.x) < 20 && Math.abs(p.y + 11 - e.y) < 14, nearExit = () => !barred() && exits.find(e => atDoor(P, e) && !guarded(e));
 
 // ---------- 함정 ----------
 const arrows = [];
@@ -403,64 +403,76 @@ function stepTraps() {
   P = me;
 }
 
-// ---------- 눈먼 땅벌레: 마지막으로 들은 소리를 향해 땅을 뚫고 온다 ----------
-const worm = { on: false, x: 0, y: 0, a: 0, seg: [], flee: 0, quiet: 0, hp: 100, hit: 0, bite: 0, rest: 0 };
+// ---------- 천공기: 마지막으로 들은 소리를 향해 땅을 뚫고 온다. 같은 층에서 다시 부를수록 단단하고 빨라진다 ----------
+const MAW = 14, WARMUP = 80, worm = { on: false, x: 0, y: 0, a: 0, seg: [], flee: 0, quiet: 0, hp: 100, hit: 0, bite: 0, rest: 0, wake: 0, fed: 0, gut: [] };
 const angryEgg = () => loot.find(t => t.name === 'egg' && t.moved);
 function callWorm() {
   const side = R() < .5 ? -1 : 1, x = clamp(ear.x + side * 230, 20, W - 20), y = ear.y + 110 < H - 16 ? ear.y + 110 : ear.y - 150;
-  Object.assign(worm, { on: true, x, y, a: Math.atan2(ear.y - y, ear.x - x), flee: 0, quiet: 0, pass: 0, over: 0, hp: 100, hit: 0, bite: 0 });
-  worm.seg = Array.from({ length: 17 }, () => ({ x, y })); sfx.roar(); P.shake = Math.max(P.shake, 7);
+  Object.assign(worm, { on: true, x, y, a: Math.atan2(ear.y - y, ear.x - x), flee: 0, quiet: 0, pass: 0, over: 0, hp: 170 + raid.calls * 50, hit: 0, bite: 0, fed: 0, gut: [] }); raid.calls++;
+  worm.seg = Array.from({ length: 26 }, () => ({ x, y })); sfx.roar(); P.shake = Math.max(P.shake, 9);
 }
 function hitWorm(v, soft) {
   worm.hp -= v; worm.hit = soft ? 2 : 14; if (worm.hp > 0 || worm.flee) return;
-  worm.flee = 1; sfx.roar(); P.shake = 9; for (let k = 0; k < 24; k++) toss(worm.x, worm.y, (R() - .5) * 5, -R() * 4, GEM);
+  worm.flee = 1; sfx.roar(); P.shake = 12; for (let k = 0; k < 40; k++) toss(worm.x, worm.y, (R() - .5) * 5, -R() * 4, k & 1 ? GEM : GOLD);
+  // 부서지면 삼킨 보물을 토한다
+  for (const t of worm.gut.splice(0)) loot.push(Object.assign(t, { x: worm.x - t.k.w / 2, y: worm.y - t.k.h / 2, vx: (R() - .5) * 4, vy: -2 - R() * 2, hit: 30, moved: true }));
 }
 function stepWorm() {
   ear.age++; if (ear.lock > 0) ear.lock--; noise = Math.max(curses.has('gaze') ? 42 : 0, noise - .055);
   const egg = angryEgg(); if (egg) { noise = Math.max(noise, 70); if (!ear.lock) { ear.x = egg.x + 5; ear.y = egg.y + 6; } }
-  if (!worm.on) { if (worm.rest > 0) worm.rest--; else if (level().hunter === 'worm' && (noise > 99 || egg)) callWorm(); P = me; return; }
+  if (!worm.on) {
+    if (worm.wake > 0) { noise = Math.max(noise, 90); everyone(() => { P.shake = Math.max(P.shake, 3.4 - worm.wake * .03); }); if (--worm.wake === 0) callWorm(); }
+    else if (worm.rest > 0) worm.rest--; else if (level().hunter === 'worm' && (noise > 99 || egg)) { worm.wake = WARMUP; sfx.alarm(); sfx.roar(); }
+    P = me; return;
+  }
   if (worm.hit > 0) worm.hit--; if (worm.bite > 0) worm.bite--;
-  const keep = egg && holders(egg)[0], ally = !!keep; if (!worm.flee) everyone(() => { P.shake = Math.max(P.shake, clamp(2.6 - Math.hypot(P.x + 3 - worm.x, P.y + 5 - worm.y) / 70, 0, 2.6)); }); if (ally) P = keep; else whom(worm.x, worm.y);
+  const keep = egg && holders(egg)[0], ally = !!keep; if (!worm.flee) everyone(() => { P.shake = Math.max(P.shake, clamp(3.6 - Math.hypot(P.x + 3 - worm.x, P.y + 5 - worm.y) / 65, 0, 3.6)); }); if (ally) P = keep; else whom(worm.x, worm.y);
   const px = P.x + 3, py = P.y + 5, dp = Math.hypot(px - worm.x, py - worm.y), top = 16;
-  // 땅벌레 입에 닿은 몬스터는 잡아먹힌다
-  for (const o of [...slimes, ...bats]) if (Math.hypot(o.x + 4 - worm.x, o.y + 3 - worm.y) < 13) o.hp = 0;
+  // 입에 닿은 몬스터는 갈려 나가고, 진동에 둘레의 것들이 깬다
+  for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x + 4 - worm.x, o.y + 3 - worm.y); if (d < MAW + 4) o.hp = 0; else if (d < 90 && tick % 20 === 0) o.awake = true; }
   // 알을 들고 있으면 물지 않고 곁을 돌며 가까운 몬스터를 먹는다
   if (ally) {
     let prey = null, best = 130; for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x - px, o.y - py); if (d < best) { best = d; prey = o; } }
-    ear.x = prey ? prey.x + 4 : px + Math.cos(tick * .025) * 62; ear.y = prey ? prey.y + 3 : py + Math.sin(tick * .025) * 46; worm.quiet = 0;
+    ear.x = prey ? prey.x + 4 : px + Math.cos(tick * .025) * 72; ear.y = prey ? prey.y + 3 : py + Math.sin(tick * .025) * 56; worm.quiet = 0;
   }
   let tx = ear.x, ty = Math.max(ear.y, top);
   if (worm.flee) { worm.flee++; tx = worm.x + (worm.x < px ? -80 : 80); ty = H + 200; }
   else {
     const d = Math.hypot(tx - worm.x, ty - worm.y);
-    // 소리 난 자리를 덮치고 지나갔다가, 새 소리가 없으면 한 번 더 훑고 돌아간다
+    // 소리 난 자리를 덮치고 지나갔다가, 새 소리가 없어도 세 번 훑고서야 돌아간다
     if (ear.age <= 25) { worm.pass = 0; worm.over = 0; } else if (noise < 60) worm.quiet++;
     if (worm.over > 0) { worm.over--; tx = worm.x + Math.cos(worm.a) * 60; ty = Math.max(top, worm.y + Math.sin(worm.a) * 60); }
-    else if (d < 15 && !egg && ear.age > 25) { worm.over = 60; if (++worm.pass >= 2) worm.flee = 1; }
+    else if (d < 18 && !egg && ear.age > 25) { worm.over = 60; if (++worm.pass >= 3) worm.flee = 1; }
     if (worm.quiet > 620) worm.flee = 1;
   }
-  const want = Math.atan2(ty - worm.y, tx - worm.x), diff = Math.atan2(Math.sin(want - worm.a), Math.cos(want - worm.a)), near = !worm.flee && Math.hypot(tx - worm.x, ty - worm.y) < 80 && Math.abs(diff) > .7, sp = worm.flee ? 2.5 : (1.3 + stage * .09) * (near ? .6 : 1);
+  const want = Math.atan2(ty - worm.y, tx - worm.x), diff = Math.atan2(Math.sin(want - worm.a), Math.cos(want - worm.a)), near = !worm.flee && Math.hypot(tx - worm.x, ty - worm.y) < 80 && Math.abs(diff) > .7, sp = worm.flee ? 2.7 : Math.min(2.2, 1.4 + stage * .09 + (raid.calls - 1) * .15) * (near ? .6 : 1);
   worm.a += clamp(diff, near ? -.075 : -.05, near ? .075 : .05) + Math.sin(tick * .11) * .018; worm.x = clamp(worm.x + Math.cos(worm.a) * sp, 8, W - 8); worm.y = Math.max(top - 6, worm.y + Math.sin(worm.a) * sp);
-  if (worm.flee > 40 && (dp > 330 || worm.y > H + 60 || worm.flee > 420)) { worm.on = false; worm.rest = egg ? 420 : 840 - depth * 70; noise = egg ? 70 : 25; P = me; return; }
+  if (worm.flee > 40 && (dp > 380 || worm.y > H + 60 || worm.flee > 420)) { worm.on = false; worm.rest = egg ? 360 : 700 - depth * 70; noise = egg ? 70 : 25; P = me; return; }
   let q = { x: worm.x, y: worm.y };
-  for (const s of worm.seg) { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 6) { s.x = q.x + dx / d * 6; s.y = q.y + dy / d * 6; } q = s; }
-  const r = 7;
+  for (const s of worm.seg) { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 8) { s.x = q.x + dx / d * 8; s.y = q.y + dy / d * 8; } q = s; }
+  const r = MAW - 1;
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
     const X = (worm.x + x) | 0, Y = (worm.y + y) | 0; if (x * x + y * y > r * r || X < 3 || X >= W - 3 || Y < 4 || Y >= H - 3) continue;
     const i = Y * W + X, c = m[i]; if (c === EMPTY || c === BEDROCK || isLiquid(c) || isGas(c)) continue;
-    const ore = c === GEM || c === GOLD; if (ore || R() < .12) toss(X, Y, (R() - .5) * 3, -R() * 2.5, c, !ore); put(i, EMPTY);
+    const ore = c === GEM || c === GOLD; if (ore || R() < .05) toss(X, Y, (R() - .5) * 3, -R() * 2.5, c, !ore); put(i, EMPTY);
   }
-  crumbs(worm.x, worm.y, r + 3, 60);
-  if (tick % 9 === 0 && dp < 170) for (let k = 0; k < 3; k++) { // 가까이 오면 천장에서 흙이 떨어진다
-    const X = clamp((px + (R() - .5) * 150) | 0, 4, W - 5); let Y = clamp(py | 0, 6, H - 6), u = 0; while (u++ < 60 && Y > 5 && !SOLID[m[Y * W + X]]) Y--;
+  crumbs(worm.x, worm.y, r + 3, 90);
+  if (tick % 7 === 0 && dp < 200) for (let k = 0; k < 4; k++) { // 가까이 오면 천장에서 흙이 떨어진다
+    const X = clamp((px + (R() - .5) * 170) | 0, 4, W - 5); let Y = clamp(py | 0, 6, H - 6), u = 0; while (u++ < 60 && Y > 5 && !SOLID[m[Y * W + X]]) Y--;
     if (SOLID[m[Y * W + X]] && !SOLID[m[(Y + 1) * W + X]]) toss(X, Y + 1, 0, 0, SAND, true);
   }
   if (worm.flee) { P = me; return; }
-  for (const t of loot) if (Math.hypot(t.x + t.k.w / 2 - worm.x, t.y + t.k.h / 2 - worm.y) < 11 && t.name !== 'egg') { t.vx += Math.cos(worm.a) * 1.2; t.vy -= .9; }
-  if (egg && !ally && Math.hypot(egg.x + 5 - worm.x, egg.y + 6 - worm.y) < 12) { loot.splice(loot.indexOf(egg), 1); worm.flee = 1; sfx.roar(); P = me; return; } // 알을 되찾으면 돌아간다
-  if (!ally && !P.dead && !P.inv && !worm.bite && dp < 11) { worm.bite = 60; P.held = null; P.in.grab = 0; P.vx = Math.cos(worm.a) * 4; P.vy = -3; hurt(2, 'worm'); sfx.roar(); worm.flee = 1; } P = me;
+  // 길에 놓인 보물을 삼킨다. 부수기 전에는 돌아오지 않는다
+  if (!ally) for (let k = loot.length - 1; k >= 0; k--) {
+    const t = loot[k]; if (t.name === 'egg' || Math.hypot(t.x + t.k.w / 2 - worm.x, t.y + t.k.h / 2 - worm.y) > MAW + 3) continue;
+    if (t.keep || t.price || t.mate != null || holders(t).length) { t.vx += Math.cos(worm.a) * 1.2; t.vy -= .9; continue; }
+    loot.splice(k, 1); if (t.thief) { t.thief.load = null; t.thief = null; } worm.gut.push(t); pop(worm.x, worm.y - 16, '-' + won(t.v), '#cf5a4e', true); sfx.shatter();
+  }
+  if (egg && !ally && Math.hypot(egg.x + 5 - worm.x, egg.y + 6 - worm.y) < MAW + 3) { loot.splice(loot.indexOf(egg), 1); worm.flee = 1; sfx.roar(); P = me; return; } // 알을 되찾으면 돌아간다
+  // 한 번 물고도 멈추지 않는다. 두 번 물면 돌아간다
+  if (!ally && !P.dead && !P.inv && !worm.bite && dp < MAW + 2) { worm.bite = 130; P.held = null; P.in.grab = 0; P.vx = Math.cos(worm.a) * 4.6; P.vy = -3.4; hurt(2, 'worm'); sfx.roar(); worm.over = 70; if (++worm.fed > 1) worm.flee = 1; } P = me;
 }
-// 땅벌레가 가까울수록 커지는 심장 소리
+// 천공기가 가까울수록 커지는 심장 소리
 const hum = () => sfx.danger(mode === 'play' && worm.on && !worm.flee ? clamp(1.15 - Math.hypot(me.x + 3 - worm.x, me.y + 5 - worm.y) / 260, .12, 1) : 0);
 
 // ---------- 감지기, 집게 기계, 회수 드론: 조용하면 꺼져 있다 ----------
@@ -504,6 +516,7 @@ function stepMobs() {
     const b = bats[k]; whom(b.x, b.y); const scared = !!P.held && P.held.name === 'skull', d = Math.hypot(P.x - b.x, P.y - b.y); if (d > 330) { if (b.load) { b.load.thief = null; b.load = null; } continue; }
     if (b.awake) stomp(b, 7, 5);
     if (b.hp <= 0) { if (b.load) b.load.thief = null; sfx.screech(); for (let q = 0; q < 5; q++) toss(b.x + 3, b.y + 2, (R() - .5) * 3, -R() * 3, GOLD); onKill(); bats.splice(k, 1); continue; }
+    if (b.gun) { stepGunner(b); continue; }
     if (!b.awake) { if (d < 26 || (tick % 30 === 0 && loud(b, 85))) { b.awake = true; sfx.screech(); } continue; }
     if (b.cd > 0) b.cd--; b.turn += .13;
     let tx = P.x, ty = P.y - 4; if (scared && d < 130) { tx = b.x * 2 - P.x; ty = b.y * 2 - P.y; } const lure = ringing(b.x, b.y, 190); if (lure) { tx = lure.x; ty = lure.y - 6; }
@@ -524,9 +537,9 @@ function stepMobs() {
 
 // ---------- 판의 흐름 ----------
 function startStage() {
-  if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeFoe(); placeSmith(); flockRest = 0; } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
+  if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeFoe(); placeSmith(); flockRest = 0; resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
-  clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; worm.on = false; worm.rest = 0; ear.lock = 0; killer = ''; lost = 0;
+  clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; worm.on = false; worm.rest = worm.wake = 0; ear.lock = 0; killer = ''; lost = 0;
   for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
   touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;
@@ -537,7 +550,7 @@ let runFrom = 1; const trail = [], robbed = new Set(), hauled = [], PRELUDE = { 
 // 0 은 로비다
 function newRun(from = 1, gear = null) {
   if (from && role === 'solo' && net.wire) quitNet();
-  ride.on = false; const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
+  const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
   money = shownMoney = 260 * past.length; total = 0; bombCount = 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); resetKit(); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); trial = gear; if (gear) Object.assign(kit, { tool: gear.tool, load: gear.load && { ...gear.load } }); startStage(); if (gear) placeTrial(); setMode('play');
 }
 function setMode(v) { mode = v; modeT = 0; sfx.danger(0); }
@@ -549,7 +562,7 @@ function depart(door) {
   for (const p of team) p.carry = p.held && p.held.mate == null && !team.some(q => q.carry === p.held) ? p.held : null;
   for (const p of team) p.held = null;
   if (!door.to) { let lull = false; for (const p of team) { const t = p.carry; p.carry = null; if (!t || t.keep) continue; if (t.name === 'musicbox') lull = true; else { hauled.push(t.name); money += t.v; total += t.v; } } saveBest(); finish(lull ? 'lullaby' : robbed.size ? 'chase' : 'dawn'); return; }
-  if (door.quiet) { for (const p of team) if (p.hp < 4) p.hp++; bounty = 1; } else bounty = 1.3; depth++; stage = door.to; trail.push(stage); startStage(); setMode('play');
+  if (door.quiet) { for (const p of team) if (p.hp < 4) p.hp++; bounty = 1; } else bounty = 1.3; if (!robbed.has(stage) && wanted) wanted--; depth++; stage = door.to; trail.push(stage); startStage(); setMode('play');
 }
 function endRun() { saveBest(); setMode('over'); }
 function click() {
@@ -638,12 +651,11 @@ function steer() {
 function step() {
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
   if (stop > 0) { stop--; if (role === 'solo') return; }
-  if (ride.on) { stepRide(); return; }
   if (mode === 'play' && stepCine()) return;
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
   if (mode === 'win') { stepScene(); return; } if (mode === 'over') { hum(); stepParts(); fade(); calm(); return; }
-  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepWorm(); stepFoe(); stepSmith(); stepFlock(); stepWarden(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
+  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepWorm(); stepFoe(); stepSmith(); stepFlock(); stepRaid(); stepWarden(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());
   for (const j of booms.splice(0)) explode(j % W, j / W | 0, 11);
