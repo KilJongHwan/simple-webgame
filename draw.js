@@ -131,7 +131,7 @@ function hud(sx, sy) {
   const u = unit() * (touch.on ? 1.22 : 1), at = (x, y) => [(x - cam.x) * sx, (y - cam.y) * sy];
   drawRays(at, sx); drawAims(at, sx); drawLesson(at, sx, u);
   // 천공기가 다가오면 가장자리가 붉어진다
-  if (worm.on && !worm.flee) { const d = Math.hypot(worm.x - P.x, worm.y - P.y), k = clamp(1.1 - d / 260, .1, .8) * (.75 + Math.sin(tick * .16) * .25), v = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .62); v.addColorStop(0, 'rgba(190,0,30,0)'); v.addColorStop(1, `rgba(190,0,30,${k})`); g.fillStyle = v; g.fillRect(0, 0, cv.width, cv.height); }
+  if (worm.on && !worm.flee && !(lesson.on && lesson.blast)) { const d = Math.hypot(worm.x - P.x, worm.y - P.y), k = clamp(1.1 - d / 260, .1, .8) * (.75 + Math.sin(tick * .16) * .25), v = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .35, cv.width / 2, cv.height / 2, cv.width * .62); v.addColorStop(0, 'rgba(190,0,30,0)'); v.addColorStop(1, `rgba(190,0,30,${k})`); g.fillStyle = v; g.fillRect(0, 0, cv.width, cv.height); }
   let pick = null, best = 24; for (const o of loot) if (o.relic) { const d = Math.hypot(o.x + 4 - P.x - 3, o.y - P.y); if (d < best) { best = d; pick = o; } }
   for (const o of loot) {
     if (o.mate != null) continue; const near = Math.hypot(o.x + o.k.w / 2 - P.x - 3, o.y + o.k.h / 2 - P.y - 5) < 68; if (o !== P.held && !o.hit && !near) continue;
@@ -147,7 +147,7 @@ function hud(sx, sy) {
   // 화면 밖 트럭과 가까운 보물
   const edge = (wx, wy, draw) => { const [x, y] = at(wx, wy), M = 40 * u, X = clamp(x, M, cv.width - M), Y = clamp(y, M + 74 * u, cv.height - M); if (X !== x || Y !== y) draw(X, Y, Math.atan2(y - Y, x - X)); };
   const arrow = (x, y, a, c, r) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r + 9 * u, 0); g.lineTo(r, -6 * u); g.lineTo(r, 6 * u); g.closePath(); g.fillStyle = c; g.fill(); g.restore(); };
-  if (!P.dead) for (const e of exits) if (e.seen) edge(e.x, e.y - 16, (x, y, a) => { const c = exits.length < 2 ? '#dcb877' : LAMP[e.quiet ? 1 : 2][0]; box(x - 15 * u, y - 15 * u, 30 * u, 30 * u, 15 * u, 'rgba(13,10,22,.85)', c, 2 * u); emblem(g, e.to, x - 8.75 * u, y - 8.75 * u, 2.5 * u, c); arrow(x, y, a, c, 17 * u); });
+  if (!P.dead && !lesson.on) for (const e of exits) if (e.seen) edge(e.x, e.y - 16, (x, y, a) => { const c = exits.length < 2 ? '#dcb877' : LAMP[e.quiet ? 1 : 2][0]; box(x - 15 * u, y - 15 * u, 30 * u, 30 * u, 15 * u, 'rgba(13,10,22,.85)', c, 2 * u); emblem(g, e.to, x - 8.75 * u, y - 8.75 * u, 2.5 * u, c); arrow(x, y, a, c, 17 * u); });
   for (const o of loot) if (o !== P.held && !o.price && o.mate == null && Math.hypot(o.x - P.x, o.y - P.y) < (curses.has('gaze') ? 2000 : has('nose') ? 620 : 190)) edge(o.x + 5, o.y + 5, (x, y, a) => { g.globalAlpha = .55 + Math.sin(tick * .1) * .3; arrow(x, y, a, '#e3c486', 0); g.globalAlpha = 1; });
   // 친구: 화면 밖이면 어느 쪽인지, 쓰러졌으면 하트를 나눠 줄 수 있는지
   for (const q of team) if (q !== P) {

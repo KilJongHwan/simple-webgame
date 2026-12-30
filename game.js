@@ -417,6 +417,16 @@ function hitWorm(v, soft) {
   // 부서지면 삼킨 보물을 토한다
   for (const t of worm.gut.splice(0)) loot.push(Object.assign(t, { x: worm.x - t.k.w / 2, y: worm.y - t.k.h / 2, vx: (R() - .5) * 4, vy: -2 - R() * 2, hit: 30, moved: true }));
 }
+// 입이 지나간 자리의 땅을 갈아 낸다
+function gnaw() {
+  const r = MAW - 1;
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const X = (worm.x + x) | 0, Y = (worm.y + y) | 0; if (x * x + y * y > r * r || X < 3 || X >= W - 3 || Y < 4 || Y >= H - 3) continue;
+    const i = Y * W + X, c = m[i]; if (c === EMPTY || c === BEDROCK || isLiquid(c) || isGas(c)) continue;
+    const ore = c === GEM || c === GOLD; if (ore || R() < .05) toss(X, Y, (R() - .5) * 3, -R() * 2.5, c, !ore); put(i, EMPTY);
+  }
+  crumbs(worm.x, worm.y, r + 3, 90);
+}
 function stepWorm() {
   ear.age++; if (ear.lock > 0) ear.lock--; noise = Math.max(curses.has('gaze') ? 42 : 0, noise - .055);
   const egg = angryEgg(); if (egg) { noise = Math.max(noise, 70); if (!ear.lock) { ear.x = egg.x + 5; ear.y = egg.y + 6; } }
@@ -425,7 +435,7 @@ function stepWorm() {
     else if (worm.rest > 0) worm.rest--; else if (level().hunter === 'worm' && (noise > 99 || egg)) { worm.wake = WARMUP; sfx.alarm(); sfx.roar(); }
     P = me; return;
   }
-  if (worm.hit > 0) worm.hit--; if (worm.bite > 0) worm.bite--;
+  if (lesson.on) { P = me; return; } if (worm.hit > 0) worm.hit--; if (worm.bite > 0) worm.bite--;
   const keep = egg && holders(egg)[0], ally = !!keep; if (!worm.flee) everyone(() => { P.shake = Math.max(P.shake, clamp(3.6 - Math.hypot(P.x + 3 - worm.x, P.y + 5 - worm.y) / 65, 0, 3.6)); }); if (ally) P = keep; else whom(worm.x, worm.y);
   const px = P.x + 3, py = P.y + 5, dp = Math.hypot(px - worm.x, py - worm.y), top = 16;
   // 입에 닿은 몬스터는 갈려 나가고, 진동에 둘레의 것들이 깬다
@@ -450,13 +460,7 @@ function stepWorm() {
   if (worm.flee > 40 && (dp > 380 || worm.y > H + 60 || worm.flee > 420)) { worm.on = false; worm.rest = egg ? 360 : 700 - depth * 70; noise = egg ? 70 : 25; P = me; return; }
   let q = { x: worm.x, y: worm.y };
   for (const s of worm.seg) { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 8) { s.x = q.x + dx / d * 8; s.y = q.y + dy / d * 8; } q = s; }
-  const r = MAW - 1;
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-    const X = (worm.x + x) | 0, Y = (worm.y + y) | 0; if (x * x + y * y > r * r || X < 3 || X >= W - 3 || Y < 4 || Y >= H - 3) continue;
-    const i = Y * W + X, c = m[i]; if (c === EMPTY || c === BEDROCK || isLiquid(c) || isGas(c)) continue;
-    const ore = c === GEM || c === GOLD; if (ore || R() < .05) toss(X, Y, (R() - .5) * 3, -R() * 2.5, c, !ore); put(i, EMPTY);
-  }
-  crumbs(worm.x, worm.y, r + 3, 90);
+  gnaw();
   if (tick % 7 === 0 && dp < 200) for (let k = 0; k < 4; k++) { // 가까이 오면 천장에서 흙이 떨어진다
     const X = clamp((px + (R() - .5) * 170) | 0, 4, W - 5); let Y = clamp(py | 0, 6, H - 6), u = 0; while (u++ < 60 && Y > 5 && !SOLID[m[Y * W + X]]) Y--;
     if (SOLID[m[Y * W + X]] && !SOLID[m[(Y + 1) * W + X]]) toss(X, Y + 1, 0, 0, SAND, true);
