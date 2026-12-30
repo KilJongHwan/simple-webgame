@@ -1,0 +1,93 @@
+'use strict';
+// 유물 열두 개와 네 세트. 하나씩도 쓸모가 있고, 셋을 모으면 크게 달라진다.
+const SETS = {
+  cat: { name: '고양이', color: '#8ff5c0', parts: ['socks', 'mitts', 'bell'] },
+  mole: { name: '두더지', color: '#ffb13d', parts: ['claw', 'lamp', 'nose'] },
+  bat: { name: '박쥐', color: '#c77dff', parts: ['wings', 'fangs', 'cape'] },
+  boom: { name: '폭죽', color: '#ff6b5d', parts: ['drum', 'horn', 'cracker'] }
+};
+const GOODS = {
+  socks: '살금 양말', mitts: '솜 장갑', bell: '벙어리 방울', claw: '두더지 발톱', lamp: '왕 전등', nose: '킁킁 코',
+  wings: '박쥐 날개', fangs: '흡혈 송곳니', cape: '낙하 망토', drum: '쿵쿵 북', horn: '고함 나팔', cracker: '왕 폭죽', heartpack: '하트 +2', bombpack: '폭탄 +4'
+};
+const setOf = {}; for (const s in SETS) for (const p of SETS[s].parts) setOf[p] = s;
+const relics = new Set(), lv = { power: 0, fuel: 0, drill: 0, lamp: 0 };
+const has = id => relics.has(id), full = s => SETS[s].parts.every(has);
+let kills = 0, wanted = 0;
+function refresh() {
+  lv.power = has('mitts') ? 2 : 0; lv.fuel = has('wings') ? 3 : 0; lv.lamp = has('lamp') ? 3 : 0; lv.drill = (has('claw') ? 2 : 0) + (full('mole') ? 1 : 0);
+}
+const might = () => (has('horn') ? 1.7 : 1) * (full('boom') && noise > 45 ? 2 : 1);
+function shock(x, y, r, v) {
+  ring({ x, y, r, t: 0 }); P.shake = Math.max(P.shake, 5);
+  for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x + 4 - x, o.y + 3 - y); if (d < r) { o.hp -= v; o.hit = 8; o.awake = true; o.vx += (o.x - x) / (d || 1) * 2.5; o.vy -= 1.5; } }
+}
+const rings = [];
+function onKill() { if (has('fangs') && ++kills % 6 === 0 && P.hp < 9) { P.hp++; pop(P.x + 3, P.y - 6, '♥', '#ff5d5d', true); sfx.buy(); } }
+// 가진 세트의 남은 조각이 더 자주 나온다
+function pickRelic() {
+  const left = Object.keys(setOf).filter(id => !has(id) && !loot.some(t => t.name === id)), mine = left.filter(id => SETS[setOf[id]].parts.some(has)), from = mine.length && R() < .6 ? mine : left;
+  return from.length ? from[rnd(from.length)] : 'heartpack';
+}
+function addGood(id, x, y, price) { loot.push({ name: id, relic: true, keep: true, price, k: { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, x: x - 4, y: y - 9, vx: 0, vy: 0, full: 1, v: 1, moved: false, hit: 0, sell: 0, ground: false, ang: 0, av: 0 }); }
+function equip(t) {
+  const i = loot.indexOf(t); if (i >= 0) loot.splice(i, 1); for (const p of team) if (p.held === t) { p.held = null; p.in.grab = 0; }
+  const x = P.x + 3, y = P.y - 6;
+  if (t.name === 'heartpack') { P.hp = Math.min(9, P.hp + 2); pop(x, y, '♥♥', '#ff5d5d', true); sfx.buy(); return; }
+  if (t.name === 'bombpack') { bombCount += 4; pop(x, y, '+4', '#ff8a3c', true); sfx.buy(); return; }
+  relics.add(t.name); refresh(); const s = setOf[t.name]; pop(x, y, GOODS[t.name], SETS[s].color, true); sfx.buy(); ring({ x, y: y + 10, r: 30, t: 0, c: SETS[s].color });
+  if (full(s)) { banner = { text: SETS[s].name, color: SETS[s].color, t: 0 }; tell('set', s); shock(x, y + 10, 90, 60); P.flash = .4; stop = 8; sfx.set(); }
+}
+let banner = null;
+
+// ---------- 잠든 가게 주인: 눈을 뜬 동안 물건을 들고 움직이면 들킨다 ----------
+const shop = { on: false, x: 0, y: 0, s: 1, half: 68 };
+const keeper = { state: 'sleep', t: 0, x: 0, y: 0, vx: 0, vy: 0, hp: 260, alert: 0, see: 0, hit: 0, cd: 0, gun: 'rest', gt: 0, aim: 0, dir: 1, shots: 0, rays: null, lock: false };
+const inShop = (x, y) => shop.on && Math.abs(x - shop.x) < shop.half + 3 && y > shop.y - 52 && y < shop.y + 4;
+const here = () => inShop(P.x + 3, P.y + 5), stealing = () => !!P.held && P.held.price > 0;
+function openShop() {
+  Object.assign(keeper, { state: 'sleep', t: 160, x: shop.x + shop.s * 8 - 9, y: shop.y - 15, vx: 0, vy: 0, hp: 220 + depth * 25, alert: 0, see: 0, hit: 0, cd: 0, gun: 'rest', gt: 0, dir: 1, shots: 0, rays: null, eye: null }); if (!shop.on) return;
+  const up = (1 + (depth - 1) * .2) * (1 + wanted * .25), cost = v => Math.round(v * up / 10) * 10;
+  [[pickRelic, 380], [pickRelic, 380], [() => P.hp < 4 || R() < .5 ? 'heartpack' : 'bombpack', 200]].forEach(([f, v], k) => addGood(f(), shop.x - shop.s * (26 + k * 16), shop.y - 6, cost(v)));
+}
+function rage() {
+  if (keeper.state === 'angry' || keeper.state === 'dead') return; keeper.state = 'angry'; keeper.t = 0; wanted++; robbed.add(stage); sfx.roar(); P.shake = 10; stop = 6;
+  for (const t of loot) if (t.price && !holders(t).length) t.price = Math.round(t.price * 1.5);
+}
+function hearNoise(v, x, y) { if (shop.on && keeper.state !== 'angry' && keeper.state !== 'dead' && Math.hypot(x - keeper.x, y - keeper.y) < 190) keeper.alert += v * 4; }
+function hitKeeper(v) { if (keeper.state === 'dead') return; keeper.hp -= v; keeper.hit = Math.max(keeper.hit, 5); rage(); }
+function stepKeeper() {
+  if (!shop.on || keeper.state === 'dead') return; const o = keeper; if (o.hit > 0) o.hit--; if (o.cd > 0) o.cd--;
+  everyone(() => { if (!stealing() || here()) return; if (o.state !== 'angry') { wanted++; robbed.add(stage); } P.held.price = 0; pop(P.x + 3, P.y - 14, '!', '#ffe066', true); equip(P.held); });
+  const thief = team.find(p => { P = p; return !p.dead && stealing() && here(); }); if (thief && o.state !== 'angry') P = thief; else whom(o.x + 9, o.y + 8);
+  if (!P.dead && stomp(o, 18, 15)) rage();
+  const dx = P.x + 3 - o.x - 9, dy = P.y + 5 - o.y - 8, d = Math.hypot(dx, dy) || 1;
+  if (o.state !== 'angry') {
+    // 가격표에 달린 방울은 빨리 움직일수록 크게 울린다
+    const sp = Math.hypot(P.vx, P.vy); if (stealing() && here() && sp > .3) { o.alert += sp * 3.5 * (has('socks') ? .6 : 1) * (full('cat') ? .4 : 1) * (muffle(P.x, P.y) ? 1 : .15); if (tick % 7 === 0) sfx.bell(clamp(o.alert / 100, .15, 1)); }
+    o.alert = clamp(o.alert - .9, 0, 100); o.t--;
+    if (o.alert >= 100) { o.alert = 40; if (o.state === 'sleep') { o.state = 'warn'; o.t = 24; } else if (o.state === 'open') o.t = Math.max(o.t, 60); }
+    if (o.t <= 0) {
+      if (o.state === 'sleep') { o.state = 'warn'; o.t = 26; } else if (o.state === 'warn') { o.state = 'open'; o.see = 0; o.t = full('cat') ? 24 : 60 + rnd(35); }
+      else { o.state = 'sleep'; o.t = (55 + rnd(80)) * .82 ** wanted * (full('cat') ? 2 : 1); }
+    }
+    // 빈손인 친구가 가게에서 움직이면 그쪽으로 눈이 팔려 훔치는 쪽을 놓치기 쉽다
+    const taking = stealing() && here(), who = P, lure = taking && team.find(p => { P = p; return p !== who && !p.dead && !p.held && here() && Math.hypot(p.vx, p.vy) > .45; }); P = who;
+    o.eye = o.state === 'open' && taking ? lure || who : null; if (o.eye && Math.hypot(P.vx, P.vy) > .45 && (!lure || tick % 5 === 0) && ++o.see > 7) rage();
+    P = me; return;
+  }
+  o.eye = null; // 화난 주인은 벽을 뚫고 천천히 쫓아오며 광선을 쏜다. 그 소리가 땅벌레도 부른다
+  o.t++; const sp = o.gun === 'rest' ? .85 + depth * .05 : .22, hold = d < 58 ? -.4 : 1; o.vx += (dx / d * sp * hold - o.vx) * .06; o.vy += (dy / d * sp * hold - o.vy) * .06; if (o.t < 40) { o.vx = 0; o.vy = 0; o.aim = Math.atan2(dy, dx); o.gt = 60; }
+  o.x = clamp(o.x + o.vx, 8, W - 28); o.y = clamp(o.y + o.vy, 8, H - 26); if (o.t >= 40 && d < 250) shootEyes(o); else o.rays = null;
+  for (let y = -2; y < 17; y++) for (let x = -1; x < 19; x++) {
+    const X = (o.x + x) | 0, Y = (o.y + y) | 0; if ((x - 9) ** 2 + (y - 7) ** 2 > 95 || X < 5 || Y < 5 || X > W - 6 || Y > H - 6) continue;
+    const i = Y * W + X, c = m[i]; if (SOLID[c] && c !== BEDROCK) { if (R() < .1) toss(X, Y, (R() - .5) * 3, -R() * 2, c, true); put(i, EMPTY); }
+  }
+  if (worm.on && Math.hypot(worm.x - o.x - 9, worm.y - o.y - 7) < 17 && !o.hit) { o.hp -= 45; o.hit = 40; }
+  if (!P.dead && !P.inv && !o.cd && o.t > 50 && overlap(P, 6, 11, o, 18, 15)) { o.cd = 60; hurt(1, 'keeper'); P.vx = Math.sign(dx || 1) * 3.4; P.vy = -2.6; o.vx *= -1; o.vy *= -1; }
+  if (o.hp <= 0) {
+    o.state = 'dead'; sfx.splat(); P.shake = 10; for (let k = 0; k < 60; k++) toss(o.x + 9, o.y + 7, (R() - .5) * 6, -R() * 4, k % 3 ? GOLD : GEM);
+    for (const t of loot) if (t.price) t.price = 0;
+  }
+  P = me;
+}
