@@ -22,7 +22,7 @@ function bottle(v, x, y, lock) {
 const inBox = (x, y, o, w, h) => x > o.x && x < o.x + w && y > o.y && y < o.y + h;
 function eyeRay(x, y, a, live) {
   const r = castRay({ x: x - 9, y: y - 4 }, a, 1, live && depth ? 1 : 0, live), len = Math.hypot(r.x1 - x, r.y1 - y); r.a = a;
-  const body = smithBody(); if (smith.on && !smith.dying) for (let n = 0; n < len; n += 2) if (inBox(x + Math.cos(a) * n, y + Math.sin(a) * n, body, body.w, body.h)) { r.x1 = x + Math.cos(a) * n; r.y1 = y + Math.sin(a) * n; r.smith = true; break; } return r;
+  for (const o of [smith, foe]) { const body = o.on && !o.dying && !o.dive && o.state !== 'full' && titanBody(o); if (body) for (let n = 0; n < len; n += 2) if (inBox(x + Math.cos(a) * n, y + Math.sin(a) * n, body, body.w, body.h)) { r.x1 = x + Math.cos(a) * n; r.y1 = y + Math.sin(a) * n; r.boss = o; return r; } } return r;
 }
 function burnAlong(r, hit, back) {
   const once = o => { if (hit.has(o)) return false; hit.add(o); return true; };
@@ -31,8 +31,7 @@ function burnAlong(r, hit, back) {
   for (const q of gims) if (q.kind === 'watch' && !q.dead && toRay(r, q.x, q.y) < 9) breakWatch(q);
   if (worm.on && toRay(r, worm.x, worm.y) < MAW + 5 && once(worm)) hitWorm(55);
   if (shop.on && keeper.state !== 'dead' && toRay(r, keeper.x + 9, keeper.y + 8) < 11 && once(keeper)) hitKeeper(80);
-  if (foe.on && !foe.dive && toRay(r, foe.x + FOEW / 2, foe.y) < 26 && once(foe)) { foe.gulp = 0; foe.sq = 10; sfx.splat(); hurtFoe(36, false, r.x1, r.y1); }
-  if (r.smith && once(smith)) hurtSmith(36, false, r.x1, r.y1);
+  if (r.boss && once(r.boss)) batter(r.boss, 36, false, r.x1, r.y1);
   if (back) everyone(() => { if (!P.dead && !P.inv && toRay(r, P.x + 3, P.y + 5) < 5) { hurt(1, 'beam'); P.vy = -1.8; } });
 }
 function stepGaze() {
@@ -44,7 +43,7 @@ function stepGaze() {
   }
   const who = P, r = eyeRay(x, y, G.a, true); G.rays = [r]; if (depth) burnAlong(r, G.hit);
   // 갑옷은 거울처럼 빛을 튕겨 낸다
-  if (r.smith && smith.phase === 1) { const b = eyeRay2(r.x1 - c * 3, r.y1, Math.atan2(s - .55, -c)); G.rays.push(b); if (depth) burnAlong(b, G.hit, true); P = who; if (tick % 3 === 0) sfx.block(); }
+  if (r.boss === smith && smith.phase === 1) { const b = eyeRay2(r.x1 - c * 3, r.y1, Math.atan2(s - .55, -c)); G.rays.push(b); if (depth) burnAlong(b, G.hit, true); P = who; if (tick % 3 === 0) sfx.block(); }
   for (let k = 0; k < 3; k++) toss(r.x1, r.y1, -c * R() * 3 + (R() - .5) * 2, -R() * 3, FIRE, true); P.shake = Math.max(P.shake, 3);
   if (G.t > EYE_AIM + EYE_FIRE) { P.gaze = null; if (kit.tool === 'lens' && kit.load && kit.load.n <= 0) { kit.tool = ''; kit.load = null; sfx.shatter(); for (let k = 0; k < 26; k++) toss(gx, gy - 4, (R() - .5) * 3, -R() * 3, GLASS, true); } }
 }
@@ -62,13 +61,13 @@ function release(x, y) {
   for (const t of loot) push(t, t.k.w, t.k.h, 46, k => { if (!t.keep) damageLoot(t, k * .28); });
   everyone(() => { P.shake = Math.max(P.shake, clamp(13 - Math.hypot(P.x - x, P.y - y) / 22, 0, 13)); if (!P.dead) push(P, 6, 11, 40, k => { if (k > .3 && !P.inv && !core) hurt(1, 'echo'); }); });
   if (worm.on && Math.hypot(worm.x - x, worm.y - y) < 48) hitWorm(70); if (shop.on && keeper.state !== 'dead' && Math.hypot(keeper.x + 9 - x, keeper.y + 8 - y) < 44) hitKeeper(90);
-  if (smith.on && !smith.dying && overlap({ x: x - 22, y: y - 22 }, 44, 44, smithBody(), smithBody().w, smithBody().h)) hurtSmith(52, true, x, y);
+  for (const o of [smith, foe]) { const b = o.on && !o.dying && o.state !== 'full' && titanBody(o); if (b && overlap({ x: x - 22, y: y - 22 }, 44, 44, b, b.w, b.h)) batter(o, 52, true, x, y); }
 }
 function stepEchoes() {
   for (let k = echoes.length - 1; k >= 0; k--) {
-    const e = echoes[k]; let hit = ++e.t > 95; e.vy += .06; for (let n = 0; n < 3 && !hit; n++) { e.x += e.vx / 3; e.y += e.vy / 3; hit = e.x < 6 || e.y < 6 || e.x > W - 7 || e.y > H - 7 || !!SOLID[m[(e.y | 0) * W + (e.x | 0)]] || slimes.some(s => inBox(e.x, e.y, { x: s.x - 2, y: s.y - 2 }, 12, 10)) || smith.on && !smith.dying && inBox(e.x, e.y, smithBody(), smithBody().w, smithBody().h); }
+    const e = echoes[k]; let hit = ++e.t > 95; e.vy += .06; for (let n = 0; n < 3 && !hit; n++) { e.x += e.vx / 3; e.y += e.vy / 3; hit = e.x < 6 || e.y < 6 || e.x > W - 7 || e.y > H - 7 || !!SOLID[m[(e.y | 0) * W + (e.x | 0)]] || slimes.some(s => inBox(e.x, e.y, { x: s.x - 2, y: s.y - 2 }, 12, 10)) || smith.on && !smith.dying && inBox(e.x, e.y, titanBody(smith), titanBody(smith).w, titanBody(smith).h); }
     // 아귀는 소리째 삼킨다. 배 속에서 울리는 동안 땅벌레가 찾아온다
-    if (foe.on && foe.state !== 'full' && !foe.dive && inBox(e.x, e.y, bulk(foe, FOEW, FOEH), FOEW * BULK, FOEH * BULK)) { echoes.splice(k, 1); rouse(); swallow({ echo: true }); hurtFoe(34, true, e.x, e.y); continue; }
+    if (foe.on && foe.state !== 'full' && !foe.dive && inBox(e.x, e.y, titanBody(foe), titanBody(foe).w, titanBody(foe).h)) { echoes.splice(k, 1); rouse(); swallow({ echo: true }); hurtFoe(34, true, e.x, e.y); continue; }
     if (tick & 1) toss(e.x, e.y, (R() - .5) * .6, (R() - .5) * .6, GEM, true); if (hit) { echoes.splice(k, 1); release(e.x, e.y); }
   }
 }
@@ -76,7 +75,7 @@ function stepEchoes() {
 function stepArms() {
   everyone(stepGaze); everyone(stepRip); stepEchoes();
   // 맨몸이 된 뒤에는 휘두르거나 던진 짐도 먹힌다
-  for (const [o, b, wound] of [[smith, smithBody(), hurtSmith], [foe, bulk(foe, FOEW, FOEH), hurtFoe]]) if (o.on && o.state === 'awake' && !o.hit && !o.dive) for (const t of loot) { const sp = Math.hypot(t.vx, t.vy); if (t.moved && sp > 2.4 && !t.relic && !PIECE[t.name] && overlap(t, t.k.w, t.k.h, b, b.w, b.h)) { wound(Math.min(30, sp * t.k.mass * 2.4), false, t.x, t.y); damageLoot(t, .06 * t.k.frag); t.vx *= -.4; break; } } P = me;
+  for (const [o, b] of [smith, foe].filter(o => o.on).map(o => [o, titanBody(o)])) if (o.on && o.state === 'awake' && !o.hit && !o.dive) for (const t of loot) { const sp = Math.hypot(t.vx, t.vy); if (t.moved && sp > 2.4 && !t.relic && !PIECE[t.name] && overlap(t, t.k.w, t.k.h, b, b.w, b.h)) { batter(o, Math.min(30, sp * t.k.mass * 2.4), false, t.x, t.y); damageLoot(t, .06 * t.k.frag); t.vx *= -.4; break; } } P = me;
 }
 function clearArms() { echoes.length = 0; for (const p of team) p.gaze = p.rip = null; endCue(); }
 
@@ -98,14 +97,14 @@ function drawArms(ox, oy) {
 function drawGlare(sx, sy) {
   const at = (x, y) => [(x - cam.x) * sx, (y - cam.y) * sy], line = (r, c, w) => { const [a, b] = at(r.x0, r.y0), [u, v] = at(r.x1, r.y1); g.strokeStyle = c; g.lineWidth = w * sx; g.beginPath(); g.moveTo(a, b); g.lineTo(u, v); g.stroke(); }, glow = (x, y, r, c, a) => { const [X, Y] = at(x, y), v = g.createRadialGradient(X, Y, 0, X, Y, r * sx); v.addColorStop(0, `rgba(255,255,255,${a})`); v.addColorStop(.3, css(c, a * .6)); v.addColorStop(1, css(c, 0)); g.fillStyle = v; g.fillRect(X - r * sx, Y - r * sx, r * 2 * sx, r * 2 * sx); };
   g.save(); g.lineCap = 'round';
-  if (foe.on && foe.phase > 1 && foe.state === 'awake') { // 등불이 꺼진 홀: 내 등불 둘레와 놈의 눈만 보인다
-    const [X, Y] = at(P.x + 3, P.y + 4), v = g.createRadialGradient(X, Y, 34 * sx, X, Y, 150 * sx); v.addColorStop(0, 'rgba(2,6,12,0)'); v.addColorStop(1, 'rgba(2,6,12,.8)'); g.fillStyle = v; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter'; if (!foe.dive) for (const e of [23, 27.4]) { const v = spotOn(foe, FOEW, FOEH, e, 7.6); glow(v.x, v.y, 16, foe.phase > 2 ? [255, 190, 90] : [255, 80, 80], .8); } g.globalCompositeOperation = 'source-over';
+  if (foe.on && foe.phase > 1 && foe.state === 'awake') { // 등불이 꺼진 홀: 내 등불 둘레와 투구의 빛만 보인다
+    const [X, Y] = at(P.x + 3, P.y + 4), v = g.createRadialGradient(X, Y, 60 * sx, X, Y, 230 * sx); v.addColorStop(0, 'rgba(2,6,12,0)'); v.addColorStop(1, `rgba(2,6,12,${foe.phase > 2 ? .12 : .42})`); g.fillStyle = v; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter'; if (!foe.dive) if (foe.rig) { const F = LEVIATHAN.frame(foe.rig.p, foe.phase); glow(foe.x + TW / 2 + foe.face * TALL * (F.nx + 7), foe.y + TH + TALL * (F.ny - 3), 15, foe.phase > 2 ? [255, 190, 90] : [255, 80, 80], .4); } g.globalCompositeOperation = 'source-over';
   }
   for (const p of team) { const G = p.gaze; if (!G) continue; const c = KEEPERS[G.hue].color, k = G.t / EYE_AIM; for (const r of G.rays) {
     if (G.t <= EYE_AIM) { g.setLineDash([sx * 3, sx * 3]); g.lineDashOffset = -tick * sx; line(r, css(c, .25 + k * .6), .5 + k * .5); g.setLineDash([]); g.globalCompositeOperation = 'lighter'; glow(r.x0, r.y0, 5 + k * 20, c, .35 + k * .6); g.globalCompositeOperation = 'source-over'; continue; }
     const f = Math.min(1, (EYE_AIM + EYE_FIRE + 1 - G.t) / 6), w = (5 + Math.sin(tick * 1.7)) * f; g.globalCompositeOperation = 'lighter'; line(r, css(c, .16), w * 4.4); line(r, css(c, .45), w * 2.2); g.globalCompositeOperation = 'source-over'; line(r, css(c), w * 1.2); line(r, '#fff', w * .62); g.globalCompositeOperation = 'lighter'; glow(r.x0, r.y0, 30 * f, c, .9); glow(r.x1, r.y1, 34 * f, c, .9); g.globalCompositeOperation = 'source-over';
   } }
-  g.globalCompositeOperation = 'lighter'; for (const e of echoes) glow(e.x, e.y, 34, [110, 235, 255], .7); if (smith.on && smith.dying) glow(smith.x + SMW / 2, smith.y + 14, 30 + (1 - smith.dying / DYING) * 80, [255, 150, 60], .4 + (1 - smith.dying / DYING) * .6); g.restore();
+  g.globalCompositeOperation = 'lighter'; for (const e of echoes) glow(e.x, e.y, 34, [110, 235, 255], .7); if (smith.on && smith.dying) glow(smith.x + TW / 2, smith.y + 14, 30 + (1 - smith.dying / DYING) * 80, [255, 150, 60], .4 + (1 - smith.dying / DYING) * .6); g.restore();
 }
 function lightArms(spot) {
   for (const p of team) if (p.gaze) { const c = KEEPERS[p.gaze.hue].color.map(v => v / 130); for (const r of p.gaze.rays) for (let k = 0; k <= 12; k++) if (p.gaze.t > EYE_AIM || !k) spot(r.x0 + (r.x1 - r.x0) * k / 12, r.y0 + (r.y1 - r.y0) * k / 12, ...c); }

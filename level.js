@@ -185,7 +185,7 @@ function generate(stage) {
   }
   if (open) climbs(style === 'garden' ? STONE : BRICK);
   // 홀에는 보스만 있다: 함정도, 고인 액체도, 다른 적도 두지 않는다
-  if (hall.on) { traps = traps.filter(t => !inHall(t.y)); for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); }
+  if (hall.on) { traps = traps.filter(t => !inHall(t.y)); for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); for (let i = (hall.top - 64) * W; i < (hall.top - 12) * W; i++) if (m[i] === LAVA || m[i] === ACID || m[i] === POWDER || m[i] === OIL) put(i, th.rock[0]); } // 천장이 뚫려도 위에 묻힌 것이 싸움터로 새지 않는다
   traps = traps.filter(t => t.kind === 'spike' || SOLID[m[t.y * W + t.x - t.s * 3]]);
   // 안내하는 길이 가시 위로 뛰어내리게 하지는 않는다. 걸어서 지나는 가시는 남긴다
   const drops = t => exits.some(e => (e.way || []).some(p => p.x > t.x - 6 && p.x < t.x + t.w + 6 && t.y - p.y > 18 && t.y - p.y < 85)); traps = traps.filter(t => t.kind !== 'spike' || !drops(t));

@@ -5,7 +5,7 @@ let record = 0; const bestKey = () => team.length > 1 ? 'hush-cargo-best-duo' : 
 function loadBest() { try { record = +localStorage.getItem(bestKey()) || 0; } catch { /* 저장소를 못 쓰는 환경 */ } }
 // 사람마다 따로 가지는 상태. P 는 지금 계산하는 사람, me 는 이 화면의 주인. 혼자 하면 둘은 늘 같다
 const newHand = () => ({ l: 0, r: 0, u: 0, dig: 0, grab: 0, use: 0, mx: .65, my: .4 });
-const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0 }, scarf: Array.from({ length: 12 }, () => ({ x: 0, y: 0 })) });
+const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0, roll: 0 }, roll: 0, rest: 0, tuck: 1, edge: 0, scarf: Array.from({ length: 12 }, () => ({ x: 0, y: 0 })) });
 const maxFuel = () => 60 + lv.fuel * 25;
 const cam = { x: 0, y: 0 };
 const input = newHand(), team = [person(0, input)]; loadBest(); // tap: 프레임보다 짧게 누른 키도 잠시 기억한다
@@ -288,8 +288,7 @@ function drill(gx, gy, ax, ay) {
   for (const s of slimes) if (near(s, 8, 6)) { s.hp -= s.beetle && !s.flip ? v * .25 : v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
   if (worm.on && near({ x: worm.x - MAW, y: worm.y - MAW }, MAW * 2, MAW * 2)) hitWorm(1 * might(), true);
-  if (smith.on && !smith.dying && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, smithBody(), smithBody().w, smithBody().h)) grindSmith(v, tx, ty, ax);
-  if (foe.on && !foe.dive && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, bulk(foe, FOEW, FOEH), FOEW * BULK, FOEH * BULK)) grindFoe(v, tx, ty, ax);
+  for (const o of [smith, foe]) { const b = o.on && !o.dying && !o.dive && titanBody(o); if (b && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, b, b.w, b.h)) grind(o, v, tx, ty, ax); }
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
 // 둘이 할 때 쓰러지면 짐이 된다. 친구가 끌고 갈 수 있고, 하트를 나눠 받으면 일어난다
@@ -322,6 +321,7 @@ function stepDown() {
 }
 // 걷기, 뛰기, 날기. 들어온 사람의 화면에서도 같은 식으로 미리 움직인다
 function drive(swim, wish, load) {
+  if (tumble(swim, wish, load)) return;
   P.vx += (wish * (swim ? 1 : 1.55 - Math.min(.7, load * .12)) - P.vx) * (P.ground ? .28 : .1);
   P.vy += swim ? .05 : .17; if (swim) { P.vy *= .9; if (P.in.u) P.vy -= .2; }
   if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--;
@@ -544,7 +544,7 @@ function startStage() {
   if (lesson.on) buildLesson(); else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeFoe(); placeSmith(); flockRest = 0; resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
   clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; worm.on = false; worm.rest = worm.wake = 0; ear.lock = 0; killer = ''; lost = 0;
-  for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
+  for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, roll: 0, rest: 0, edge: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
   touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;
   cam.x = clamp(P.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? P.y - VH / 2 : hubEye(), 0, H - VH - 2); if (role === 'host') sendStage();
@@ -584,7 +584,7 @@ function devKey(e) {
   if (k < 7) newRun(k); else { newRun(5); trail.splice(0, 9, 1, 2, 4, 3, 5); hauled.push('vase', 'crown', 'chest', 'sun', 'skull', 'idol', 'egg', 'moai', 'crown', 'vase'); robbed.add(2).add(4); total = 5200; finish(ENDS[k - 7]); } return true;
 }
 const press = k => { if (k === 'use' && !nearExit()) { const s = spotAt(me); if (s) { sfx.tick(); s.open(); return; } } me.tap[k] = 8; if (role === 'guest') knock(k); };
-const KEY = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', Space: 'u', KeyE: 'use' };
+const KEY = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', Space: 'u', KeyE: 'use', ShiftLeft: 'roll', ShiftRight: 'roll', KeyS: 'roll', ArrowDown: 'roll' };
 addEventListener('keydown', e => { if (lobby.open) return; sfx.start(); if (covered()) { e.preventDefault(); keyUI(e.code); return; } if (role !== 'guest' && devKey(e)) { e.preventDefault(); return; } if (e.code === 'Escape' && mode === 'play') { openMenu('pause'); return; }
   if (mode !== 'play') { if (mode === 'win' && modeT < scene.done && (e.code === 'Space' || e.code === 'Enter')) click(); else if (menuKey(e.code)) e.preventDefault(); return; }
   const k = KEY[e.code]; if (!k) return; e.preventDefault(); input[k] = 1; if (!e.repeat && k in me.tap) press(k); });
@@ -607,7 +607,7 @@ const portrait = () => touch.on && innerHeight > innerWidth;
 // 화면 좌표는 짧은 변을 기준으로 한 CSS 픽셀
 function pads() {
   const s = Math.min(innerWidth, innerHeight), r = s * .15, e = Math.max(22, innerWidth * .035);
-  return { r, move: [e + r * 1.15, innerHeight - r * 1.45], aim: [innerWidth - e - r * 1.15, innerHeight - r * 1.45], grab: [innerWidth - e - r * 3.25, innerHeight - r * .95, r * .62], use: [innerWidth - e - r * .75, innerHeight - r * 3.55, r * .5] };
+  return { r, move: [e + r * 1.15, innerHeight - r * 1.45], aim: [innerWidth - e - r * 1.15, innerHeight - r * 1.45], grab: [innerWidth - e - r * 3.25, innerHeight - r * .95, r * .62], use: [innerWidth - e - r * .75, innerHeight - r * 3.55, r * .5], roll: [innerWidth - e - r * 2.75, innerHeight - r * 2.75, r * .56] };
 }
 const inside = (b, x, y) => Math.hypot(x - b[0], y - b[1]) < b[2] * 1.3;
 function goFull() {
@@ -638,6 +638,7 @@ addEventListener('touchstart', e => {
     { const b = pauseSpot(), X = x * DPR, Y = y * DPR; if (X > b.x && Y < b.y + b.h) { openMenu('pause'); return; } }
     if (inside(p.grab, x, y)) { touch.grab = t.identifier; if (P.held) input.grab = 0; else { input.grab = 1; if (role === 'guest') { touch.wait = 40; if (!reach() && !gapAt()) { input.grab = 0; sfx.no(); } } else tryGrab(); if (P.held || P.rip) buzz(15); else if (role !== 'guest') { input.grab = 0; sfx.no(); } } }
     else if (inside(p.use, x, y)) { touch.use = t.identifier; press('use'); }
+    else if (inside(p.roll, x, y)) press('roll');
     else if (x < innerWidth * .45) { if (touch.move.id < 0) Object.assign(touch.move, { id: t.identifier, ox: x, oy: y }); }
     else if (touch.aim.id < 0) Object.assign(touch.aim, { id: t.identifier, ox: x, oy: y });
   }
@@ -671,8 +672,11 @@ function fade() {
   for (let k = rings.length - 1; k >= 0; k--) if (++rings[k].t > 18) rings.splice(k, 1); if (banner && ++banner.t > 130) banner = null;
   for (let k = pops.length - 1; k >= 0; k--) if (++pops[k].t > 70) pops.splice(k, 1);
 }
+// 거신과 싸우는 동안은 물러서서 홀 전체를 담는다
+let afar = false; function pullBack() { const o = smith.on ? smith : foe, on = !!depth && o.on && o.met && (o.state === 'awake' || o.dying > 0) && Math.abs(o.x - me.x) < 520 && me.y > hall.top - 20; if (on === afar || on && mode !== 'play') return; const x = cam.x + VW / 2, y = cam.y + VH; afar = on; resize(); cam.x = clamp(x - VW / 2, 0, W - VW - 2); cam.y = clamp(y - VH, 0, H - VH - 2); }
 function follow() {
-  const titan = depth && [smith, foe].find(b => b.on && b.state === 'awake' && Math.abs(b.x - P.x) < 240 && Math.abs(b.y - P.y) < 130), far = cine.hold && cine.t > 0, tx = far ? cine.x - VW / 2 : P.x + 3 - VW / 2 + (input.mx - .5) * (titan ? 50 : 90) + (titan ? clamp((titan.x + 14 - P.x) * .4, -70, 70) : 0), ty = far ? cine.y - VH / 2 : depth ? P.y + 5 - VH / 2 + (input.my - .5) * (titan ? 60 : 120) - (titan ? 44 : 0) : hubEye();
+  pullBack(); const titan = depth && [smith, foe].find(b => b.on && b.state === 'awake' && Math.abs(b.x - P.x) < (afar ? 520 : 240) && Math.abs(b.y - P.y) < 200), far = cine.hold && cine.t > 0; let tx = far ? cine.x - VW / 2 : P.x + 3 - VW / 2 + (input.mx - .5) * (titan ? 50 : 90) + (titan ? clamp((titan.x + 14 - P.x) * .4, -70, 70) : 0), ty = far ? cine.y - VH / 2 : depth ? P.y + 5 - VH / 2 + (input.my - .5) * (titan ? 60 : 120) - (titan ? 44 : 0) : hubEye();
+  if (afar && titan) { tx = P.x + 3 - VW / 2 + (input.mx - .5) * 30 + clamp((titan.x + TW / 2 - P.x) * .5, -VW * .3, VW * .3); ty = Math.min(hall.floor - VH * .86, P.y - VH * .22); }
   cam.x = clamp(cam.x + (tx - cam.x) * .12, 0, W - VW - 2); cam.y = clamp(cam.y + (ty - cam.y) * .12, 0, H - VH - 2);
 }
 // 알갱이가 움직이는 둘레

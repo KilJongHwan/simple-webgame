@@ -35,16 +35,22 @@ const waves = [];
 function surge(x, y, c, by, far = 74) { for (const s of [-1, 1]) waves.push({ x: x + s * 8, y, s, c, by, t: far, all: far }); }
 function stepWaves() {
   for (let k = waves.length - 1; k >= 0; k--) {
-    const w = waves[k]; w.x += w.s * 2.3; const X = w.x | 0, Y = w.y | 0; if (--w.t <= 0 || X < 6 || X > W - 7 || SOLID[m[(Y - 5) * W + X]] || !hits(X, Y - 2, 1, 6)) { waves.splice(k, 1); continue; }
+    const w = waves[k]; if (w.r) { stepPeal(w, k); continue; } w.x += w.s * (w.v || 2.3); const X = w.x | 0, Y = w.y | 0; if (--w.t <= 0 || X < 6 || X > W - 7 || SOLID[m[(Y - 5) * W + X]] || !hits(X, Y - 2, 1, 6)) { waves.splice(k, 1); continue; }
     if (tick & 1) toss(X, Y - 3, w.s * R() * 1.2, -1 - R() * 1.6, w.by === 'smith' ? FIRE : WATER, true);
-    everyone(() => { if (P.dead || P.inv || Math.abs(P.x + 3 - w.x) > 6 || P.y + 11 < w.y - 5 || P.y > w.y) return; hurt(1, w.by); P.vx = w.s * 2.6; P.vy = -2.6; });
+    everyone(() => { if (P.dead || P.inv || Math.abs(P.x + 3 - w.x) > 6 || P.y + 11 < w.y - (w.tall || 5) || P.y > w.y) return; hurt(1, w.by); P.vx = w.s * 2.6; P.vy = -2.6; });
   }
   P = me;
 }
+// 퍼지는 고리: 둘레가 지나가는 순간에만 다친다
+function stepPeal(w, k) {
+  w.r += 3.1; if (--w.t <= 0) { waves.splice(k, 1); return; } everyone(() => { if (P.dead || Math.abs(Math.hypot(P.x + 3 - w.x, P.y + 5 - w.y) - w.r) > 5 || P.y < hall.top - 12) return; if (evade() || P.inv) return; hurt(1, w.by); P.vx = Math.sign(P.x + 3 - w.x || 1) * 3; P.vy = -2.4; }); P = me;
+}
 function drawWaves(ox, oy) {
   const glow = (x, y, r, a, c) => { const q = vg.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); vg.fillStyle = q; vg.fillRect(x - r, y - r, r * 2, r * 2); };
-  for (const w of waves) { const x = w.x - ox, y = w.y - oy, a = Math.min(1, w.t / 16), h = 7 + Math.sin(tick * .7) * 1.4; glow(x, y - 3, 15, .5 * a, w.c); for (const [k, c] of [[1, `rgba(${w.c},${.85 * a})`], [.55, `rgba(255,250,220,${a})`]]) { vg.fillStyle = c; vg.beginPath(); vg.moveTo(x - w.s * 9 * k, y); vg.quadraticCurveTo(x - w.s * 1, y - h * .5 * k, x + w.s * 1.5, y - h * k); vg.quadraticCurveTo(x + w.s * 6 * k, y - h * .5 * k, x + w.s * 3 * k, y); vg.closePath(); vg.fill(); } }
-  if (smith.on && HOPS[smith.act] && smith.goal != null) { const x = smith.goal - ox, y = smith.floor - oy; vg.fillStyle = `rgba(255,70,30,${.3 + (tick >> 2 & 1) * .25})`; vg.beginPath(); vg.ellipse(x, y - .5, 32, 4, 0, 0, 7); vg.fill(); }
+  for (const w of waves) if (w.r) { const a = Math.min(1, w.t / 30), x = w.x - ox, y = w.y - oy; vg.save(); vg.globalCompositeOperation = 'lighter'; for (const [r, lw, k] of [[w.r - 7, 12, .1], [w.r - 2, 5, .28], [w.r, 1.6, .95]]) if (r > 0) { vg.strokeStyle = `rgba(${w.c},${k * a})`; vg.lineWidth = lw; vg.beginPath(); vg.arc(x, y, r, 0, 7); vg.stroke(); } vg.restore(); }
+  for (const w of waves) if (w.tall) { const a = Math.min(1, w.t / 16), x = w.x - ox, y = w.y - oy, h = w.tall; vg.save(); vg.globalCompositeOperation = 'lighter'; for (const [k, c] of [[1, `rgba(${w.c},${.3 * a})`], [.7, `rgba(${w.c},${.7 * a})`], [.36, `rgba(255,248,224,${a})`]]) { vg.fillStyle = c; vg.beginPath(); vg.moveTo(x - w.s * 16, y); vg.quadraticCurveTo(x + w.s * 15, y - h * .4, x - w.s * 12, y - h * 1.15); vg.quadraticCurveTo(x + w.s * (15 - 17 * k), y - h * .45, x - w.s * 16, y); vg.fill(); } vg.restore(); }
+  for (const w of waves) if (!w.r && !w.tall) { const x = w.x - ox, y = w.y - oy, a = Math.min(1, w.t / 16), h = 7 + Math.sin(tick * .7) * 1.4; glow(x, y - 3, 15, .5 * a, w.c); for (const [k, c] of [[1, `rgba(${w.c},${.85 * a})`], [.55, `rgba(255,250,220,${a})`]]) { vg.fillStyle = c; vg.beginPath(); vg.moveTo(x - w.s * 9 * k, y); vg.quadraticCurveTo(x - w.s * 1, y - h * .5 * k, x + w.s * 1.5, y - h * k); vg.quadraticCurveTo(x + w.s * 6 * k, y - h * .5 * k, x + w.s * 3 * k, y); vg.closePath(); vg.fill(); } }
+  for (const o of [smith, foe]) if (o.on && o.kin.hops[o.act] && o.act !== 'back' && o.goal != null) { const x = o.goal - ox, y = o.floor - oy; vg.fillStyle = `rgba(255,70,30,${.3 + (tick >> 2 & 1) * .25})`; vg.beginPath(); vg.ellipse(x, y - .5, 44, 4, 0, 0, 7); vg.fill(); }
   drawJets(ox, oy);
 }
 // 불기둥은 바닥이 달아오른 뒤 솟고, 파편은 높이 튀었다가 비처럼 떨어진다

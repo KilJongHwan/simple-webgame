@@ -1,7 +1,7 @@
 'use strict';
 // ---------- 튜토리얼: 짧은 첫 털이 한 판. 네 층을 내려가며 금고를 열고, 보물을 팔고, 산 장비로 벽을 넘고, 천공기에게 쫓겨 승강기로 달린다 ----------
 // 구간마다 할 일을 한 줄로 알려 주고, 홀로그램이 그 동작을 먼저 보여 준다
-const LV = [212, 452, 700, 960], ROOMH = [100, 104, 142, 110], PRICE1 = 120, VAULT = { x: 612, r: 38, calm: 14, open: 46 }, BLAST = { x: 226, h: 78 };
+const LV = [212, 452, 700, 960], ROOMH = [100, 104, 142, 110], PRICE1 = 120, VAULT = { x: 612, r: 38, calm: 14, open: 46 }, BLAST = { x: 226, h: 78 }, BEAMX = 744;
 const lesson = { on: false, next: false, at: 0, was: 0, new: 0, gate: 0, chase: 0, stun: 0, blast: 0 };
 let taught = false; try { taught = !!localStorage.getItem('hush-cargo-lesson'); } catch { /* 저장소를 못 쓰는 환경 */ }
 function keepTaught() { taught = true; try { localStorage.setItem('hush-cargo-lesson', 1); } catch { /* 저장소를 못 쓰는 환경 */ } }
@@ -47,6 +47,7 @@ const LESSON = [
   { say: ['오른쪽으로 이동하세요', '이 통로 끝에서 아래층 금고로 내려갑니다'], x: 170, y: F1, dir: 1, len: 120, till: () => P.x > 192, keys: ['move'], ghost: t => walk(t, 130, 196, F1) },
   { say: ['턱을 뛰어넘으세요', '낮은 턱은 점프 한 번으로 올라갑니다'], x: 216, y: F1, dir: 1, len: 110, till: () => P.x > 242, keys: ['jump'], ghost: t => t < 40 ? walk(t, 186, 214, F1) : t < 72 ? hop((t - 40) / 32, 214, 246, F1, F1 - 18, 20) : { x: 246, y: F1 - 18 } },
   { say: ['높은 벽은 붙잡고 오르세요', '벽 쪽으로 뛰면 손이 닿은 턱을 스스로 붙잡습니다'], x: 322, y: F1 - 18, dir: 1, len: 150, till: () => P.x > 346 && P.y < F1 - 60, keys: ['jump', 'side'], ghost: t => scale(t, 340, F1 - 18, 38) },
+  { say: ['광선을 굴러서 지나가세요', '구르는 동안에는 무엇에도 맞지 않습니다. 보스의 공격도 이렇게 피합니다'], x: BEAMX - 34, y: F1, dir: 1, len: 90, till: () => P.x > BEAMX + 6, keys: ['side', 'roll'], ghost: t => t < 30 ? walk(t, BEAMX - 62, BEAMX - 36, F1) : t < 50 ? { x: BEAMX - 36 + (t - 30) * 3, y: F1, vx: 1, roll: 1 - (t - 30) / 20 } : { x: BEAMX + 24, y: F1 } },
   { say: ['통로 끝의 수직갱으로 내려가세요', '너무 높은 곳에서 떨어지면 다칩니다. 중간 발판을 밟으세요'], x: 1000, y: F1 - 20, dir: 1, len: 100, till: () => P.y > F1 + 40, keys: ['fall'], ghost: null },
   { say: ['잠든 감지기를 위에서 밟으세요', '조용할 때는 꺼져 있습니다. 옆에서 부딪히면 다칩니다'], x: 868, y: F2, dir: -1, len: 120, till: () => !slimes.length || onLevel(1) && P.x < 800, keys: ['jump', 'side'], ghost: t => t < 34 ? walk(t, 930, 904, F2) : t < 66 ? hop((t - 34) / 32, 904, 876, F2, F2 - 7, 22) : hop(Math.min(1, (t - 66) / 34), 876, 846, F2 - 7, F2, 20) },
   { say: ['드릴로 흙을 뚫으세요', '드릴은 시끄럽습니다. 위쪽 소음계가 차오르면 도시가 깨어납니다'], x: 776, y: F2, dir: -1, len: 90, till: () => onLevel(1) && P.x < 712, keys: ['dig'], ghost: t => ({ x: 770 + Math.sin(t * .9) * .5, y: F2, dig: true }) },
@@ -61,7 +62,7 @@ const LESSON = [
   { say: ['승강기는 왼쪽 끝에 있습니다', '여기까지 낸 소리를 누군가 듣고 있었습니다'], x: 930, y: F4, dir: -1, len: 100, till: () => lesson.chase > 0, keys: ['move'], ghost: null },
   { say: ['천공기입니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 드릴로 뚫으세요. 멈추면 물립니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
   { say: ['승강기를 타세요', '층마다 이렇게 털고, 승강기로 더 깊이 내려갑니다'], x: 116, y: F4, dir: -1, len: 90, till: () => false, keys: ['use'], ghost: null }
-], CARRY = 7, SELL = 8;
+], CARRY = 8, SELL = 9;
 const sold = () => bought() || !prize() && money >= PRICE1;
 function stepLesson() {
   if (!lesson.on) return; P = me; stageT = 0; worm.rest = 99; noise = Math.min(noise, 90); if (!P.dead) P.hp = 4; lesson.new++;
@@ -71,7 +72,11 @@ function stepLesson() {
   keeper.alert = 0; keeper.t = 1e9; if (stealing() && Math.abs(P.x + 3 - shop.x) > shop.half - 8) { loot.splice(loot.indexOf(P.held), 1); P.held = null; P.in.grab = 0; goodBack(); sfx.no(); }
   // 왕관이 깨졌거나 값이 모자라게 되면 새로 놓인다
   if (tick % 60 === 0 && !bought() && money < PRICE1 && !loot.some(t => t.name === 'crown' && t.v >= PRICE1 && t.y < F2 + 10)) { for (let k = loot.length - 1; k >= 0; k--) if (loot[k].name === 'crown' && loot[k] !== P.held) loot.splice(k, 1); prizeBack(); }
-  stepVault(); stepChase();
+  stepBeam(); stepVault(); stepChase();
+}
+// 1층의 광선 장막: 구르지 않으면 튕겨 난다
+function stepBeam() {
+  if (Math.abs(P.x + 3 - BEAMX) > 5 || !onLevel(0) || evade()) return; if (!P.inv) hurt(1, 'beam'); P.vx = P.x + 3 > BEAMX ? 2.6 : -3.4; P.vy = Math.min(P.vy, -1.4);
 }
 // 흙을 뚫은 뒤에는 기계음이 남아 금고가 잠겨 있고, 조용해지면 조리개처럼 열린다
 function stepVault() {
@@ -114,6 +119,7 @@ function drawLessonGate(ox, oy) {
     const Y = F1 - ROOMH[0] + 15 - oy, X = 660 + Math.sin(tick * .006) * 120 - ox, a = Math.sin(tick * .017) * 2.4; p.bx('#15131b', 500 - ox, Y, 420, 3.6).bx('#4b4653', 500 - ox, Y + .7, 420, 1.4); for (let x = 506; x < 920; x += 16) p.bx('#8a6a3c', x - ox, Y + .9, 1, 1);
     p.bx(INK, X - 9, Y + 2, 18, 6, 1).bx('#b98d4c', X - 8, Y + 2.8, 16, 4.2, .8).seg(INK, 1.6, X, Y + 8, X + a, Y + 25).seg('#8a8494', .6, X, Y + 8, X + a, Y + 25).seg('#8a8494', .7, X + a, Y + 25, X + a - 11, Y + 31).seg('#8a8494', .7, X + a, Y + 25, X + a + 11, Y + 31); crate1(X + a - 14, Y + 45, 28, 14, RUST);
   }
+  if (oy < F1 + 60 && seen1(BEAMX, F1 - 40, 90, ox, oy)) { const X = BEAMX - ox, top = F1 - ROOMH[0] + 14 - oy, low = F1 - oy, j = Math.sin(tick * .9) * .4; p.bx(INK, X - 7, top - 1, 14, 6, 1).bx('#6a6474', X - 6, top, 12, 4, .8).bx(INK, X - 7, low - 3, 14, 4, 1).bx('#6a6474', X - 6, low - 2, 12, 2.4, .6); vg.save(); vg.globalCompositeOperation = 'lighter'; for (const [w, c] of [[13, 'rgba(255,60,40,.14)'], [5, 'rgba(255,70,44,.45)'], [1.6, 'rgba(255,230,214,.95)']]) { vg.fillStyle = c; vg.fillRect(X - w / 2 + j, top + 4, w, low - top - 6); } vg.restore(); }
   drawVault(ox, oy);
   // 3층: 벽 뒤에서 맞물려 도는 톱니
   if (oy > F2 - VH && oy < F3 + 20) for (const [x, y, r, s, n] of [[430, 100, 30, 1, 14], [478, 74, 20, -1.5, 10], [785, 60, 34, -1, 16], [842, 88, 22, 1.55, 10]]) if (seen1(x, F3 - y, 50, ox, oy)) gear1(x - ox, F3 - y - oy, r, tick * .006 * s, n);
@@ -139,7 +145,7 @@ function drawVault(ox, oy) {
 const holo = {};
 function drawGhost(at, sx, G, dir) {
   const S = 5, D = 64, C = D / 2; if (!holo.c) { [holo.c, holo.q] = canvas(D * S, D * S); holo.man = person(3, { ...newHand(), ax: 1, ay: .1, d: 30 }); }
-  const { c, q, man } = holo, was = vg, fy = G.y - 11; Object.assign(man, { look: me.look, x: G.x - 3, y: fy, vx: G.vx || 0, vy: G.vy || 0, ground: G.ground !== false && !G.vy, face: dir, step: tick * .8, grind: G.dig ? 5 : 0 }); man.in.ax = dir; man.in.dig = G.dig ? 1 : 0; man.in.ay = G.dig ? 0 : .1;
+  const { c, q, man } = holo, was = vg, fy = G.y - 11; Object.assign(man, { look: me.look, x: G.x - 3, y: fy, vx: G.vx || 0, vy: G.vy || 0, ground: G.ground !== false && !G.vy, face: dir, step: tick * .8, grind: G.dig ? 5 : 0, roll: G.roll > 0 ? G.roll * ROLL : 0, tuck: dir }); man.in.ax = dir; man.in.dig = G.dig ? 1 : 0; man.in.ay = G.dig ? 0 : .1;
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, D * S, D * S); q.setTransform(S, 0, 0, S, 0, 0); const X0 = G.x - D / 2, Y0 = fy - D / 2, hx = C + dir * 11 - 5;
   vg = q; P = man; try { drawPlayer(X0, Y0); if (G.held > 0) lay(SPR.crown, hx, C + 3 - G.held * 7); if (G.fell > 0 && G.fell < 24) lay(SPR.crown, hx, C - 4 + G.fell * .5); if (G.puff) for (const w of [-3, 0, 3]) brush.seg('#fff', 1.2, C + w, C + 12, C + w * 1.8, C + 18); } finally { P = me; vg = was; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(120,226,255,.62)'; q.fillRect(0, 0, D * S, D * S); q.globalCompositeOperation = 'destination-out'; q.fillStyle = 'rgba(0,0,0,.34)'; for (let y = tick * .5 % 8; y < D * S; y += 8) q.fillRect(0, y, D * S, 3);
@@ -152,6 +158,7 @@ function mouseCap(x, y, u, right, on, up) {
   if (up) { g.strokeStyle = UI.brass; g.lineWidth = 2.4 * u; g.lineCap = g.lineJoin = 'round'; const X = x + 22 * u, Y = y - 9 * u; g.beginPath(); g.moveTo(X, Y + 9 * u); g.lineTo(X, Y - 7 * u); g.moveTo(X - 5 * u, Y - 2 * u); g.lineTo(X, Y - 7 * u); g.lineTo(X + 5 * u, Y - 2 * u); g.stroke(); } g.restore();
 }
 const GLYPH = {
+  roll: (x, y, u, b) => cap('SHIFT', x, y, u, b),
   move: (x, y, u, b, d) => { cap('A', x - 18 * u, y, u, b && d < 0); cap('D', x + 18 * u, y, u, b && d > 0); }, jump: (x, y, u, b) => cap('SPACE', x, y, u, b), side: (x, y, u, b, d) => cap(d < 0 ? 'A' : 'D', x, y, u, true), twice: (x, y, u) => { const t = tick % 60; cap('SPACE', x - 42 * u, y, u, t < 14); cap('SPACE', x + 42 * u, y, u, t > 24 && t < 38); }, use: (x, y, u, b) => cap('E', x, y, u, b),
   dig: (x, y, u) => mouseCap(x, y, u, false, true), grab: (x, y, u, b) => mouseCap(x, y, u, true, b), drop: (x, y, u, b) => mouseCap(x, y, u, true, !b, b),
   fall: (x, y, u, b) => { g.strokeStyle = UI.brass; g.lineWidth = 3 * u; g.lineCap = g.lineJoin = 'round'; const Y = y + (b ? 4 : 0) * u; g.beginPath(); g.moveTo(x, Y - 12 * u); g.lineTo(x, Y + 9 * u); g.moveTo(x - 8 * u, Y + 1 * u); g.lineTo(x, Y + 9 * u); g.lineTo(x + 8 * u, Y + 1 * u); g.stroke(); }
@@ -159,10 +166,10 @@ const GLYPH = {
 // 폰에서는 실제 패드 위에서 어느 엄지를 어디로 밀지 보여 준다. 손을 대면 사라진다
 const teaching = () => lesson.on && !P.dead && !lift.on && modeT >= 40;
 function drawLessonThumbs(p, D) {
-  if (!teaching()) return; const L = LESSON[lesson.at], keys = L.keys, has1 = k => keys.includes(k), twice = has1('twice'), t = tick % 60, k = twice ? Math.abs(Math.sin(t / 30 * 3.1416)) : clamp(t < 40 ? t / 16 : (60 - t) / 12, 0, 1), r = p.r * D, side = has1('side') ? .62 * L.dir : 0, move = has1('jump') && !has1('move') || twice ? [side, -.72] : has1('move') ? [.85 * L.dir, 0] : null, dig = has1('dig') ? [.85 * L.dir, 0] : null;
+  if (!teaching()) return; const L = LESSON[lesson.at], keys = L.keys, has1 = k => keys.includes(k), twice = has1('twice'), t = tick % 60, k = twice ? Math.abs(Math.sin(t / 30 * 3.1416)) : clamp(t < 40 ? t / 16 : (60 - t) / 12, 0, 1), r = p.r * D, side = has1('side') ? .62 * L.dir : 0, move = has1('roll') ? [.85 * L.dir, 0] : has1('jump') && !has1('move') || twice ? [side, -.72] : has1('move') ? [.85 * L.dir, 0] : null, dig = has1('dig') ? [.85 * L.dir, 0] : null;
   const glow = (x, y, R0) => { g.lineWidth = 3 * D; g.strokeStyle = UI.brass; g.beginPath(); g.arc(x, y, R0, 0, 7); g.stroke(); };
   for (const [v, s, at] of [[move, touch.move, p.move], [dig, touch.aim, p.aim]]) { if (!v || s.id >= 0) continue; const [x, y] = at.map(q => q * D); glow(x, y, r); g.globalAlpha = .35; g.lineWidth = 9 * D; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + v[0] * r * k, y + v[1] * r * k); g.stroke(); g.globalAlpha = .95; g.fillStyle = UI.brass; g.beginPath(); g.arc(x + v[0] * r * k, y + v[1] * r * k, r * .4, 0, 7); g.fill(); g.globalAlpha = 1; }
-  const b = has1('use') && stealing() || nearExit() ? p.use : (has1('grab') || has1('drop')) && (keys[0] === 'drop' || !P.held) ? p.grab : null; if (b) { g.globalAlpha = 1 - t / 60; glow(b[0] * D, b[1] * D, (b[2] + 3 + t * .35) * D); g.globalAlpha = 1; glow(b[0] * D, b[1] * D, (b[2] + 3) * D); }
+  const b = has1('use') && stealing() || nearExit() ? p.use : (has1('grab') || has1('drop')) && (keys[0] === 'drop' || !P.held) ? p.grab : has1('roll') ? p.roll : null; if (b) { g.globalAlpha = 1 - t / 60; glow(b[0] * D, b[1] * D, (b[2] + 3 + t * .35) * D); g.globalAlpha = 1; glow(b[0] * D, b[1] * D, (b[2] + 3) * D); }
 }
 // 안내판: 할 일, 까닭, 몇 번째 구간인지
 function drawOrder(L, u) {
@@ -172,7 +179,7 @@ function drawOrder(L, u) {
 }
 function drawLesson(at, sx, u) {
   if (!teaching()) return; const L = LESSON[lesson.at], t = tick % L.len, half = t % 60 < 34, pot = lesson.at === CARRY && prize(), dx = pot ? pot.x + pot.k.w / 2 - 530 : 0, dy = pot ? pot.y + pot.k.h - F2 + 8 : 0; if (L.ghost) { const q = L.ghost(t); drawGhost(at, sx, { ground: true, ...q, x: q.x + dx, y: q.y + dy }, L.dir); }
-  if (!touch.on || L.keys[0] === 'fall') { const wide = L.keys.map(k => k === 'twice' ? 176 : k === 'move' ? 84 : k === 'jump' ? 92 : 64), all = wide.reduce((a, b) => a + b, 0), [X, Y] = L.hot ? [cv.width / 2, cv.height * .27] : at(L.x + dx, L.y + dy - 46), x0 = clamp(X, all / 2 * u + 20 * u, cv.width - all / 2 * u - 20 * u); let x = x0 - all / 2 * u; L.keys.forEach((k, n) => { GLYPH[k](x + wide[n] / 2 * u, Y, u * 1.15, k === 'drop' ? t > 66 : half, L.dir); x += wide[n] * u; }); }
+  if (!touch.on || L.keys[0] === 'fall') { const wide = L.keys.map(k => k === 'twice' ? 176 : k === 'move' ? 84 : k === 'jump' || k === 'roll' ? 92 : 64), all = wide.reduce((a, b) => a + b, 0), [X, Y] = L.hot ? [cv.width / 2, cv.height * .27] : at(L.x + dx, L.y + dy - 46), x0 = clamp(X, all / 2 * u + 20 * u, cv.width - all / 2 * u - 20 * u); let x = x0 - all / 2 * u; L.keys.forEach((k, n) => { GLYPH[k](x + wide[n] / 2 * u, Y, u * 1.15, k === 'drop' ? t > 66 : half, L.dir); x += wide[n] * u; }); }
   // 화면 밖에 있으면 가는 쪽을 가리킨다
   const [x] = at(L.x + dx, 0), off = x > cv.width - 30 * u ? 1 : x < 30 * u ? -1 : 0; if (off) { const X = (off > 0 ? cv.width - 34 * u : 34 * u) + Math.sin(tick * .12) * 5 * u * off, Y = cv.height * .5; g.strokeStyle = L.hot ? UI.red : UI.brass; g.lineWidth = 4 * u; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - 7 * u * off, Y - 13 * u); g.lineTo(X + 6 * u * off, Y); g.lineTo(X - 7 * u * off, Y + 13 * u); g.stroke(); }
   drawOrder(L, u);

@@ -8,9 +8,9 @@ const cv = document.getElementById('c'), g = cv.getContext('2d');
 let DPR = 1, FS = 4, VW = 350, VH = 190, view, low, lowg, vg, img, px, LW, LH, lc, lg, limg, ec, eg, eimg, lr, op;
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR);
-  VW = touch.on ? 290 : 350; VH = clamp(Math.round(VW * cv.height / Math.max(1, cv.width)), 120, 420);
+  VW = afar ? touch.on ? 400 : 470 : touch.on ? 290 : 350; VH = clamp(Math.round(VW * cv.height / Math.max(1, cv.width)), 120, 420);
   // 한 칸씩 여유를 두고 그려서 카메라가 칸 사이를 부드럽게 지나간다
-  FS = touch.on ? 3 : 4; [view, vg] = layer((VW + 1) * FS, (VH + 1) * FS); vg.scale(FS, FS); [low, lowg] = layer(VW + 1, VH + 1); img = lowg.createImageData(VW + 1, VH + 1); px = new Uint32Array(img.data.buffer);
+  FS = afar ? touch.on ? 2.5 : 3 : touch.on ? 3 : 4; [view, vg] = layer((VW + 1) * FS, (VH + 1) * FS); vg.scale(FS, FS); [low, lowg] = layer(VW + 1, VH + 1); img = lowg.createImageData(VW + 1, VH + 1); px = new Uint32Array(img.data.buffer);
   LW = Math.ceil(VW / 4) + 2; LH = Math.ceil(VH / 4) + 2; [lc, lg] = layer(LW, LH); [ec, eg] = layer(LW, LH); limg = lg.createImageData(LW, LH); eimg = eg.createImageData(LW, LH);
   lr = new Float32Array(LW * LH * 3); op = new Float32Array(LW * LH);
 }
@@ -41,7 +41,7 @@ function render() {
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.drawImage(ec, lx, ly, w, h); g.globalAlpha = 1;
   const halo = (X, Y, r, c, a) => { if (shot) a *= .45; const x = (X - ox) * sx, y = (Y - oy) * sy, q = g.createRadialGradient(x, y, 0, x, y, r * sx); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.fillRect(x - r * sx, y - r * sx, r * 2 * sx, r * 2 * sx); };
   if (mode !== 'title') for (const p of team) if (!p.dead || dying()) halo(p.x + 3, p.y + 4, 70, [255, 176, 96], .2); for (const e of exits) halo(e.x, e.y - 24, 70, e.quiet ? [110, 180, 255] : [255, 150, 80], .28); if (shop.on) for (const a of [-52, 52]) halo(shop.x + a, shop.y - 30, 44, boss().halo, .3); for (const l of lamps) if (Math.abs(l.x - cam.x - VW / 2) < VW && Math.abs(l.y - cam.y - VH / 2) < VH) halo(l.x + (l.hang ? 0 : Math.cos(l.a) < 0 ? -6 : 6), l.y + (l.hang ? 15 : -18), 30, [255, 196, 100], .3);
-  if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + SMW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (foe.on) halo(foe.x + FOEW / 2 + foe.face * 24, foe.y + 1, 66, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
+  if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + TW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (foe.on) halo(foe.x + TW / 2 + foe.face * 50, foe.y - 90, 100, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
   for (const o of loot) if (!o.price && o.mate == null) halo(o.x + o.k.w / 2, o.y + o.k.h / 2, 24, [255, 214, 120], .16);
   if (P.flash > .01) { g.fillStyle = `rgba(255,210,140,${P.flash})`; g.fillRect(0, 0, cv.width * 1.1, cv.height * 1.1); }
   g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
@@ -195,6 +195,7 @@ function thumbs() {
   const p = pads(), D = DPR, r = p.r * D, { move: v, aim: a } = touch, at = (s, home) => s.id < 0 ? [home[0] * D, home[1] * D] : [s.ox * D, s.oy * D];
   g.globalAlpha = v.id < 0 ? .55 : 1; pad(...at(v, p.move), r, v.x, v.y); g.globalAlpha = a.id < 0 ? .55 : 1; pad(...at(a, p.aim), r, a.on ? a.x * Math.min(1, a.k) : 0, a.on ? a.y * Math.min(1, a.k) : 0); g.globalAlpha = 1;
   drawLessonThumbs(p, D); const near = P.held || P.rip || !!gapAt() || loot.some(t => Math.hypot(t.x + t.k.w / 2 - P.x - 3, t.y + t.k.h / 2 - P.y - 5) < 68), btn = (b, c) => { g.beginPath(); g.arc(b[0] * D, b[1] * D, b[2] * D, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2 * D; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke(); };
+  g.globalAlpha = P.rest || P.roll ? .4 : 1; btn(p.roll, 'rgba(13,10,22,.6)'); for (const k of [-1, 1]) { const X = p.roll[0] * D + k * p.roll[2] * D * .24, Y = p.roll[1] * D, q = p.roll[2] * D * .3; g.strokeStyle = '#fff'; g.lineWidth = q * .34; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - q * .4, Y - q); g.lineTo(X + q * .45, Y); g.lineTo(X - q * .4, Y + q); g.stroke(); } g.globalAlpha = 1;
   btn(p.grab, P.held ? '#c98a52' : near ? '#5c8492' : 'rgba(255,255,255,.14)'); hand(p.grab[0] * D, p.grab[1] * D, p.grab[2] * D / 21, !!P.held);
   const pal = fallen() && P.hp > 1 && !P.dead, pay = !pal && stealing() && here(), leave = nearExit() || spotAt(me) || pay && money >= P.held.price, x = p.use[0] * D, y = p.use[1] * D, k = p.use[2] * D / 22; btn(p.use, pal ? '#b9483f' : leave ? '#9fc08f' : 'rgba(13,10,22,.6)');
   if (pal) heart(x, y, 3 * k, '#fff'); else if (pay) label('$', x, y, 26 * k, '#fff', 'center'); else if (leave) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 7 * k, y - 11 * k); g.lineTo(x + 12 * k, y); g.lineTo(x - 7 * k, y + 11 * k); g.fill(); } else if (kit.tool) { g.globalAlpha = kit.out ? .3 : 1; sprite(SPR[kit.tool], x, y, 34 * k); if (kit.load) drawLoad(x - 14 * k, y - 12 * k, k); g.globalAlpha = 1; }

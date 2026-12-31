@@ -12,7 +12,7 @@ function stepWarden() {
   whom(o.x, o.y); if (P.dead) { P = me; return; } o.t++; const dx = P.x + 3 - o.x, dy = P.y + 5 - o.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(1.2, .55 + o.t / 60 * .011);
   o.x += dx / d * sp; o.y += dy / d * sp; if (Math.abs(dx) > 4) o.face = Math.sign(dx); if (o.t % 150 === 0) sfx.toll();
   // 등불이 닿으면 자던 것들이 깬다
-  if (tick % 10 === 0) { for (const s of [...slimes, ...bats]) if (Math.hypot(s.x - o.x, s.y - o.y) < 75) s.awake = true; if (foe.on && Math.hypot(foe.x + FOEW / 2 - o.x, foe.y + FOEH / 2 - o.y) < 75) rouse(); if (smith.on && Math.hypot(smith.x + SMW / 2 - o.x, smith.y + SMH / 2 - o.y) < 75) rouseSmith(); }
+  if (tick % 10 === 0) { for (const s of [...slimes, ...bats]) if (Math.hypot(s.x - o.x, s.y - o.y) < 75) s.awake = true; if (foe.on && Math.hypot(foe.x + TW / 2 - o.x, foe.y + TH / 2 - o.y) < 75) rouse(); if (smith.on && Math.hypot(smith.x + TW / 2 - o.x, smith.y + TH / 2 - o.y) < 75) rouseSmith(); }
   if (Math.abs(dx) < 9 && Math.abs(dy) < 18) hurt(99, 'warden'); P = me;
 }
 
