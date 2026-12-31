@@ -1,5 +1,5 @@
 'use strict';
-// ---------- 튜토리얼: 짧은 첫 털이 한 판. 네 층을 내려가며 금고를 열고, 보물을 팔고, 산 장비로 벽을 넘고, 천공기에게 쫓겨 승강기로 달린다 ----------
+// ---------- 튜토리얼: 짧은 첫 털이 한 판. 네 층을 내려가며 금고를 열고, 보물을 팔고, 산 장비로 벽을 넘고, 더듬는 손에 쫓겨 승강기로 달린다 ----------
 // 구간마다 할 일을 한 줄로 알려 주고, 홀로그램이 그 동작을 먼저 보여 준다
 const LV = [212, 452, 700, 960], ROOMH = [100, 104, 142, 110], PRICE1 = 120, VAULT = { x: 612, r: 38, calm: 14, open: 46 }, BLAST = { x: 226, h: 78 }, BEAMX = 744;
 const lesson = { on: false, next: false, at: 0, was: 0, new: 0, gate: 0, chase: 0, stun: 0, blast: 0 };
@@ -15,7 +15,7 @@ const BUMPS = [
   [[770, 825, 18], [470, 525, -24], [340, 390, 20]]
 ], SHAFT = [[960, 1040], [70, 150], [960, 1040]];
 function buildLesson() {
-  form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); for (const l of [loot, slimes, bats, gims, suns, lamps, decor, exits]) l.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); hall.on = altar.on = foe.on = smith.on = false; flockRest = 0; resetRaid();
+  form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); for (const l of [loot, slimes, bats, gims, suns, lamps, decor, exits]) l.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); hall.on = altar.on = foe.on = smith.on = false; resetRaid();
   Object.assign(lesson, { at: 0, was: 0, new: 0, gate: 0, chase: 0, stun: 0, blast: 0 }); Object.assign(start, { x: 92, y: LV[0] });
   const grain = noiseMaker(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(y * W + x, x < 4 || y < 4 || x >= W - 4 || y >= H - 4 ? BEDROCK : grain(x / 26, y / 20) > .56 ? STONE : DIRT);
   LV.forEach((F, l) => { // 방, 천장의 갈빗대, 철판 바닥
@@ -28,7 +28,7 @@ function buildLesson() {
   slab(556, 668, F - 116, F - 76, BRICK); slab(VAULT.x - 5, VAULT.x + 5, F - 76, F, BEDROCK); slab(424, 440, F - 116, F - 44, BRICK); for (const [x, y] of [[486, 92], [530, 96], [574, 0]]) if (y) blob(x, F - y - 10, 5, GOLD, c => c !== EMPTY);
   Object.assign(shop, { on: true, x: 296, y: F, s: -1 }); const { x, half } = shop; slab(x - half - 4, x + half + 4, F - 50, F - 46, BRICK); for (const s of [-1, 1]) slab(x + s * half - (s < 0 ? 4 : 0), x + s * half + (s < 0 ? 0 : 4), F - 46, F - 24, BRICK);
   openShop(); loot.length = 0; goodBack(); prizeBack();
-  // 4층: 천공기를 등지고 뚫어야 하는 흙벽
+  // 4층: 더듬는 손을 등지고 뚫어야 하는 흙벽
   for (let y = LV[3] - 124; y < LV[3]; y++) for (let x = 636; x < 654; x++) if (m[y * W + x] === EMPTY) put(y * W + x, DIRT);
   for (const X of [872, 824]) slimes.push({ x: X, y: F - 7, vx: 0, vy: 0, c: WATER, hp: 28, hop: 30, hit: 0, sq: 0, awake: false, spider: false, hang: false });
   exits.push({ x: 116, y: LV[3], to: 1, quiet: false, seen: true, way: [], at: 0, far: 1e9 });
@@ -60,12 +60,12 @@ const LESSON = [
   { say: ['두 번 뛰어 구덩이를 건너세요', '빠져도 벽을 두 번 뛰어 다시 올라올 수 있습니다'], x: 540, y: F3 - 54, dir: 1, len: 130, till: () => onLevel(2) && P.x > 582 && P.y < F3 - 58, keys: ['twice', 'side'], ghost: t => t < 30 ? walk(t, 472, 497, F3 - 54) : t < 60 ? hop((t - 30) / 60, 497, 584, F3 - 54, F3 - 54, 24) : t < 94 ? { ...hop((t - 34) / 60, 497, 584, F3 - 54, F3 - 54, 28), puff: t < 70 ? 1 : 0 } : { x: 588, y: F3 - 54 } },
   { say: ['마지막 수직갱으로 내려가세요', '아래층에 승강기가 있습니다'], x: 1000, y: F3 - 20, dir: 1, len: 100, till: () => P.y > F3 + 40, keys: ['fall'], ghost: null },
   { say: ['승강기는 왼쪽 끝에 있습니다', '여기까지 낸 소리를 누군가 듣고 있었습니다'], x: 930, y: F4, dir: -1, len: 100, till: () => lesson.chase > 0, keys: ['move'], ghost: null },
-  { say: ['천공기입니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 드릴로 뚫으세요. 멈추면 물립니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
+  { say: ['소리를 들은 손이 옵니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 드릴로 뚫으세요. 멈추면 붙잡힙니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
   { say: ['승강기를 타세요', '층마다 이렇게 털고, 승강기로 더 깊이 내려갑니다'], x: 116, y: F4, dir: -1, len: 90, till: () => false, keys: ['use'], ghost: null }
 ], CARRY = 8, SELL = 9;
 const sold = () => bought() || !prize() && money >= PRICE1;
 function stepLesson() {
-  if (!lesson.on) return; P = me; stageT = 0; worm.rest = 99; noise = Math.min(noise, 90); if (!P.dead) P.hp = 4; lesson.new++;
+  if (!lesson.on) return; P = me; stageT = 0; raid.rest = 99; noise = Math.min(noise, 90); if (!P.dead) P.hp = 4; lesson.new++;
   while (lesson.at < LESSON.length - 1 && LESSON[lesson.at].till()) { lesson.at++; lesson.new = 0; sfx.chime(); }
   // 놓친 왕관은 다시 집으라고 보여 준다. 주인은 깨지 않고, 값을 안 치른 물건은 가게 밖으로 나가지 않는다
   if (lesson.at === SELL && !P.held && prize() && !prize().sale) { lesson.at = CARRY; lesson.new = 0; }
@@ -84,26 +84,24 @@ function stepVault() {
   if (!L.gate && (!by || P.x > 712 || noise > VAULT.calm) || L.gate >= VAULT.open) return; if (!L.gate) { sfx.clank(); sfx.slide(); me.shake = 4; } L.gate++; if (L.gate === 16) sfx.slide();
   if (L.gate === VAULT.open) { slab(VAULT.x - 5, VAULT.x + 5, F2 - 74, F2, EMPTY); sfx.ding(); }
 }
-// 등장: 벽이 떨리다 터지고 머리가 밀고 나온다
-function wakeWorm() { Object.assign(worm, { on: true, x: 1090, y: F4 - 17, a: Math.PI, flee: 0, hit: 0, bite: 0, fed: 0, gut: [], seg: Array.from({ length: 26 }, (_, k) => ({ x: 1098 + k * 8, y: F4 - 17 })) }); sfx.slam(1); sfx.roar(); me.shake = 12; for (let k = 0; k < 90; k++) toss(1078 - R() * 8, F4 - R() * 40, -1 - R() * 5, -R() * 3.4, k % 3 ? BRICK : DIRT, true); }
-function trail1() { let q = worm; for (const s of worm.seg) { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 8) { s.x = q.x + dx / d * 8; s.y = q.y + dy / d * 8; } q = s; } }
+// 등장: 벽이 떨리다 터지고 손이 밀고 나온다
+function wakePalm() { Object.assign(palms[0], newPalm(), { on: true, x: 1112, y: F4 - 17, a: Math.PI, seg: [1210, F4 - 40, 1190, F4 - 30, 1170, F4 - 22, 1150, F4 - 18, 1136, F4 - 17] }); sfx.slam(1); sfx.choir(1); me.shake = 12; for (let k = 0; k < 90; k++) toss(1078 - R() * 8, F4 - R() * 40, -1 - R() * 5, -R() * 3.4, k % 3 ? BRICK : DIRT, true); }
 function burst1(at) {
-  me.shake = Math.max(me.shake, at < 46 ? 1 + at * .07 : 3); if (at % 15 === 0) sfx.rumble(); if (at < 46 && at % 3 === 0) toss(1079, F4 - 4 - R() * 34, -R() * 2, -R(), BRICK, true); if (at === 46) wakeWorm();
-  if (worm.on) { worm.x -= at < 70 ? 2.6 : .5; worm.y = F4 - 17 + Math.sin(at * .2) * 2; worm.a = Math.PI + Math.sin(at * .2) * .12; trail1(); gnaw(); }
+  me.shake = Math.max(me.shake, at < 46 ? 1 + at * .07 : 3); if (at % 15 === 0) sfx.rumble(); if (at < 46 && at % 2 === 0) toss(1079, F4 - 4 - R() * 34, -R() * 2, -R(), at % 4 ? DIRT : BRICK, true); if (at === 46) wakePalm();
+  const o = palms[0]; if (o.on) { o.t++; o.act = at < 78 ? 'wind' : ''; advanceArm(o, at < 70 ? 2.6 : .5); o.y = F4 - 17 + Math.sin(at * .1) * 2; melt(o); }
 }
-// 천공기는 달리는 사람의 바로 뒤를 쫓는다. 멈추면 따라잡아 앞으로 튕겨 내고, 방폭문에 막힌다
+// 손은 달리는 이의 바로 뒤를 쫓는다. 멈추면 따라잡아 앞으로 튕겨 내고, 방폭문에 막혀 문을 두드린다
 function stepChase() {
-  const L = lesson; if (P.y < F4 - ROOMH[3] || P.dead) return;
-  if (!L.chase) { if (P.x > 925 || !P.ground) return; L.chase = 1; noise = 90; sfx.alarm(); sfx.roar(); me.shake = 9; cue({ t: 110, x: 1000, y: F4 - 34, zoom: 1.25, bars: .08, dark: .35, hold: true, on: burst1, end: () => { if (!worm.on) wakeWorm(); } }); return; }
-  L.chase++; noise = Math.max(noise, 82); if (L.stun > 0) L.stun--;
-  if (L.chase === 2 && !worm.on) wakeWorm();
-  const stop1 = BLAST.x + 26, gap = worm.x - P.x - 3, sp = L.stun ? -.5 : clamp(1.35 + (gap - 84) * .022, .75, 3.4), was = worm.x; worm.x = Math.max(L.blast ? stop1 : 60, worm.x - sp); worm.y = F4 - 17 + Math.sin(L.chase * .13) * 3; worm.a = Math.PI + Math.sin(L.chase * .13) * .16; worm.hp = 999; if (worm.bite > 0) worm.bite--; if (worm.hit > 0) worm.hit--;
-  trail1();
-  if (was !== worm.x) { gnaw(); if (L.chase % 6 === 0) { const X = worm.x - 20 - R() * 70 | 0; let Y = F4 - 40; while (Y > F4 - 130 && !SOLID[m[Y * W + X]]) Y--; for (let k = 0; k < 4; k++) toss(X + k, Y + 1, 0, 0, SAND, true); } } if (L.chase % 26 === 0) sfx.rumble();
+  const L = lesson, o = palms[0]; if (P.y < F4 - ROOMH[3] || P.dead) return;
+  if (!L.chase) { if (P.x > 925 || !P.ground) return; L.chase = 1; noise = 90; sfx.duck(1); sfx.choir(.5); me.shake = 9; cue({ t: 110, x: 1000, y: F4 - 34, zoom: 1.25, bars: .08, dark: .35, hold: true, on: burst1, end: () => { if (!o.on) wakePalm(); } }); return; }
+  L.chase++; noise = Math.max(noise, 82); if (L.stun > 0) L.stun--; if (L.chase === 2 && !o.on) wakePalm();
+  const stop1 = BLAST.x + 40, gap = o.x - REACHES - P.x - 3, sp = L.stun ? -.5 : clamp(1.35 + (gap - 66) * .022, .75, 3.4), was = o.x, x = Math.max(L.blast ? stop1 : 60, o.x - sp); o.a = Math.PI + Math.sin(L.chase * .13) * .1; advanceArm(o, was - x); o.x = x; o.y = F4 - 17 + Math.sin(L.chase * .13) * 3; o.hp = 999; if (o.hit > 0) o.hit--;
+  o.act = L.blast > 30 ? 'hold' : L.stun > 26 ? 'grip' : L.stun ? 'hold' : gap < 34 ? 'wind' : ''; o.t = o.act === 'grip' ? 34 - L.stun : o.act === 'wind' ? 20 : 1;
+  if (was !== o.x) { melt(o); if (L.chase % 6 === 0) { const X = o.x - 30 - R() * 70 | 0; let Y = F4 - 40; while (Y > F4 - 130 && !SOLID[m[Y * W + X]]) Y--; for (let k = 0; k < 4; k++) toss(X + k, Y + 1, 0, 0, SAND, true); } } if (L.chase % 26 === 0) sfx.rumble();
   me.shake = Math.max(me.shake, clamp(3.4 - gap / 60, .4, 3));
-  if (!L.blast && gap < MAW + 3 && !worm.bite) { worm.bite = 60; L.stun = 34; P.vx = -4.6; P.vy = -3; hurt(1, 'worm'); sfx.roar(); }
+  if (!L.blast && gap < PALM + 1 && !L.stun && !P.inv) { L.stun = 34; P.vx = -4.6; P.vy = -3; hurt(1, 'palm'); sfx.choir(.5); }
   if (!L.blast && P.x < BLAST.x - 16) { L.blast = 1; sfx.slide(); }
-  if (L.blast) { const n = ++L.blast; if (n < 14) slab(BLAST.x, BLAST.x + 10, F4 - 130, F4 - BLAST.h + (n / 13 * BLAST.h | 0), BEDROCK); if (n === 13) { sfx.slam(1); sfx.clank(); me.shake = 9; } if (n > 30 && n % 64 === 0) { L.bang = 10; sfx.slam(.8); sfx.clank(); me.shake = 6; for (let k = 0; k < 12; k++) toss(BLAST.x + 11, F4 - 6 - R() * 34, 1 + R() * 2, -R() * 2, FIRE, true); } if (L.bang > 0) L.bang--; }
+  if (L.blast) { const n = ++L.blast; if (n < 14) slab(BLAST.x, BLAST.x + 10, F4 - 130, F4 - BLAST.h + (n / 13 * BLAST.h | 0), BEDROCK); if (n === 13) { sfx.slam(1); sfx.clank(); me.shake = 9; } if (n > 30 && n % 64 === 0) { L.bang = 10; sfx.slam(.8); sfx.clank(); me.shake = 6; for (let k = 0; k < 12; k++) toss(BLAST.x + 11, F4 - 6 - R() * 34, 1 + R() * 2, -R() * 2, FIRE, true); } if (n > 30) o.x = stop1 + Math.abs(Math.sin(n * .0491)) * 14; if (L.bang > 0) L.bang--; }
 }
 
 // ---------- 그림 ----------

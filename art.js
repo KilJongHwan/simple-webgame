@@ -146,15 +146,6 @@ const LIP = {
   chapel: [[0], [0], [4], [1]], market: [[0, 0, 0, 0, 0, 0, 0, 4], [0, 1, 1, 1, 1, 1, 0, 4], [4, 1, 1, 1, 1, 1, 4, 4], [3]],
   forge: [[0], [1, 1, 1, 1, 4, 4, 4, 4], [1, 1, 1, 4, 4, 4, 4, 1], [4]], library: [[0], [0], [1, 1, 1, 1, 1, 1, 1, 4], [4]], cradle: [[0], [0], [0, 0, 0, 0, 0, 2], [2, 0, 0, 0, 2, 2]]
 };
-// 달: 추격이 시작되면 붉게 물든다
-function paintMoon() {
-  const k = hunted() ? 1 : 0; if (k === moonStep) return; moonStep = k; const M = k ? mix(theme.moon, [214, 66, 48], .6) : theme.moon, S = theme.sky, body = rgb(mix(M, S[1], .16)), shade = rgb(mix(M, S[1], .42)), soft = rgb(mix(M, S[1], .27));
-  for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) {
-    const X = x - 50, Y = y - 50, r = Math.hypot(X, Y), sea = (a, b, q) => Math.hypot(X - a, Y - b) < q; let c = 0;
-    if (r < 39) c = Math.hypot(X + 9, Y + 9) > 41 || sea(15, -19, 6) || sea(-21, -16, 4) || sea(8, 25, 4) || sea(-12, 4, 7) ? shade : sea(-10, 1, 13) || sea(17, -15, 11) || sea(12, 20, 9) ? soft : body;
-    moonPx[y * 100 + x] = c;
-  }
-}
 // ---------- 구역 준비 ----------
 function dress(n) {
   if (themeAt === n) return; themeAt = n; const T = theme = THEMES[n - 1], d = dice(n * 31); moonStep = -1;

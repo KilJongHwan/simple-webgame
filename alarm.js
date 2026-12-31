@@ -1,19 +1,19 @@
 'use strict';
-// ---------- 도시 경보: 소리가 커지면 창에 불이 켜지고 탐조등이 돈다. 추격이 시작되면 모두 붉어지고 소리 난 자리를 비춘다 ----------
-const LOCK = 1500, GUNNERS = 4, raid = { lock: 0, squad: 0, heat: 0, calls: 0 };
-const hunted = () => depth > 0 && mode !== 'title' && (worm.on && !worm.flee || worm.wake > 0 || raid.lock > 0 || raid.heat > 0);
+// ---------- 도시 경보: 소리가 커지면 창에 불이 켜지고 탐조등이 돈다. 더듬는 손이 오면 흰빛으로, 길드에 쫓기면 붉은빛으로 소리 난 자리를 비춘다 ----------
+const LOCK = 1500, GUNNERS = 4, raid = { lock: 0, squad: 0, heat: 0, calls: 0, wake: 0, rest: 0 };
+const hunted = () => depth > 0 && mode !== 'title' && (sought() || raid.lock > 0 || raid.heat > 0);
 const alertness = () => mode === 'title' ? .3 + Math.sin(tick * .004) * .12 : !depth ? 0 : hunted() ? 1 : clamp(noise / 100, 0, 1);
 const barred = () => depth > 0 && raid.lock > 0;
 function resetRaid() { Object.assign(raid, { lock: 0, squad: 1500, heat: 0, calls: 0 }); }
 
-// 도둑질이 들통나면 승강기가 잠기고 무장 드론이 온다. 버티면 다시 열린다
+// 도둑질이 들통나면 승강기가 잠기고 상인 길드의 드론 떼와 무장 드론이 온다. 버티면 다시 열린다
 function lockdown() { raid.lock = LOCK; raid.squad = 200; wanted = Math.min(3, wanted + 1); sfx.alarm(); sfx.slam(1); ring({ x: keeper.x + 9, y: keeper.y + 8, r: 150, t: 0, c: '#e2503c' }); }
 function stepRaid() {
   if (raid.heat > 0) raid.heat--;
   if (raid.lock > 0) { if (--raid.lock % 170 === 0) sfx.alarm(); if (!raid.lock) { sfx.slide(); sfx.ding(); tell('s', 'slide'); tell('s', 'ding'); } }
   if (!wanted || --raid.squad > 0) return;
   if (foe.on && foe.state === 'awake' || smith.on && smith.state === 'awake') { raid.squad = 300; return; }
-  raid.squad = raid.lock ? 560 : 2700 - wanted * 500; const n = Math.min(raid.lock ? 2 : wanted, GUNNERS - bats.filter(b => b.gun).length); if (n > 0 && flyIn(me.x, me.y, n, true)) { raid.heat = Math.max(raid.heat, 240); sfx.alarm(); }
+  if (raid.lock > LOCK - 260) flyIn(me.x, me.y, 3 + depth, false); raid.squad = raid.lock ? 560 : 2700 - wanted * 500; const n = Math.min(raid.lock ? 2 : wanted, GUNNERS - bats.filter(b => b.gun).length); if (n > 0 && flyIn(me.x, me.y, n, true)) { raid.heat = Math.max(raid.heat, 240); sfx.alarm(); }
 }
 // 화면 밖의 빈 곳에서 날아온다
 function flyIn(cx, cy, n, armed) {
@@ -48,9 +48,9 @@ let panes = [];
 function keepPanes(list, seed) { const d = dice(seed * 17 + 5); panes = list.filter(p => { const v = far[p.y * FW + p.x]; return p.y < FH - 4 && p.x < FW - 2 && Math.abs((v & 255) - p.c[0]) < 3 && Math.abs((v >> 8 & 255) - p.c[1]) < 3 && Math.abs((v >> 16 & 255) - p.c[2]) < 3; }).map(p => ({ x: p.x, y: p.y, at: .1 + d() * 1.5, row: p.row })); }
 // open 이 참인 칸에만 칠한다. 가까운 회랑은 늘 앞을 가린다
 function wake2(B, ox, oy, RW, RH, open) {
-  const k = alertness(); if (k < .08) return; const T = theme, hot = hunted(), fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, nearA = near, mod = (v, n) => (v % n + n) % n, lamp = hot ? [255, 74, 52] : k > .7 ? [255, 176, 96] : mix(T.moon, [255, 255, 255], .3);
+  const k = alertness(); if (k < .08) return; const T = theme, hot = hunted(), chased = hot && !sought(), fx = ox * .22 | 0, fy = oy * .24 | 0, nx = ox * .5 | 0, ny = oy * .5 | 0, nearA = near, mod = (v, n) => (v % n + n) % n, lamp = chased ? [255, 74, 52] : hot ? [214, 222, 226] : k > .7 ? [255, 176, 96] : mix(T.moon, [255, 255, 255], .3);
   const clear = (x, y) => !near[mod(y + ny, MH) * MW + mod(x + nx, MW)] && (!open || open(x, y));
-  const tones1 = [.3, .55, .8].map(q => rgb(mix(T.far, hot ? [255, 92, 60] : T.win, q)));
+  const tones1 = [.3, .55, .8].map(q => rgb(mix(T.far, chased ? [255, 92, 60] : T.win, q)));
   for (const p of panes) { if (p.at > k) continue; const X = mod(p.x - fx, FW), Y = mod(p.y - fy, FH); if (X > RW - 2 || Y > RH - 4 || !clear(X, Y)) continue; const c = tones1[p.row]; for (let v = 0; v < 4; v++) { const o = (Y + v) * RW + X; B[o] = c; B[o + 1] = c; } }
   // 탐조등: 도시 바닥에서 하늘로. 추격 중에는 마지막 소리를 가리킨다
   for (let n = 0; n < 4; n++) {
@@ -64,12 +64,6 @@ function wake2(B, ox, oy, RW, RH, open) {
 }
 
 // ---------- 화면 표시 ----------
-// 소음계: 가운데서부터 막대가 차오른다
-function drawMeter(x, y, u) {
-  const k = alertness(), hot = hunted(), N = 15, gap = 5.6 * u, col = hot || k > .75 ? '#e2503c' : k > .45 ? '#ffb45c' : '#e8dcc0', beat1 = hot ? .75 + Math.sin(tick * .3) * .25 : 1;
-  box(x - 50 * u, y - 14 * u, 100 * u, 28 * u, 3 * u, 'rgba(12,14,20,.72)', hot ? '#e2503c' : UI.line, 1.2 * u);
-  for (let n = 0; n < N; n++) { const q = Math.abs(n - 7) / 7, on = q <= k * 1.08, h = on ? (4 + 16 * k * (.45 + .55 * Math.abs(Math.sin(tick * (.1 + k * .16) + n * 1.9))) * (1 - q * .45)) * u : 2 * u; g.globalAlpha = on ? beat1 : .4; g.fillStyle = on ? col : '#8a8694'; g.fillRect(x + (n - 7) * gap - 1.4 * u, y - h / 2, 2.8 * u, h); } g.globalAlpha = 1;
-}
 // 관제 스캐너: 켜진 동안 움직이는 것을 찾는다
 function drawScan(u) {
   const B = RHYTHM[5], on = cycle.on, k = on ? 1 : (cycle.t - B.rest) / B.warn, w = cv.width, h = cv.height, safe = hidden('veil'), a = P.seen ? 1 : safe ? .3 : .65, blink = on || tick % 16 < 8; g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(255,74,60,${.75 * a * (blink ? 1 : .25)})`; g.lineWidth = 3 * u;

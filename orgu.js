@@ -50,10 +50,10 @@ const ORGU = {
 function placeFoe() { foe.belly = []; foe.gut = foe.roam = 0; settle(foe); }
 const rouse = () => rouseTitan(foe), hurtFoe = (...a) => batter(foe, ...a), noisy = b => b.clock || b.echo || OFFER[b.name];
 const guarded = e => [smith, foe].some(o => o.on && o.state !== 'full' && Math.abs(o.x + TW / 2 - e.x) < 42 && Math.abs(o.y + TH - e.y) < 46);
-// 배 속: 삼킨 것이 울리면 천공기가 오르구에게 오고, 그 이빨은 속까지 흔든다
+// 배 속: 삼킨 것이 울리면 더듬는 손이 오르구에게 오고, 움켜쥔 손은 속까지 흔든다
 function innards(o, cx, cy) {
-  o.dive = submerged(o) > .6 ? 1 : 0; o.gut = o.belly.length ? o.belly.some(noisy) ? 2 : 1 : 0; if (worm.on && !worm.flee && !o.dive && o.state !== 'sleep' && Math.hypot(worm.x - cx, worm.y - cy) < 44) { worm.flee = 1; batter(o, 50, true, cx, cy); return true; }
-  if (o.gut > 1) { const loud = o.belly.some(b => b.clock || b.echo); if (tick % (loud ? 8 : BEAT / 2) === 0) makeNoise(loud ? 3 : 6, cx, cy, 30); if (loud ? tick % 42 === 0 : tick % (BEAT / 2) === 0) { loud ? sfx.alarm() : sfx.beat(1); ring({ x: cx, y: cy, r: 60, t: 0, c: '#c4554a' }); } worm.rest = Math.min(worm.rest, 60); if (o.state === 'full') o.state = 'awake'; }
+  o.dive = submerged(o) > .6 ? 1 : 0; o.gut = o.belly.length ? o.belly.some(noisy) ? 2 : 1 : 0; const grab1 = !o.dive && o.state !== 'sleep' && palmHit(cx, cy, 28).find(q => !q.flee); if (grab1) { grab1.flee = 1; batter(o, 50, true, cx, cy); return true; }
+  if (o.gut > 1) { const loud = o.belly.some(b => b.clock || b.echo); if (tick % (loud ? 8 : BEAT / 2) === 0) makeNoise(loud ? 3 : 6, cx, cy, 30); if (loud ? tick % 42 === 0 : tick % (BEAT / 2) === 0) { loud ? sfx.alarm() : sfx.beat(1); ring({ x: cx, y: cy, r: 60, t: 0, c: '#c4554a' }); } raid.rest = Math.min(raid.rest, 60); if (o.state === 'full') o.state = 'awake'; }
   if (o.state === 'full') { o.vy = Math.min(5, o.vy + .2); o.vx = 0; move(o, TW, TH, 5); return true; } return false;
 }
 function swallow(b) {
@@ -63,7 +63,7 @@ function swallow(b) {
 }
 const hurl = (b, x, y) => { Object.assign(b, { x: x - b.k.w / 2, y: y - b.k.h, vx: (R() - .5) * 4, vy: -2.5 - R(), moved: true, hit: 30, sell: 0, sale: false, thief: null }); if (!loot.includes(b)) loot.push(b); };
 function burst() {
-  const x = foe.x + TW / 2, y = foe.y + TH - 2; foe.on = false; worm.flee = 1; stop = 6; cue({ t: 90, x, y: y - 40, zoom: 1.4, slow: 3, bars: .09, dark: .5 }); P.flash = .4; P.shake = 14; sfx.roar(); sfx.splat(); sfx.boom(22); sfx.sell(); for (let k = 0; k < 4; k++) ring({ x, y: y - 40, r: 80 + k * 50, t: -k * 4, c: k & 1 ? '#fff2cc' : '#8fd8c8' }); note('glutton'); for (let k = 0; k < 5; k++) puff(x + (R() - .5) * 60, y - 20 - R() * 70, 32, .6);
+  const x = foe.x + TW / 2, y = foe.y + TH - 2; foe.on = false; dropReel('orgu', x - 26, y - 20); palms.forEach(q => { if (q.on) q.flee = 1; }); stop = 6; cue({ t: 90, x, y: y - 40, zoom: 1.4, slow: 3, bars: .09, dark: .5 }); P.flash = .4; P.shake = 14; sfx.roar(); sfx.splat(); sfx.boom(22); sfx.sell(); for (let k = 0; k < 4; k++) ring({ x, y: y - 40, r: 80 + k * 50, t: -k * 4, c: k & 1 ? '#fff2cc' : '#8fd8c8' }); note('glutton'); for (let k = 0; k < 5; k++) puff(x + (R() - .5) * 60, y - 20 - R() * 70, 32, .6);
   for (let k = 0; k < 260; k++) toss(x + (R() - .5) * 60, y - R() * 110, (R() - .5) * 8, -1 - R() * 6, k % 3 ? k & 1 ? WATER : STONE : GOLD, k % 3 > 0);
   for (const b of foe.belly) if (b.echo) continue; else if (b.clock) bombs.push({ x, y: y - 12, vx: 1.5, vy: -3, t: RING1 }); else hurl(b, x, y - 6); foe.belly = [];
   addLoot('sun', x, y); hurl(loot[loot.length - 1], x, y - 6); addGood(pickRelic(), x, y - 10, 0); heal(1); pop(x, y - 60, '+', '#cf5a4e', true);

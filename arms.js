@@ -29,7 +29,7 @@ function burnAlong(r, hit, back) {
   for (const q of [...slimes, ...bats]) if (toRay(r, q.x + 4, q.y + 3) < 7) { q.hp -= 60; q.hit = 6; q.awake = true; }
   for (const q of loot) if (!q.keep && q !== P.held && toRay(r, q.x + q.k.w / 2, q.y + q.k.h / 2) < 6 && once(q)) damageLoot(q, .2);
   for (const q of gims) if (q.kind === 'watch' && !q.dead && toRay(r, q.x, q.y) < 9) breakWatch(q);
-  if (worm.on && toRay(r, worm.x, worm.y) < MAW + 5 && once(worm)) hitWorm(55);
+  for (const o of palms) if (o.on && Math.min(toRay(r, o.x, o.y), toRay(r, gripAt(o).x, gripAt(o).y)) < PALM + 4 && once(o)) hitPalm(o, 55);
   if (shop.on && keeper.state !== 'dead' && toRay(r, keeper.x + 9, keeper.y + 8) < 11 && once(keeper)) hitKeeper(80);
   if (r.boss && once(r.boss)) batter(r.boss, 36, false, r.x1, r.y1);
   if (back) everyone(() => { if (!P.dead && !P.inv && toRay(r, P.x + 3, P.y + 5) < 5) { hurt(1, 'beam'); P.vy = -1.8; } });
@@ -60,13 +60,13 @@ function release(x, y) {
   for (const s of slimes) push(s, 8, 6, 62, k => { s.hp -= 90 * k; s.hit = 8; s.awake = true; if (s.beetle) s.flip = 260; }); for (const b of bats) push(b, 7, 5, 70, k => { b.hp -= 80 * k; });
   for (const t of loot) push(t, t.k.w, t.k.h, 46, k => { if (!t.keep) damageLoot(t, k * .28); });
   everyone(() => { P.shake = Math.max(P.shake, clamp(13 - Math.hypot(P.x - x, P.y - y) / 22, 0, 13)); if (!P.dead) push(P, 6, 11, 40, k => { if (k > .3 && !P.inv && !core) hurt(1, 'echo'); }); });
-  if (worm.on && Math.hypot(worm.x - x, worm.y - y) < 48) hitWorm(70); if (shop.on && keeper.state !== 'dead' && Math.hypot(keeper.x + 9 - x, keeper.y + 8 - y) < 44) hitKeeper(90);
+  for (const o of palmHit(x, y, 34)) hitPalm(o, 70); if (shop.on && keeper.state !== 'dead' && Math.hypot(keeper.x + 9 - x, keeper.y + 8 - y) < 44) hitKeeper(90);
   for (const o of [smith, foe]) { const b = o.on && !o.dying && o.state !== 'full' && titanBody(o); if (b && overlap({ x: x - 22, y: y - 22 }, 44, 44, b, b.w, b.h)) batter(o, 52, true, x, y); }
 }
 function stepEchoes() {
   for (let k = echoes.length - 1; k >= 0; k--) {
     const e = echoes[k]; let hit = ++e.t > 95; e.vy += .06; for (let n = 0; n < 3 && !hit; n++) { e.x += e.vx / 3; e.y += e.vy / 3; hit = e.x < 6 || e.y < 6 || e.x > W - 7 || e.y > H - 7 || !!SOLID[m[(e.y | 0) * W + (e.x | 0)]] || slimes.some(s => inBox(e.x, e.y, { x: s.x - 2, y: s.y - 2 }, 12, 10)) || smith.on && !smith.dying && inBox(e.x, e.y, titanBody(smith), titanBody(smith).w, titanBody(smith).h); }
-    // 아귀는 소리째 삼킨다. 배 속에서 울리는 동안 땅벌레가 찾아온다
+    // 아귀는 소리째 삼킨다. 배 속에서 울리는 동안 더듬는 손이 찾아온다
     if (foe.on && foe.state !== 'full' && !foe.dive && inBox(e.x, e.y, titanBody(foe), titanBody(foe).w, titanBody(foe).h)) { echoes.splice(k, 1); rouse(); swallow({ echo: true }); hurtFoe(34, true, e.x, e.y); continue; }
     if (tick & 1) toss(e.x, e.y, (R() - .5) * .6, (R() - .5) * .6, GEM, true); if (hit) { echoes.splice(k, 1); release(e.x, e.y); }
   }

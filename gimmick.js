@@ -56,7 +56,7 @@ const styleHang = [[], [4], [0, 1, 4], [0, 3], [0, 1, 4], [4, 5]];
 function drawDecor(ox, oy) {
   const T = theme, ink = '#0d0a16', dark = css(mix(T.mid, [0, 0, 0], .25)), base = css(mix(T.c[0], T.c[1], .55)), lite = css(T.c[1]), rim = css(T.c[2]);
   for (const q of decor) {
-    const x = q.x - ox, y = q.y - oy; if (x < -50 || x > VW + 50 || y < -90 || y > VH + 90) continue; const anchor = SOLID[m[(q.up ? q.y - 3 : q.y + 2) * W + q.x]]; if (!anchor) continue;
+    const x = q.x - ox, y = q.y - oy; if (x < -50 || x > VW + 50 || y < -90 || y > VH + 90) continue; if (q.old && SOLID[m[(q.y + 2) * W + q.x]]) { drawTrace(q, x, y); continue; } const anchor = !q.old && SOLID[m[(q.up ? q.y - 3 : q.y + 2) * W + q.x]]; if (!anchor) continue;
     const f = (c, a, b, w, h) => { vg.fillStyle = c; vg.fillRect(x + a, y + b, w, h); }, disc = (c, a, b, r) => { vg.fillStyle = c; vg.beginPath(); vg.arc(x + a + .5, y + b + .5, r, 0, 7); vg.fill(); }, sway = Math.sin(tick * .025 + q.x) * 2, v = q.v;
     if (stage === 2) {
       if (v < 3) { const h = Math.min(q.h, 100); f(ink, -8, -h, 17, h); f(base, -6, -h, 13, h); for (const a of [-5, -1, 3]) { f(lite, a, -h, 2, h); f(rim, a, -h, 1, h); } f(ink, -11, -h, 23, 7); f(lite, -10, -h, 21, 5); f(rim, -10, -h + 4, 21, 1); f(ink, -11, -7, 23, 7); f(lite, -10, -6, 21, 6); f(rim, -10, -6, 21, 1); }
