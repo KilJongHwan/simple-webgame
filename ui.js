@@ -60,7 +60,7 @@ function drawMenu() {
 function controls(x, y, u) {
   const list = touch.on
     ? [[X => pad(X, y, 20 * u, 0, -.6), '이동 / 비행'], [X => pad(X, y, 20 * u, .7, .3), '조준 / 드릴'], [X => { g.beginPath(); g.arc(X, y, 19 * u, 0, 7); g.strokeStyle = UI.bone; g.lineWidth = 1.5 * u; g.stroke(); hand(X, y, u * .9, false); }, '잡기'], [X => icon('bomb', X, y, u), '폭탄 / 사용']]
-    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [X => keycap('SPACE', X, y, u), '점프 / 비행'], [X => mouse(X, y, u, false), '드릴'], [X => mouse(X, y, u, true), '잡기'], [X => keycap('E', X, y, u), '폭탄 / 사용']];
+    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [X => keycap('SPACE', X, y, u), '점프 / 비행'], [X => keycap('SHIFT', X, y, u), '구르기'], [X => mouse(X, y, u, false), '드릴'], [X => mouse(X, y, u, true), '잡기'], [X => keycap('E', X, y, u), '폭탄 / 사용']];
   list.forEach(([draw, name], k) => { const X = x + (k - (list.length - 1) / 2) * 122 * u; draw(X); write(name, X, y + 38 * u, 14 * u, UI.bone, 'center'); });
 }
 // 폰에서는 오른쪽 위에 멈춤 표시가 있다

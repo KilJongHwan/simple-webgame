@@ -195,14 +195,14 @@ function gather(S, ox, oy, RW, RH) {
   paintMoon();
   const nearA = near, farA = far, moonA = moonPx, tuftA = tuft, hangA = hang;
   const mod = (v, n) => (v % n + n) % n, spark = mod(7919, 1301);
-  for (let y = 0, o = 0; y < RH; y++) {
+  if (!ARENA.covers(oy)) for (let y = 0, o = 0; y < RH; y++) {
     const SK = sky[clamp((y + fy * .5) * 256 / (RH + 110) | 0, 0, 255)], fr = ((y + fy) % FH) * FW, nr = ((y + ny) % MH) * MW, My = y - my, lit = My >= 0 && My < 100, moon = My * 100 - mx; let f = fx % FW, n = nx % MW, z = mod(ox * 7919 + (y + oy) * 104729, 1301);
     for (let x = 0; x < RW; x++, o++) {
       B[o] = nearA[nr + n] || farA[fr + f] || lit && x >= mx && x < mx + 100 && moonA[moon + x] || (z ? SK : haze);
       if (++f === FW) f = 0; if (++n === MW) n = 0; if ((z += spark) >= 1301) z -= 1301;
     }
   }
-  wake2(B, ox, oy, RW, RH);
+  if (!ARENA.covers(oy)) wake2(B, ox, oy, RW, RH); ARENA.fill(B, ox, oy, RW, RH);
   const tall = depth && SKIN[stage - 1].grow, wide = S.dw, D4 = S.cells4, x0 = ox - PAD, y0 = oy - PAD, none = (255 << 24 | 8) >>> 0;
   // 칸마다 바로 위에서 만난 재료의 줄을 기억해 두고 늘어진 풀의 길이를 잰다
   for (let x = 0; x < wide; x++) { const X = x + x0; if (X < 0 || X >= W) continue; let Y = Math.min(H, y0) - 1; for (let q = 0; q < 24 && Y >= 0 && !m[Y * W + X]; q++) Y--; roof[x] = Math.max(Y, -1); blades[x] = tall ? (stage === 1 ? 1 + tuftA[X] : 0) + (X * 13 + (X >> 2) * 7) % 3 : 0; }

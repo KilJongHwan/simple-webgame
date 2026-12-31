@@ -96,17 +96,17 @@ const THINGS = {
   w: { list: () => [worm], slide: true, fixed: true, keys: ['x', 'y', 'on', 'a', 'flee', 'hit', 'bite', 'seg', 'wake'] },
   q: { list: () => [raid], fixed: true, keys: ['lock', 'heat'] },
   c: { list: () => [cycle], fixed: true, keys: ['t', 'on', 'warn', 'k'] },
-  f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'daze', 'gape', 'gulp', 'act', 'sq', 'hit', 'gut', 'dive', 'imp', 'reel'] },
-  m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor', 'imp', 'next'] },
+  f: { list: () => [foe], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor', 'imp', 'next', 'wind', 'gut', 'dive', 'linked'] },
+  m: { list: () => [smith], slide: true, fixed: true, keys: ['x', 'y', 'vx', 'on', 'state', 'phase', 'hp', 'k', 'met', 'ground', 'face', 'tears', 'kneel', 'dying', 'hit', 'stun', 'walk', 'act', 'at', 'stuck', 'goal', 'floor', 'imp', 'next', 'wind', 'linked'] },
   n: { list: () => [warden], slide: true, fixed: true, keys: ['x', 'y', 'on', 't', 'face'] },
-  v: { list: () => waves, slide: true, keys: ['x', 'y', 's', 'c', 'by', 't', 'all'] },
+  v: { list: () => waves, slide: true, keys: ['x', 'y', 's', 'c', 'by', 't', 'all', 'r', 'tall', 'v'] },
   j: { list: () => jets, slide: true, keys: ['x', 'y', 't', 'by'] },
   d: { list: () => bolts, slide: true, keys: ['x', 'y', 'vx', 'vy', 't', 'by'] },
   h: { list: () => echoes, slide: true, keys: ['x', 'y', 't'] },
   r: { list: () => [altar], fixed: true, keys: ['on', 'x', 'y', 'glow'] },
   i: { list: () => [kit], fixed: true, keys: ['move', 'tool', 'load', 'drill', 'out'] }
 };
-const BODY = ['x', 'y', 'vx', 'vy', 'hp', 'ground', 'dead', 'face', 'step', 'inv', 'fuel', 'jet', 'air', 'burn', 'grind', 'heat', 'jam', 'shake', 'flash', 'seen', 'look'];
+const BODY = ['x', 'y', 'vx', 'vy', 'hp', 'ground', 'dead', 'face', 'step', 'inv', 'fuel', 'jet', 'air', 'burn', 'grind', 'heat', 'jam', 'shake', 'flash', 'seen', 'look', 'roll', 'tuck', 'edge', 'rest'];
 let uid = 0; const idOf = o => o ? o.id || (o.id = ++uid) : 0;
 const small = v => typeof v === 'number' ? r2(v) : v == null ? 0 : Array.isArray(v) ? v.map(small) : typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, Math.round(q * 10) / 10])) : v;
 
@@ -135,7 +135,7 @@ function hear(q) {
   if (q.tap && q.tap in p.tap) { p.tap[q.tap] = 8; return; } if (q.again) { if (listName() === 'over') again(); return; } if (!q.i) return;
   const [seq, bits, ax, ay, d, grab, cx, cy, vw, vh, ack] = q.i.map(fin), a = p.in; out.seq = seq; out.age = 0; if (ack <= out.n) out.ack = Math.max(out.ack, ack); ['l', 'r', 'u', 'dig', 'use', 't', 'on'].forEach((k, n) => { a[k] = bits >> n & 1; });
   const L = Math.hypot(ax, ay) || 1; a.ax = ax / L; a.ay = ay / L; a.d = clamp(d, 0, 400); if (!grab) a.grab = 0; else if (grab !== out.grab) a.grab = 1; out.grab = grab;
-  out.view = [clamp(cx | 0, 0, W - 2), clamp(cy | 0, 0, H - 2), clamp(vw | 0, 100, 420), clamp(vh | 0, 100, 440)];
+  out.view = [clamp(cx | 0, 0, W - 2), clamp(cy | 0, 0, H - 2), clamp(vw | 0, 100, 480), clamp(vh | 0, 100, 440)];
 }
 // 소리는 그 일이 일어난 사람 둘레에서만 들린다
 const LOOP = ['start', 'frame', 'danger', 'clank', 'slide', 'ding', 'hoist']; for (const k in sfx) if (!LOOP.includes(k)) {
@@ -168,7 +168,7 @@ function follow2(q, bin) {
   if (q.relics != null) { [relics, curses].forEach((set, n) => { set.clear(); for (const r of q.relics.split('|')[n].split(',')) if (r) set.add(r); }); refresh(); }
   const [md, sT, rT, mo, to, bc, no, by, eye, mad] = q.now; wanted = mad; stageT = sT; runT = rT; money = mo; total = to; bombCount = bc; noise = no; killer = by; keeper.eye = eye < 0 ? null : team[eye]; if (!keeper.rays) keeper.rays = null;
   q.men.forEach((v, n) => {
-    const p = team[n], o = {}; BODY.forEach((k, i) => { o[k] = v[i]; }); const [held, body, ax, ay, d, beam, dig, gaze, rip, hook] = v.slice(BODY.length); p.gaze = gaze ? { t: gaze[0], hue: gaze[1], rays: gaze.slice(2).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })) } : null; p.rip = rip ? { o: rip[0] ? smith : foe, x: rip[1], y: rip[2], u: rip[3] } : null; if (p !== me) p.hook = hook ? { x: hook[0], y: hook[1] } : null; p.held = byId(loot, held); p.body = byId(loot, body); p.beam = beam ? { x: beam[0], y: beam[1], on: !!beam[2], hard: !!beam[3] } : null; for (const k of ['hp', 'dead', 'burn', 'heat', 'jam', 'seen', 'look']) p[k] = o[k];
+    const p = team[n], o = {}; BODY.forEach((k, i) => { o[k] = v[i]; }); const [held, body, ax, ay, d, beam, dig, gaze, rip, hook] = v.slice(BODY.length); p.gaze = gaze ? { t: gaze[0], hue: gaze[1], rays: gaze.slice(2).map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })) } : null; p.rip = rip ? { o: rip[0] ? smith : foe, x: rip[1], y: rip[2], u: rip[3] } : null; if (p !== me) p.hook = hook ? { x: hook[0], y: hook[1] } : null; p.held = byId(loot, held); p.body = byId(loot, body); p.beam = beam ? { x: beam[0], y: beam[1], on: !!beam[2], hard: !!beam[3] } : null; for (const k of ['hp', 'dead', 'burn', 'heat', 'jam', 'seen', 'look', 'edge']) p[k] = o[k];
     if (p !== me) { const far = p.tx == null || Math.hypot(p.x - o.x, p.y - o.y) > 60, x = p.x, y = p.y; Object.assign(p, o, { tx: o.x, ty: o.y }); if (!far) { p.x = x; p.y = y; } Object.assign(p.in, { ax, ay, d, dig }); return; }
     if (o.hp < own.hp) buzz(40); own.hp = o.hp; p.shake = Math.max(p.shake, o.shake); p.flash = Math.max(p.flash, o.flash); p.grind = input.dig ? o.grind : 0; if (o.inv > p.inv + 5 || !o.inv) p.inv = o.inv; if (p.dead) return; if (p.held) touch.wait = 0;
     // 그때 내가 있던 자리와 방장이 계산한 자리의 차이만큼만 고친다

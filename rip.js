@@ -7,9 +7,7 @@ const WHO = { smith: ['종을 녹인 자', '바르단', '#ff6a2a'], glutton: ['�
 // 지금 줄을 걸 수 있는 자리
 function gap(o) {
   if (!o.on || o.state !== 'awake' || o.dying) return null;
-  if (o === smith) { const id = o.kneel > 0 ? 'ironheart' : o.phase === 1 && o.stun > 0 ? o.tears ? 'breastplate' : 'pauldron' : '', [u, v] = id === 'pauldron' ? [18, -58] : id === 'breastplate' ? [18, -52] : [13, -54]; return id && { o, id, x: o.x + SMW / 2 + o.face * u, y: o.y + SMH + v }; }
-  if (o.gape > 0) { const a = mouthAt(); return { o, id: 'deadbell', x: a.x, y: a.y }; }
-  return o.phase === 1 && o.reel > 0 ? { o, id: 'lantern', ...spotOn(o, FOEW, FOEH, 40, 2) } : null;
+  return o.kin.gap(o) || null;
 }
 function gapAt() {
   const { gx, gy, ax, ay, d } = aim(), free = thumb() && !aimed(); let best = null, bestD = 24;
@@ -19,7 +17,7 @@ function gapAt() {
 function hookOn() { if (P.rip) return true; const s = gapAt(); if (!s) return false; P.rip = { o: s.o, id: s.id, t: 0 }; sfx.grab(); sfx.block(); P.shake = Math.max(P.shake, 2); return true; }
 function stepRip() {
   const r = P.rip; if (!r) return; const o = r.o, s = gap(o); if (!P.in.grab || P.dead || P.held) { P.rip = null; return; }
-  const from = Math.sign(P.x + 3 - o.x - (o === smith ? SMW : FOEW) / 2) || 1;
+  const from = Math.sign(P.x + 3 - o.x - (o === smith ? TW : TW) / 2) || 1;
   if (!s || s.id !== r.id) { P.rip = null; P.in.grab = 0; if (!o.on || o.dying) return; P.vx = -from * 4.4; P.vy = -3.4; P.inv = Math.max(P.inv, 40); P.shake = 7; sfx.roar(); sfx.crack(3); return; }
   const dx = P.x + 3 - s.x, dy = P.y + 5 - s.y, d = Math.hypot(dx, dy) || 1, need = PIECE[s.id].need, wish = P.in.r - P.in.l, hard = wish && wish === from; r.t++; r.x = s.x; r.y = s.y;
   o.k += (hard ? 1.5 : .4) * (1 + lv.power * .15); const u = Math.min(1, o.k / need); r.u = u;
