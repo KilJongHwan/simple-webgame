@@ -1,11 +1,11 @@
 'use strict';
 // 층마다 주어진 시간(초), 몬스터, 소리를 크게 내면 오는 것, 문을 지키는 보스. 보스는 짝수 층에 있다
 const LEVELS = {
-  1: { time: 300, mobs: ['slime', 'bat'], hunter: 'worm', boss: '' },
-  2: { time: 300, mobs: ['slime', 'bat', 'spider'], hunter: 'worm', boss: 'glutton' },
-  3: { time: 300, mobs: ['bat', 'spider', 'beetle'], hunter: 'flock', boss: '' },
-  4: { time: 330, mobs: ['slime', 'bat', 'beetle'], hunter: 'flock', boss: 'smith' },
-  5: { time: 330, mobs: ['slime', 'bat', 'spider', 'beetle'], hunter: 'flock', boss: '' }
+  1: { time: 300, mobs: ['slime', 'bat'], boss: '' },
+  2: { time: 300, mobs: ['slime', 'bat', 'spider'], boss: 'glutton' },
+  3: { time: 300, mobs: ['bat', 'spider', 'beetle'], boss: '' },
+  4: { time: 330, mobs: ['slime', 'bat', 'beetle'], boss: 'smith' },
+  5: { time: 330, mobs: ['slime', 'bat', 'spider', 'beetle'], boss: '' }
 };
 const level = () => LEVELS[depth] || LEVELS[1];
 

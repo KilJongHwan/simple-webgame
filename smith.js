@@ -1,12 +1,4 @@
 'use strict';
-// ---------- 드론 떼: 천공기가 없는 층에서 큰 소리를 내면 몰려온다. 부를수록 무장 드론이 늘어난다 ----------
-let flockRest = 0;
-function stepFlock() {
-  if (flockRest > 0) { flockRest--; return; } if (level().hunter !== 'flock' || noise < 99 || smith.on && smith.state === 'awake') return; // 바르단이 깨어 있으면 드론도 물러나 있다
-  flockRest = 900; noise = 40; raid.heat = 420; raid.calls++; flyIn(ear.x, ear.y, 5 + depth, false); flyIn(ear.x, ear.y, Math.min(raid.calls, GUNNERS - bats.filter(b => b.gun).length), true);
-  sfx.roar(); setTimeout(() => sfx.screech(), 250); P.shake = Math.max(P.shake, 6); ring({ x: ear.x, y: ear.y, r: 150, t: 0, c: '#8a5fb0' });
-}
-
 // ---------- 순찰 기갑: 등껍질이 단단해 한 번 밟으면 뒤집히고, 뒤집힌 채로 밟혀야 죽는다 ----------
 function stepBeetle(s, dx, dy, d) {
   if (s.flip > 0) s.flip--;

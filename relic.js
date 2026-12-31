@@ -80,11 +80,10 @@ function stepKeeper() {
     o.eye = o.state === 'open' && taking ? lure || who : null; if (o.eye && Math.hypot(P.vx, P.vy) > .45 && (!lure || tick % 5 === 0) && ++o.see > 7) rage();
     P = me; return;
   }
-  o.eye = null; // 화난 주인은 벽을 뚫고 천천히 쫓아오며 광선을 쏜다. 그 소리가 천공기도 부른다
+  o.eye = null; // 화난 주인은 벽을 뚫고 천천히 쫓아오며 광선을 쏜다. 그 소리가 더듬는 손도 부른다
   o.t++; const sp = o.gun === 'rest' ? 1 + depth * .06 : .25, hold = d < 58 ? -.4 : 1; o.vx += (dx / d * sp * hold - o.vx) * .06; o.vy += (dy / d * sp * hold - o.vy) * .06; if (o.t < 40) { o.vx = 0; o.vy = 0; o.aim = Math.atan2(dy, dx); o.gt = 60; }
   o.x = clamp(o.x + o.vx, 8, W - 28); o.y = clamp(o.y + o.vy, 8, H - 26); if (o.t >= 40 && d < 250) shootEyes(o); else o.rays = null;
   plow(o);
-  if (worm.on && Math.hypot(worm.x - o.x - 9, worm.y - o.y - 7) < MAW + 9 && !o.hit) { o.hp -= 90; o.hit = 40; }
   if (!P.dead && !P.inv && !o.cd && o.t > 50 && overlap(P, 6, 11, o, 18, 15)) { o.cd = 60; hurt(1, 'keeper'); P.vx = Math.sign(dx || 1) * 3.4; P.vy = -2.6; o.vx *= -1; o.vy *= -1; }
   if (o.hp <= 0) {
     o.state = 'dead'; dropTool('lens', o.x + 9, o.y + 8, { n: EYE_SHOTS, hue: stage - 1 }); cue({ t: 60, x: o.x + 9, y: o.y + 7, zoom: 1.4, slow: 3, dark: .5 }); sfx.splat(); P.shake = 10; for (let k = 0; k < 60; k++) toss(o.x + 9, o.y + 7, (R() - .5) * 6, -R() * 4, k % 3 ? GOLD : GEM);

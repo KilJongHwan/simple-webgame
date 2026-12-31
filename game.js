@@ -97,7 +97,7 @@ function explode(cx, cy, r) {
   for (const s of slimes) push(s, 8, 6, f => { s.hp -= f * 70; s.hit = 6; s.awake = true; });
   for (const b of bats) push(b, 7, 5, f => { b.hp -= f * 40; });
   for (const t of loot) push(t, t.k.w, t.k.h, f => damageLoot(t, f * .3));
-  if (worm.on && Math.hypot(worm.x - cx, worm.y - cy) < r * 2.2) hitWorm(55);
+  for (const o of palmHit(cx, cy, r * 2.2 - PALM)) hitPalm(o, 55);
   P = me;
 }
 
@@ -119,10 +119,11 @@ function fillRooms() {
   const th = now; loot.length = 0; let k = rnd(5), egg = false; const hid = rooms.filter(r => r.kind === 'vault'), open1 = rooms.filter(r => r.kind !== 'vault'), spots = depth === 1 && open1.length ? open1 : hid.length ? hid : rooms, gift = spots[rnd(spots.length)];
   const box = depth === 1 ? rooms.find(r => r !== gift && r.kind === 'vault') || rooms.find(r => r !== gift && r.kind === 'side') || rooms.find(r => r !== gift) : null; // 오르골은 첫 층에만 있다
   const holy = depth % 2 && depth < FLOORS ? placeOffer(open1.filter(r => r !== gift && r !== box)) : null;
+  const tape = tapeHere(), nook = tape && (rooms.find(r => r.kind === 'side' && r !== gift && r !== box && r !== holy) || rooms.find(r => r !== gift && r !== box && r !== holy)); if (nook) dropReel(tape, nook.x, nook.y - 4);
   for (const r of rooms) {
-    if (r === holy) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
+    if (r === holy || r === nook) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
     let n = r.kind === 'vault' ? th.vault[rnd(3)] : r.kind === 'path' ? (R() < .7 ? 'vase' : 'crown') : th.loot[k++ % th.loot.length];
-    if (n === 'egg' && level().hunter !== 'worm') n = 'idol'; if (n === 'egg' && egg) n = 'sun'; if (n === 'egg') egg = true;
+    if (n === 'egg' && egg) n = 'sun'; if (n === 'egg') egg = true;
     if (r === gift) { addGood(pickRelic(), r.x, r.y, 0); continue; } // 맵마다 유물 하나는 공짜로 숨어 있다
     addLoot(n, r.x, r.y);
   }
@@ -144,7 +145,7 @@ function damageLoot(t, part) {
   if (t.v > 0) { sfx.crack(part); return; }
   spill(t, x, y); if (has('cracker')) shock(x, y, 56, 60); sfx.shatter(); P.shake = Math.max(P.shake, 5); for (let q = 0; q < 50; q++) toss(x, y, (R() - .5) * 6, -R() * 4, q & 1 ? GLASS : BRICK, true);
 }
-// 들고 있는 동안의 능력. 해골은 stepMobs, 금불상은 hurt, 알은 stepWorm 에서 처리한다
+// 들고 있는 동안의 능력. 해골은 stepMobs, 금불상은 hurt, 알은 stepPalms 에서 처리한다
 function power(t, cx, cy) {
   if (t.name === 'crown') for (let k = 0; k < 60; k++) { // 벽 속의 금과 보석을 끌어당긴다
     const a = R() * 6.283, r = Math.sqrt(R()) * 62, X = (P.x + 3 + Math.cos(a) * r) | 0, Y = (P.y + 5 + Math.sin(a) * r) | 0; if (X < 4 || Y < 4 || X >= W - 4 || Y >= H - 4) continue;
@@ -183,7 +184,7 @@ function stepLoot() {
     if ((t.sale || inExit(cx, cy) && t.moved && !t.keep) && !lifted) {
       if (++t.sell > 18) {
         if (curses.has('glass')) t.v *= 2;
-        if (t.name === 'egg') { noise = 100; worm.rest = 0; ear.lock = 0; ear.x = P.x + 3; ear.y = P.y + 5; ear.age = 0; }
+        if (t.name === 'egg') { noise = 100; raid.rest = 0; ear.lock = 0; ear.x = P.x + 3; ear.y = P.y + 5; ear.age = 0; }
         money += t.v; total += t.v; hauled.push(t.name); pop(cx, t.y - 8, '+' + won(t.v), '#e3c486', true); sfx.sell(); buzz(30); P.shake = Math.max(P.shake, 3);
         for (let k = 0; k < 40; k++) toss(cx, cy, (R() - .5) * 5, -1 - R() * 4, GOLD, true);
         loot.splice(q, 1); continue;
@@ -229,7 +230,7 @@ function stepLoot() {
     if (sp > (lifted ? 1.3 : 2)) {
       for (const s of slimes) if (s.hit <= 0 && overlap(t, w, h, s, 8, 6)) { stop = 3; s.hp -= Math.max(14, sp * mass * 9) * might(); s.hit = 10; s.awake = true; s.vx += clamp(t.vx * 1.3, -4, 4); s.vy -= 1.6; P.shake = Math.max(P.shake, 3); sfx.stomp(); if (frag > .5) damageLoot(t, .04 * frag); }
       for (const b of bats) if (b.load !== t && overlap(t, w, h, b, 7, 5)) b.hp = 0;
-      if (worm.on && t.moved && worm.hit <= 0 && Math.hypot(worm.x - cx, worm.y - cy) < MAW + 6) { hitWorm(sp * mass * 7); damageLoot(t, .1 * frag); }
+      if (t.moved) for (const o of palmHit(cx, cy, 6)) if (o.hit <= 0) { hitPalm(o, sp * mass * 7); damageLoot(t, .1 * frag); }
     }
   }
   P = me;
@@ -287,7 +288,7 @@ function drill(gx, gy, ax, ay) {
   const bite = o => { P.heat += .25; P.inv = Math.max(P.inv, 8); if (tick % 4 === 0) { sfx.bite(); P.shake = Math.max(P.shake, 2); toss(o.x + 4, o.y + 3, ax * 2 + (R() - .5) * 3, -1 - R() * 2, o.c || BRICK, true); } };
   for (const s of slimes) if (near(s, 8, 6)) { s.hp -= s.beetle && !s.flip ? v * .25 : v; s.hit = 2; s.awake = true; s.hang = false; s.vx = clamp(s.vx + ax * .5, -2.8, 2.8); if (s.hop < 14) s.hop = 14; bite(s); }
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
-  if (worm.on && near({ x: worm.x - MAW, y: worm.y - MAW }, MAW * 2, MAW * 2)) hitWorm(1 * might(), true);
+  for (const o of palms) if (o.on && [o, gripAt(o)].some(c => near({ x: c.x - PALM, y: c.y - PALM }, PALM * 2, PALM * 2))) { hitPalm(o, 1 * might(), true); if (tick % 4 === 0) sfx.bite(); }
   for (const o of [smith, foe]) { const b = o.on && !o.dying && !o.dive && titanBody(o); if (b && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, b, b.w, b.h)) grind(o, v, tx, ty, ax); }
   if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
@@ -304,8 +305,8 @@ function perish() {
 }
 function lieDown() {
   const b = P.body; P.inv = 0; if (P.dead === LAST) { const s = killer === 'spike' ? 0 : 1; b.vx = P.vx * s; b.vy = s ? Math.min(P.vy, -1.6) : 0; b.av = s * .16 * (Math.sign(P.vx) || P.face); }
-  // 천공기는 문 것을 땅속으로 끌고 간다
-  if (killer === 'worm' && worm.on) Object.assign(b, { x: worm.x + Math.cos(worm.a) * 14 - 5, y: worm.y + Math.sin(worm.a) * 14 - 3, vx: 0, vy: 0, ang: worm.a, av: 0 });
+  // 더듬는 손은 쥔 것을 땅속으로 데려간다
+  if (b.by && b.by.on) { const c = gripAt(b.by); Object.assign(b, { x: c.x - 5, y: c.y - 3, vx: 0, vy: 0, ang: b.by.a, av: 0 }); }
   P.x = b.x + 2; P.y = b.y - 4; if (--P.dead <= 0) endRun();
 }
 function standUp(p, hp) {
@@ -403,82 +404,6 @@ function stepTraps() {
   P = me;
 }
 
-// ---------- 천공기: 마지막으로 들은 소리를 향해 땅을 뚫고 온다. 같은 층에서 다시 부를수록 단단하고 빨라진다 ----------
-const MAW = 14, WARMUP = 80, worm = { on: false, x: 0, y: 0, a: 0, seg: [], flee: 0, quiet: 0, hp: 100, hit: 0, bite: 0, rest: 0, wake: 0, fed: 0, gut: [] };
-const angryEgg = () => loot.find(t => t.name === 'egg' && t.moved);
-function callWorm() {
-  const side = R() < .5 ? -1 : 1, x = clamp(ear.x + side * 230, 20, W - 20), y = ear.y + 110 < H - 16 ? ear.y + 110 : ear.y - 150;
-  Object.assign(worm, { on: true, x, y, a: Math.atan2(ear.y - y, ear.x - x), flee: 0, quiet: 0, pass: 0, over: 0, hp: 170 + raid.calls * 50, hit: 0, bite: 0, fed: 0, gut: [] }); raid.calls++;
-  worm.seg = Array.from({ length: 26 }, () => ({ x, y })); sfx.roar(); P.shake = Math.max(P.shake, 9);
-}
-function hitWorm(v, soft) {
-  worm.hp -= v; worm.hit = soft ? 2 : 14; if (worm.hp > 0 || worm.flee) return;
-  worm.flee = 1; sfx.roar(); P.shake = 12; for (let k = 0; k < 40; k++) toss(worm.x, worm.y, (R() - .5) * 5, -R() * 4, k & 1 ? GEM : GOLD);
-  // 부서지면 삼킨 보물을 토한다
-  for (const t of worm.gut.splice(0)) loot.push(Object.assign(t, { x: worm.x - t.k.w / 2, y: worm.y - t.k.h / 2, vx: (R() - .5) * 4, vy: -2 - R() * 2, hit: 30, moved: true }));
-}
-// 입이 지나간 자리의 땅을 갈아 낸다
-function gnaw() {
-  const r = MAW - 1;
-  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-    const X = (worm.x + x) | 0, Y = (worm.y + y) | 0; if (x * x + y * y > r * r || X < 3 || X >= W - 3 || Y < 4 || Y >= H - 3) continue;
-    const i = Y * W + X, c = m[i]; if (c === EMPTY || c === BEDROCK || isLiquid(c) || isGas(c)) continue;
-    const ore = c === GEM || c === GOLD; if (ore || R() < .05) toss(X, Y, (R() - .5) * 3, -R() * 2.5, c, !ore); put(i, EMPTY);
-  }
-  crumbs(worm.x, worm.y, r + 3, 90);
-}
-function stepWorm() {
-  ear.age++; if (ear.lock > 0) ear.lock--; noise = Math.max(curses.has('gaze') ? 42 : 0, noise - .055);
-  const egg = angryEgg(); if (egg) { noise = Math.max(noise, 70); if (!ear.lock) { ear.x = egg.x + 5; ear.y = egg.y + 6; } }
-  if (!worm.on) {
-    if (worm.wake > 0) { noise = Math.max(noise, 90); everyone(() => { P.shake = Math.max(P.shake, 3.4 - worm.wake * .03); }); if (--worm.wake === 0) callWorm(); }
-    else if (worm.rest > 0) worm.rest--; else if (level().hunter === 'worm' && (noise > 99 || egg)) { worm.wake = WARMUP; sfx.alarm(); sfx.roar(); }
-    P = me; return;
-  }
-  if (lesson.on) { P = me; return; } if (worm.hit > 0) worm.hit--; if (worm.bite > 0) worm.bite--;
-  const keep = egg && holders(egg)[0], ally = !!keep; if (!worm.flee) everyone(() => { P.shake = Math.max(P.shake, clamp(3.6 - Math.hypot(P.x + 3 - worm.x, P.y + 5 - worm.y) / 65, 0, 3.6)); }); if (ally) P = keep; else whom(worm.x, worm.y);
-  const px = P.x + 3, py = P.y + 5, dp = Math.hypot(px - worm.x, py - worm.y), top = 16;
-  // 입에 닿은 몬스터는 갈려 나가고, 진동에 둘레의 것들이 깬다
-  for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x + 4 - worm.x, o.y + 3 - worm.y); if (d < MAW + 4) o.hp = 0; else if (d < 90 && tick % 20 === 0) o.awake = true; }
-  // 알을 들고 있으면 물지 않고 곁을 돌며 가까운 몬스터를 먹는다
-  if (ally) {
-    let prey = null, best = 130; for (const o of [...slimes, ...bats]) { const d = Math.hypot(o.x - px, o.y - py); if (d < best) { best = d; prey = o; } }
-    ear.x = prey ? prey.x + 4 : px + Math.cos(tick * .025) * 72; ear.y = prey ? prey.y + 3 : py + Math.sin(tick * .025) * 56; worm.quiet = 0;
-  }
-  let tx = ear.x, ty = Math.max(ear.y, top);
-  if (worm.flee) { worm.flee++; tx = worm.x + (worm.x < px ? -80 : 80); ty = H + 200; }
-  else {
-    const d = Math.hypot(tx - worm.x, ty - worm.y);
-    // 소리 난 자리를 덮치고 지나갔다가, 새 소리가 없어도 세 번 훑고서야 돌아간다
-    if (ear.age <= 25) { worm.pass = 0; worm.over = 0; } else if (noise < 60) worm.quiet++;
-    if (worm.over > 0) { worm.over--; tx = worm.x + Math.cos(worm.a) * 60; ty = Math.max(top, worm.y + Math.sin(worm.a) * 60); }
-    else if (d < 18 && !egg && ear.age > 25) { worm.over = 60; if (++worm.pass >= 3) worm.flee = 1; }
-    if (worm.quiet > 620) worm.flee = 1;
-  }
-  const want = Math.atan2(ty - worm.y, tx - worm.x), diff = Math.atan2(Math.sin(want - worm.a), Math.cos(want - worm.a)), near = !worm.flee && Math.hypot(tx - worm.x, ty - worm.y) < 80 && Math.abs(diff) > .7, sp = worm.flee ? 2.7 : Math.min(2.2, 1.4 + stage * .09 + (raid.calls - 1) * .15) * (near ? .6 : 1);
-  worm.a += clamp(diff, near ? -.075 : -.05, near ? .075 : .05) + Math.sin(tick * .11) * .018; worm.x = clamp(worm.x + Math.cos(worm.a) * sp, 8, W - 8); worm.y = Math.max(top - 6, worm.y + Math.sin(worm.a) * sp);
-  if (worm.flee > 40 && (dp > 380 || worm.y > H + 60 || worm.flee > 420)) { worm.on = false; worm.rest = egg ? 360 : 700 - depth * 70; noise = egg ? 70 : 25; P = me; return; }
-  let q = { x: worm.x, y: worm.y };
-  for (const s of worm.seg) { const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 8) { s.x = q.x + dx / d * 8; s.y = q.y + dy / d * 8; } q = s; }
-  gnaw();
-  if (tick % 7 === 0 && dp < 200) for (let k = 0; k < 4; k++) { // 가까이 오면 천장에서 흙이 떨어진다
-    const X = clamp((px + (R() - .5) * 170) | 0, 4, W - 5); let Y = clamp(py | 0, 6, H - 6), u = 0; while (u++ < 60 && Y > 5 && !SOLID[m[Y * W + X]]) Y--;
-    if (SOLID[m[Y * W + X]] && !SOLID[m[(Y + 1) * W + X]]) toss(X, Y + 1, 0, 0, SAND, true);
-  }
-  if (worm.flee) { P = me; return; }
-  // 길에 놓인 보물을 삼킨다. 부수기 전에는 돌아오지 않는다
-  if (!ally) for (let k = loot.length - 1; k >= 0; k--) {
-    const t = loot[k]; if (t.name === 'egg' || Math.hypot(t.x + t.k.w / 2 - worm.x, t.y + t.k.h / 2 - worm.y) > MAW + 3) continue;
-    if (t.keep || t.price || t.mate != null || holders(t).length) { t.vx += Math.cos(worm.a) * 1.2; t.vy -= .9; continue; }
-    loot.splice(k, 1); if (t.thief) { t.thief.load = null; t.thief = null; } worm.gut.push(t); pop(worm.x, worm.y - 16, '-' + won(t.v), '#cf5a4e', true); sfx.shatter();
-  }
-  if (egg && !ally && Math.hypot(egg.x + 5 - worm.x, egg.y + 6 - worm.y) < MAW + 3) { loot.splice(loot.indexOf(egg), 1); worm.flee = 1; sfx.roar(); P = me; return; } // 알을 되찾으면 돌아간다
-  // 한 번 물고도 멈추지 않는다. 두 번 물면 돌아간다
-  if (!ally && !P.dead && !P.inv && !worm.bite && dp < MAW + 2) { worm.bite = 130; P.held = null; P.in.grab = 0; P.vx = Math.cos(worm.a) * 4.6; P.vy = -3.4; hurt(2, 'worm'); sfx.roar(); worm.over = 70; if (++worm.fed > 1) worm.flee = 1; } P = me;
-}
-// 천공기가 가까울수록 커지는 심장 소리
-const hum = () => sfx.danger(mode === 'play' && worm.on && !worm.flee ? clamp(1.15 - Math.hypot(me.x + 3 - worm.x, me.y + 5 - worm.y) / 260, .12, 1) : 0);
-
 // ---------- 감지기, 집게 기계, 회수 드론: 조용하면 꺼져 있다 ----------
 const slimes = [], bats = [];
 function spawnMobs() {
@@ -541,9 +466,10 @@ function stepMobs() {
 
 // ---------- 판의 흐름 ----------
 function startStage() {
-  if (lesson.on) buildLesson(); else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeFoe(); placeSmith(); flockRest = 0; resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
+  reels.length = 0;
+  if (lesson.on) buildLesson(); else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeTraces(); placeFoe(); placeSmith(); resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
-  clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; worm.on = false; worm.rest = worm.wake = 0; ear.lock = 0; killer = ''; lost = 0;
+  clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
   for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, roll: 0, rest: 0, edge: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
   touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;
@@ -655,6 +581,7 @@ function steer() {
   if (touch.on && mode === 'play' && !covered()) { if (!P.held && touch.grab < 0 && !(touch.wait > 0)) input.grab = 0; const a = touch.aim; input.mx = .5 + (a.on ? a.x * .38 : P.face * .12); input.my = .5 + (a.on ? a.y * .38 : 0); }
 }
 function step() {
+  if (tale.on) { if (!portrait()) stepTale(); return; }
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
   if (stop > 0) { stop--; if (role === 'solo') return; }
   if (lift.on) { stepLift(); return; }
@@ -662,7 +589,7 @@ function step() {
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
   if (mode === 'win') { stepScene(); return; } if (mode === 'over') { hum(); stepParts(); fade(); calm(); return; }
-  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepWorm(); stepFoe(); stepSmith(); stepFlock(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
+  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepReels(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepPalms(); stepFoe(); stepSmith(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());
   for (const j of booms.splice(0)) explode(j % W, j / W | 0, 11);
