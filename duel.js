@@ -1,5 +1,5 @@
 'use strict';
-// ---------- 두 거신이 함께 쓰는 싸움의 뼈대: 연속기, 무기 판정, 자세, 걸음, 그리기 ----------
+// ---------- 보스들이 함께 쓰는 싸움의 뼈대: 연속기, 무기 판정, 자세, 걸음, 그리기 ----------
 // 보스마다 다른 것은 o.kin 에 모은다. by 이름, tech 기술, hops 뛰기, runs 돌진, arts 따로 움직이는 기술, strings 연속기, stand 자세, ways 기술의 두 자세
 // 빈틈에 때리면 충격(imp)이 쌓이고, 가득 차면 무너진다(stun, 마지막 국면은 kneel). 그때만 줄을 걸어 몸의 일부를 뜯을 수 있다
 const TW = 26, TH = 34, REEL = 190, TALL = 1.7, GLINT = 15, NEAR = 74, MID = 178, IRON = ['#6f7a96', '#343a50', '#161824', '#08080e'], MOLTEN = ['#fffbe0', '#ffc24a', '#f4561c', '#74120c'];
@@ -11,7 +11,7 @@ function settle(o) {
   for (const l of [decor, lamps, gims, suns]) for (let k = l.length - 1; k >= 0; k--) if (inHall(l[k].y)) l.splice(k, 1); Object.assign(o, FRESH, { string: [], x: e.x - TW / 2, y: e.y - TH, face: e.x > W / 2 ? -1 : 1 }); return true;
 }
 // 무기가 닿는 몸통. 네발일 때는 낮고 길다
-function titanBody(o) { const x = o.x + TW / 2, y = o.y + TH; if (o.kneel > 0 || o.stun > 0 || o.state === 'sleep') return { x: x - 42, y: y - 100, w: 84, h: 100 }; return o.phase === 2 ? { x: x - 60, y: y - 92, w: 120, h: 92 } : { x: x - 34, y: y - 138, w: 68, h: 138 }; }
+function titanBody(o) { if (o.kin.body) return o.kin.body(o); const x = o.x + TW / 2, y = o.y + TH; if (o.kneel > 0 || o.stun > 0 || o.state === 'sleep') return { x: x - 42, y: y - 100, w: 84, h: 100 }; return o.phase === 2 ? { x: x - 60, y: y - 92, w: 120, h: 92 } : { x: x - 34, y: y - 138, w: 68, h: 138 }; }
 function rouseTitan(o) { if (o.state !== 'sleep') return; o.state = 'awake'; o.calm = 0; o.cd = 50; o.safe = 0; sfx.roar(); P.shake = Math.max(P.shake, 6); note(o.kin.by); entrance(o, TW, TH, WHO[o.kin.by]); }
 // 보스는 자기가 낸 소리를 쫓지 않는다
 function ownNoise(v, x, y) { const was = { ...ear }; makeNoise(v, x, y); Object.assign(ear, was); }
@@ -23,6 +23,7 @@ const quake = (x, v) => everyone(() => { P.shake = Math.max(P.shake, clamp(v - M
 // ---------- 때리기: 무기가 실제로 지나간 자리만 맞는다 ----------
 // 지금 자세에서 위험한 선분 [x0, y0, x1, y1, 굵기]
 function edgeOf(o, M) {
+  if (o.kin.edge) return o.kin.edge(o);
   const b = o.rig.p, cx = o.x + TW / 2, fy = o.y + TH, at = (x, y) => [cx + o.face * TALL * x, fy + TALL * y], c = Math.cos(b[12]), s = Math.sin(b[12]), line = (x0, y0, x1, y1, r) => [...at(x0, y0), ...at(x1, y1), r];
   if (M.part === 'butt') return line(b[4] - c * 8, b[5] - s * 8, b[4] - c * 25, b[5] - s * 25, 11); if (M.part === 'foot') return line(b[8] - 4, b[9] - 4, b[8] + 14, b[9] - 2, 9); if (M.part === 'claw') return line(b[4] - 6, b[5] - 12, b[4] + 11, b[5] + 4, 15);
   return o.kin.blade && o.phase > 2 ? line(b[4] + c * 10, b[5] + s * 10, b[4] + c * 80, b[5] + s * 80, 6) : line(b[4] + c * 60 + s * 20, b[5] + s * 60 - c * 20, b[4] + c * 60 - s * 24, b[5] + s * 60 + c * 24, 20);
@@ -49,7 +50,7 @@ function tollAt(o, x, y, c) { waves.push({ x, y, s: 0, c, by: o.kin.by, t: 100, 
 function reelTitan(o) { // 자세가 무너진다
   Object.assign(o, { imp: 100, act: '', at: 0, stuck: 0, goal: null, string: [], vx: 0, k: 0 }); if (o.phase > 2) o.kneel = REEL + 30; else o.stun = REEL; stop = 9; quake(o.x, 9); sfx.stomp(); sfx.slam(1); sfx.toll(); ring({ x: o.x + TW / 2, y: o.y, r: 110, t: 0, c: '#fff0c0' }); puff(o.x + TW / 2, o.y + TH - 4, 34, .5); cue({ t: 40, x: o.x + TW / 2, y: o.y - 30, zoom: 1.2, slow: 3, dark: .35 });
 }
-function stagger(o, v) { if (o.stun > 0 || o.kneel > 0 || o.phase === 2) return; o.calm0 = 0; o.imp += v; if (o.imp >= 100) reelTitan(o); }
+function stagger(o, v) { if (o.stun > 0 || o.kneel > 0 || o.phase === 2) return; o.calm0 = 0; o.imp += v * (o.kin.firm || 1); if (o.imp >= 100) reelTitan(o); }
 // breaks: 메아리처럼 갑옷째 흔드는 충격
 function batter(o, v, breaks, x, y) {
   if (!o.on || o.dying || o.dive || cine.hold) return; if (o.state === 'sleep') { rouseTitan(o); return; } for (let k = 0; k < (v > 5 ? 22 : 1); k++) toss(x, y, (R() - .5) * 6, -1 - R() * 3, o.kin.grit, true); o.hit = v > 5 ? 7 : 2; if (v > 5) { P.shake = Math.max(P.shake, 6); sfx.stomp(); sfx.boom(8); stop = 4; if (o.rig) { o.rig.v[2] -= .05; o.rig.v[3] -= .09; } }
@@ -63,7 +64,7 @@ function grind(o, v, x, y, ax) {
 }
 // ---------- 판단 ----------
 function stepTitan(o) {
-  if (!o.on) return; think(o); if (o.on) poseTitan(o); const M = o.kin.tech[o.act]; if (o.on && M && M.live && M.dmg && !M.wave && !o.kin.arts[o.act] && o.at > o.wind && o.at <= o.wind + M.live + 1) strike(o, M); else o.edge0 = null; P = me;
+  if (!o.on) return; think(o); if (o.on) (o.kin.pose || poseTitan)(o); const M = o.kin.tech[o.act]; if (o.on && M && M.live && M.dmg && !M.wave && !o.kin.arts[o.act] && o.at > o.wind && o.at <= o.wind + M.live + 1) strike(o, M); else o.edge0 = null; P = me;
 }
 function think(o) {
   const cx = o.x + TW / 2, fy = o.y + TH, cy = fy - 20; whom(cx, cy); const near = Math.hypot(P.x + 3 - cx, P.y + 5 - cy); if (o.hit > 0) o.hit--; if (o.dying) { o.kin.die(); return; } if (o.kin.before && o.kin.before(o, cx, cy, near)) return; if (near < 170) note(o.kin.by);

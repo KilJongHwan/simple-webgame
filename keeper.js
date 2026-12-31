@@ -9,7 +9,7 @@ const KEEPERS = [
   { id: 'baby', h: 17, color: [255, 215, 110], lens: [10, 5, 2.7], light: [1.3, .85, 1.1], halo: [255, 160, 200] },
   { id: 'octopus', h: 16, color: [120, 255, 214], lens: [10, 4.8, 3.1], light: [.9, 1.25, .8], halo: [140, 240, 180] }
 ];
-const boss = () => KEEPERS[stage - 1];
+const boss = () => KEEPERS[stage - 1] || KEEPERS[5];
 
 // ---------- 광선 ----------
 // burn: 한 틱에 태우는 땅의 두께. 벽돌도 뚫으므로 잠긴 방을 열게 꾈 수 있다
@@ -22,7 +22,7 @@ const GUNS = [
   { aim: 56, lock: 20, fire: 44, rest: 84, burn: 2, w: 2, rays: 2, pinch: .75 }
 ];
 function castRay(o, a, w, burn, live) {
-  const x0 = o.x + 9, y0 = o.y + 4, c = Math.cos(a), s = Math.sin(a), g = GUNS[stage - 1]; let n = 0, left = burn;
+  const x0 = o.x + 9, y0 = o.y + 4, c = Math.cos(a), s = Math.sin(a), g = GUNS[stage - 1] || GUNS[0]; let n = 0, left = burn;
   for (; n < 270; n++) {
     const X = x0 + c * n, Y = y0 + s * n, i = (Y | 0) * W + (X | 0); if (X < 4 || Y < 4 || X >= W - 4 || Y >= H - 4) break; if (!SOLID[m[i]]) continue;
     if (!live || m[i] === BEDROCK || left-- <= 0) break;

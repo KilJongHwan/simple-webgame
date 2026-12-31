@@ -5,7 +5,8 @@ const LEVELS = {
   2: { time: 300, mobs: ['slime', 'bat', 'spider'], boss: 'glutton' },
   3: { time: 300, mobs: ['bat', 'spider', 'beetle'], boss: '' },
   4: { time: 330, mobs: ['slime', 'bat', 'beetle'], boss: 'smith' },
-  5: { time: 330, mobs: ['slime', 'bat', 'spider', 'beetle'], boss: '' }
+  5: { time: 330, mobs: ['slime', 'bat', 'spider', 'beetle'], boss: '' },
+  6: { time: 480, mobs: [], boss: 'solen' }
 };
 const level = () => LEVELS[depth] || LEVELS[1];
 

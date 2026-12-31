@@ -49,7 +49,7 @@ const ORGU = {
 }, foe = { on: false, belly: [], gut: 0, kin: ORGU };
 function placeFoe() { foe.belly = []; foe.gut = foe.roam = 0; settle(foe); }
 const rouse = () => rouseTitan(foe), hurtFoe = (...a) => batter(foe, ...a), noisy = b => b.clock || b.echo || OFFER[b.name];
-const guarded = e => [smith, foe].some(o => o.on && o.state !== 'full' && Math.abs(o.x + TW / 2 - e.x) < 42 && Math.abs(o.y + TH - e.y) < 46);
+const guarded = e => bosses().some(o => o.on && o.state !== 'full' && !o.lull && Math.abs(o.x + TW / 2 - e.x) < 42 && Math.abs(o.y + TH - e.y) < 46);
 // 배 속: 삼킨 것이 울리면 더듬는 손이 오르구에게 오고, 움켜쥔 손은 속까지 흔든다
 function innards(o, cx, cy) {
   o.dive = submerged(o) > .6 ? 1 : 0; o.gut = o.belly.length ? o.belly.some(noisy) ? 2 : 1 : 0; const grab1 = !o.dive && o.state !== 'sleep' && palmHit(cx, cy, 28).find(q => !q.flee); if (grab1) { grab1.flee = 1; batter(o, 50, true, cx, cy); return true; }

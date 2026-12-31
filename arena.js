@@ -1,5 +1,5 @@
 'use strict';
-// ---------- 보스 홀의 배경: 바르단의 화로와 종탑, 오르구의 물에 잠긴 갑문 ----------
+// ---------- 보스 홀의 배경: 바르단의 화로와 종탑, 오르구의 물에 잠긴 갑문, 솔렌의 신랑 ----------
 const ARENA = (() => {
 const frac = v => v - Math.floor(v), rn = k => frac(Math.sin(k * 127.1 + 3.7) * 43758.5453), PIC = {};
 function forge() {
@@ -29,10 +29,23 @@ function dock() {
   for (const [x, W1] of [[176, 7], [398, 4], [486, 5], [716, 8]]) { q.fillStyle = G(50, 380, 'rgba(150,230,224,.05)', 'rgba(150,230,224,.24)', 'rgba(170,240,232,.34)'); q.fillRect(x, 50, W1, 330); for (let k = 0; k < 5; k++) { q.fillStyle = 'rgba(210,255,248,.16)'; q.fillRect(x + rn(k + x) * W1, 60 + rn(k * 3 + x) * 200, 1, 90); } }
   mist(372, .55); q.fillStyle = G(0, 130, 'rgba(3,6,9,.88)', 'rgba(3,6,9,0)'); q.fillRect(0, 0, w, 130); return { w, h, px: new Uint32Array(q.getImageData(0, 0, w, h).data.buffer) };
 }
+// 끝이 보이지 않는 신랑. 먼 장미창의 빛이 기둥 사이로 쏟아지고, 천장에는 잠든 날개들이 걸려 있다
+function nave() {
+  const w = 900, h = 420, [c, q] = sheet(w, h), G = (y0, y1, ...s) => { const g1 = q.createLinearGradient(0, y0, 0, y1); s.forEach((v, k) => g1.addColorStop(k / (s.length - 1), v)); return g1; }, X = 450, Y = 176; q.fillStyle = G(0, h, '#08070c', '#141018', '#2e2428', '#54402f', '#181216'); q.fillRect(0, 0, w, h);
+  for (const [r, a] of [[420, .16], [250, .26], [130, .5]]) { const e = q.createRadialGradient(X, Y, 0, X, Y, r); e.addColorStop(0, `rgba(255,232,186,${a * .7})`); e.addColorStop(1, 'rgba(220,160,90,0)'); q.fillStyle = e; q.fillRect(0, 0, w, h); }
+  // 장미창: 감긴 눈을 둘러싼 살
+  q.save(); q.translate(X, Y); q.fillStyle = '#e2bf88'; q.beginPath(); q.arc(0, 0, 74, 0, 7); q.fill(); q.strokeStyle = '#5a4232'; q.lineWidth = 6; q.stroke(); q.lineWidth = 2.6; for (let k = 0; k < 18; k++) { const a = k * .34907; q.beginPath(); q.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); q.lineTo(Math.cos(a) * 74, Math.sin(a) * 74); q.stroke(); q.beginPath(); q.arc(Math.cos(a + .1745) * 60, Math.sin(a + .1745) * 60, 9, 0, 7); q.stroke(); } q.lineWidth = 4; q.beginPath(); q.arc(0, 0, 30, 0, 7); q.stroke(); q.beginPath(); q.moveTo(-22, -2); q.quadraticCurveTo(0, 13, 22, -2); q.stroke(); for (let k = -3; k < 4; k++) { q.beginPath(); q.moveTo(k * 6, 6 - k * k * .6); q.lineTo(k * 7.4, 13 - k * k * .5); q.stroke(); } q.restore();
+  // 뒤에서 앞으로 겹치는 뾰족한 아치
+  for (const [k, col, lit] of [[0, '#4e3e36', '#9a7c58'], [1, '#382c2c', '#7a6048'], [2, '#251d22', '#574438'], [3, '#151117', '#392c2a']]) { const half = 112 + k * 62, wide = 18 + k * 12, top = 60 - k * 22; for (const s of [-1, 1]) { const x = X + s * half; q.fillStyle = col; q.fillRect(Math.min(x, x + s * wide), top + 60, wide, h); q.fillStyle = lit; q.fillRect(s > 0 ? x : x - 3, top + 60, 3, h); for (let u = 6; u < wide - 3; u += 7) { q.fillStyle = 'rgba(0,0,0,.2)'; q.fillRect(Math.min(x, x + s * wide) + u, top + 60, 2, h); } q.fillStyle = col; q.fillRect(Math.min(x, x + s * wide) - 4, top + 56, wide + 8, 7); q.fillRect(Math.min(x, x + s * wide) - 5, 338, wide + 10, 90); } q.strokeStyle = col; q.lineWidth = 12 + k * 5; q.beginPath(); q.moveTo(X - half - 6, top + 62); q.quadraticCurveTo(X - half * .8, top - 40, X, top - 70); q.quadraticCurveTo(X + half * .8, top - 40, X + half + 6, top + 62); q.stroke(); q.fillStyle = G(200, 400, 'rgba(236,200,150,0)', `rgba(214,170,118,${.13 - k * .025})`, 'rgba(120,90,70,0)'); q.fillRect(0, 200, w, 200); }
+  // 걸려 있는 날개와 사슬
+  for (const [x, l, s] of [[96, 60, 1], [212, 104, .8], [690, 96, .85], [806, 56, 1.05]]) { q.strokeStyle = '#17121a'; q.lineWidth = 2; q.beginPath(); q.moveTo(x, 0); q.lineTo(x, l); q.stroke(); q.fillStyle = '#1e171f'; for (const d of [-1, 1]) for (let k = 0; k < 7; k++) { q.beginPath(); q.moveTo(x, l); q.quadraticCurveTo(x + d * (10 + k * 5) * s, l + (8 + k * 3) * s, x + d * (6 + k * 4.6) * s, l + (92 - k * 8) * s); q.quadraticCurveTo(x + d * (3 + k * 3) * s, l + 34 * s, x, l); q.fill(); } }
+  for (const [x, a, W1] of [[250, .09, 40], [420, .07, 34], [560, .09, 44]]) { q.fillStyle = `rgba(255,236,196,${a})`; q.beginPath(); q.moveTo(x, 0); q.lineTo(x + W1, 0); q.lineTo(x + W1 + 96, 380); q.lineTo(x + 40, 380); q.fill(); }
+  q.fillStyle = G(0, 120, 'rgba(8,6,12,.9)', 'rgba(8,6,12,0)'); q.fillRect(0, 0, w, 120); return { w, h, px: new Uint32Array(q.getImageData(0, 0, w, h).data.buffer) };
+}
 // 홀에 해당하는 줄만 바꿔 칠한다. 화면 전체가 홀이면 도시 배경은 그리지 않아도 된다
 const host = () => hall.on ? level().boss : '', covers = oy => !!host() && oy >= hall.top - 12;
 function fill(B, ox, oy, RW, RH) {
-  const id = host(); if (!id || oy + RH < hall.top - 12) return; const { w, h, px } = PIC[id] || (PIC[id] = id === 'smith' ? forge() : dock()), sy = hall.floor - oy - 352 | 0, sx = Math.round(450 - RW * .5 - (ox - (W - RW) / 2) * .35);
+  const id = host(); if (!id || oy + RH < hall.top - 12) return; const { w, h, px } = PIC[id] || (PIC[id] = { smith: forge, glutton: dock, solen: nave }[id]()), sy = hall.floor - oy - 352 | 0, sx = Math.round(450 - RW * .5 - (ox - (W - RW) / 2) * .35);
   for (let y = Math.max(0, hall.top - 12 - oy), o = y * RW; y < RH; y++) { const Y = clamp(y - sy, 0, h - 1) * w; for (let x = 0; x < RW; x++, o++) B[o] = px[Y + ((x + sx) % w + w) % w]; }
 }
 return { fill, covers };

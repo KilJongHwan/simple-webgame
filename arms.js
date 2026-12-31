@@ -4,7 +4,7 @@
 // 메아리 병: 내가 낸 소리를 삼켜 두었다가 한꺼번에 돌려준다. 다 차야 열리고, 열고 나면 다시 채운다
 const EYE_SHOTS = 6, EYE_AIM = 20, EYE_FIRE = 13, echoes = [];
 Object.assign(SLOT, { lens: 'tool', echo: 'tool' }); Object.assign(PRICE, { lens: 640, echo: 420 }); Object.assign(GOODS, { lens: '상인의 눈', echo: '메아리 병' });
-const freshLoad = id => id === 'lens' ? { n: EYE_SHOTS, hue: stage - 1 } : id === 'echo' ? { n: 0 } : null;
+const freshLoad = id => id === 'lens' ? { n: EYE_SHOTS, hue: Math.min(5, stage - 1) } : id === 'echo' ? { n: 0 } : null;
 function dropTool(id, x, y, load) { addGood(id, x, y, 0); loot[loot.length - 1].load = load || freshLoad(id); }
 const pickTool = () => { const l = (depth === 1 ? ['clock', 'echo'] : ['clock', 'echo', 'lens']).filter(id => id !== kit.tool); return l[rnd(l.length)]; };
 function useTool(gx, gy, ax, ay) {
@@ -22,7 +22,7 @@ function bottle(v, x, y, lock) {
 const inBox = (x, y, o, w, h) => x > o.x && x < o.x + w && y > o.y && y < o.y + h;
 function eyeRay(x, y, a, live) {
   const r = castRay({ x: x - 9, y: y - 4 }, a, 1, live && depth ? 1 : 0, live), len = Math.hypot(r.x1 - x, r.y1 - y); r.a = a;
-  for (const o of [smith, foe]) { const body = o.on && !o.dying && !o.dive && o.state !== 'full' && titanBody(o); if (body) for (let n = 0; n < len; n += 2) if (inBox(x + Math.cos(a) * n, y + Math.sin(a) * n, body, body.w, body.h)) { r.x1 = x + Math.cos(a) * n; r.y1 = y + Math.sin(a) * n; r.boss = o; return r; } } return r;
+  for (const o of bosses()) { const body = o.on && !o.dying && !o.dive && o.state !== 'full' && titanBody(o); if (body) for (let n = 0; n < len; n += 2) if (inBox(x + Math.cos(a) * n, y + Math.sin(a) * n, body, body.w, body.h)) { r.x1 = x + Math.cos(a) * n; r.y1 = y + Math.sin(a) * n; r.boss = o; return r; } } return r;
 }
 function burnAlong(r, hit, back) {
   const once = o => { if (hit.has(o)) return false; hit.add(o); return true; };
@@ -61,11 +61,11 @@ function release(x, y) {
   for (const t of loot) push(t, t.k.w, t.k.h, 46, k => { if (!t.keep) damageLoot(t, k * .28); });
   everyone(() => { P.shake = Math.max(P.shake, clamp(13 - Math.hypot(P.x - x, P.y - y) / 22, 0, 13)); if (!P.dead) push(P, 6, 11, 40, k => { if (k > .3 && !P.inv && !core) hurt(1, 'echo'); }); });
   for (const o of palmHit(x, y, 34)) hitPalm(o, 70); if (shop.on && keeper.state !== 'dead' && Math.hypot(keeper.x + 9 - x, keeper.y + 8 - y) < 44) hitKeeper(90);
-  for (const o of [smith, foe]) { const b = o.on && !o.dying && o.state !== 'full' && titanBody(o); if (b && overlap({ x: x - 22, y: y - 22 }, 44, 44, b, b.w, b.h)) batter(o, 52, true, x, y); }
+  for (const o of bosses()) { const b = o.on && !o.dying && o.state !== 'full' && titanBody(o); if (b && overlap({ x: x - 22, y: y - 22 }, 44, 44, b, b.w, b.h)) batter(o, 52, true, x, y); }
 }
 function stepEchoes() {
   for (let k = echoes.length - 1; k >= 0; k--) {
-    const e = echoes[k]; let hit = ++e.t > 95; e.vy += .06; for (let n = 0; n < 3 && !hit; n++) { e.x += e.vx / 3; e.y += e.vy / 3; hit = e.x < 6 || e.y < 6 || e.x > W - 7 || e.y > H - 7 || !!SOLID[m[(e.y | 0) * W + (e.x | 0)]] || slimes.some(s => inBox(e.x, e.y, { x: s.x - 2, y: s.y - 2 }, 12, 10)) || smith.on && !smith.dying && inBox(e.x, e.y, titanBody(smith), titanBody(smith).w, titanBody(smith).h); }
+    const e = echoes[k]; let hit = ++e.t > 95; e.vy += .06; for (let n = 0; n < 3 && !hit; n++) { e.x += e.vx / 3; e.y += e.vy / 3; hit = e.x < 6 || e.y < 6 || e.x > W - 7 || e.y > H - 7 || !!SOLID[m[(e.y | 0) * W + (e.x | 0)]] || slimes.some(s => inBox(e.x, e.y, { x: s.x - 2, y: s.y - 2 }, 12, 10)) || [smith, solen].some(o => o.on && !o.dying && !o.dive && inBox(e.x, e.y, titanBody(o), titanBody(o).w, titanBody(o).h)); }
     // 아귀는 소리째 삼킨다. 배 속에서 울리는 동안 더듬는 손이 찾아온다
     if (foe.on && foe.state !== 'full' && !foe.dive && inBox(e.x, e.y, titanBody(foe), titanBody(foe).w, titanBody(foe).h)) { echoes.splice(k, 1); rouse(); swallow({ echo: true }); hurtFoe(34, true, e.x, e.y); continue; }
     if (tick & 1) toss(e.x, e.y, (R() - .5) * .6, (R() - .5) * .6, GEM, true); if (hit) { echoes.splice(k, 1); release(e.x, e.y); }
@@ -75,13 +75,13 @@ function stepEchoes() {
 function stepArms() {
   everyone(stepGaze); everyone(stepRip); stepEchoes();
   // 맨몸이 된 뒤에는 휘두르거나 던진 짐도 먹힌다
-  for (const [o, b] of [smith, foe].filter(o => o.on).map(o => [o, titanBody(o)])) if (o.on && o.state === 'awake' && !o.hit && !o.dive) for (const t of loot) { const sp = Math.hypot(t.vx, t.vy); if (t.moved && sp > 2.4 && !t.relic && !PIECE[t.name] && overlap(t, t.k.w, t.k.h, b, b.w, b.h)) { batter(o, Math.min(30, sp * t.k.mass * 2.4), false, t.x, t.y); damageLoot(t, .06 * t.k.frag); t.vx *= -.4; break; } } P = me;
+  for (const [o, b] of bosses().filter(o => o.on).map(o => [o, titanBody(o)])) if (o.on && o.state === 'awake' && !o.hit && !o.dive) for (const t of loot) { const sp = Math.hypot(t.vx, t.vy); if (t.moved && sp > 2.4 && !t.relic && !PIECE[t.name] && overlap(t, t.k.w, t.k.h, b, b.w, b.h)) { batter(o, Math.min(30, sp * t.k.mass * 2.4), false, t.x, t.y); damageLoot(t, .06 * t.k.frag); t.vx *= -.4; break; } } P = me;
 }
 function clearArms() { echoes.length = 0; for (const p of team) p.gaze = p.rip = null; endCue(); }
 
-// ---------- 개발용: 로비의 두 번째 문. 앞에 놓인 무기를 들고 바로 보스에게 간다 ----------
+// ---------- 개발용: 로비에서 보스에게 가는 문. 앞에 놓인 무기를 들고 바로 보스에게 간다 ----------
 let trial = null;
-function trialDoor(y) { for (const [x, to] of [[684, 4], [734, 2]]) exits.push({ x, y, to, trial: true, quiet: false, seen: true, way: [], at: 0, far: 1e9 }); dropTool('lens', 572, y, { n: EYE_SHOTS, hue: 0 }); dropTool('echo', 590, y, { n: 100 }); }
+function trialDoor(y) { for (const [x, to] of [[684, 4], [734, 2], [584, 7]]) exits.push({ x, y, to, trial: true, quiet: false, seen: true, way: [], at: 0, far: 1e9 }); dropTool('lens', 446, y, { n: EYE_SHOTS, hue: 0 }); dropTool('echo', 506, y, { n: 100 }); }
 function placeTrial() {
   const e = exits[0], s = e.x > W / 2 ? -1 : 1; for (const p of team) { let x = e.x + s * 250; for (let k = 0; k < 60 && hits(x + p.n * 8, hall.floor - 12, 6, 11); k++) x -= s * 3; Object.assign(p, { x: x + p.n * 8, y: hall.floor - 12, face: -s }); }
   cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(me.y - VH / 2, 0, H - VH - 2); addLoot('chest', me.x + s * 14, hall.floor);
@@ -108,7 +108,7 @@ function drawGlare(sx, sy) {
 }
 function lightArms(spot) {
   for (const p of team) if (p.gaze) { const c = KEEPERS[p.gaze.hue].color.map(v => v / 130); for (const r of p.gaze.rays) for (let k = 0; k <= 12; k++) if (p.gaze.t > EYE_AIM || !k) spot(r.x0 + (r.x1 - r.x0) * k / 12, r.y0 + (r.y1 - r.y0) * k / 12, ...c); }
-  for (const e of echoes) spot(e.x, e.y, .7, 1.6, 1.8); for (const o of [smith, foe]) { const v = gap(o); if (v) spot(v.x, v.y, ...(v.id === 'ironheart' ? [1.9, .7, .25] : [.6, 1.1, 1.2])); }
+  for (const e of echoes) spot(e.x, e.y, .7, 1.6, 1.8); if (solen.on && !solen.dive) { const [x, y] = [solen.x + TW / 2, solen.y + TH - 90], k = solen.state === 'sleep' ? .55 : solen.phase > 2 ? .9 : 1.25; for (const u of [-70, 0, 70]) spot(x + u, y - Math.abs(u) * .3, 1.9 * k, (solen.phase > 2 ? .9 : 1.5) * k, (solen.phase > 2 ? .45 : 1) * k); } for (const o of bosses()) { const v = gap(o); if (v) spot(v.x, v.y, ...(v.id === 'ironheart' || v.id === 'haloheart' ? [1.9, .7, .25] : [.6, 1.1, 1.2])); }
 }
 // 남은 눈금이나 병에 찬 소리
 function drawLoad(x, Y, u) {

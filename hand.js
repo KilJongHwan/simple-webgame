@@ -38,7 +38,7 @@ function stepPalms() {
       // 벽 틈에서 흙이 샌다
       for (let k = 0; k < 3; k++) { const a = R() * 6.283, r = 24 + R() * 90; for (let n = 0, X = ear.x, Y = ear.y; n < r; n += 3) { X += Math.cos(a) * 3; Y += Math.sin(a) * 3; const i = (Y | 0) * W + (X | 0); if (X < 4 || Y < 4 || X > W - 4 || Y > H - 4) break; if (SOLID[m[i]]) { toss(X, Y, -Math.cos(a) * R() * 1.2, -Math.sin(a) * R() - .4, m[i], true); break; } } }
       if (--raid.wake === 0) callPalms();
-    } else if (raid.rest > 0) raid.rest--; else if ((noise > 99 || egg) && !lesson.on && !(smith.on && smith.state === 'awake')) { raid.wake = WARMUP; sfx.duck(1.4); sfx.choir(.35); ring({ x: ear.x, y: ear.y, r: 120, t: 0, c: '#8f8674' }); } // 바르단이 깨어 있는 홀에는 손도 들어오지 못한다
+    } else if (raid.rest > 0) raid.rest--; else if ((noise > 99 || egg) && !lesson.on && !solen.on && !(smith.on && smith.state === 'awake')) { raid.wake = WARMUP; sfx.duck(1.4); sfx.choir(.35); ring({ x: ear.x, y: ear.y, r: 120, t: 0, c: '#8f8674' }); } // 바르단이 깨어 있는 홀과 솔렌이 직접 지키는 층에는 손이 오지 않는다
     P = me; return;
   }
   if (!lesson.on) for (const o of palms) if (o.on) stepPalm(o, egg); P = me;

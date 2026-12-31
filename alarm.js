@@ -12,7 +12,7 @@ function stepRaid() {
   if (raid.heat > 0) raid.heat--;
   if (raid.lock > 0) { if (--raid.lock % 170 === 0) sfx.alarm(); if (!raid.lock) { sfx.slide(); sfx.ding(); tell('s', 'slide'); tell('s', 'ding'); } }
   if (!wanted || --raid.squad > 0) return;
-  if (foe.on && foe.state === 'awake' || smith.on && smith.state === 'awake') { raid.squad = 300; return; }
+  if (solen.on || bosses().some(o => o.on && o.state === 'awake')) { raid.squad = 300; return; }
   if (raid.lock > LOCK - 260) flyIn(me.x, me.y, 3 + depth, false); raid.squad = raid.lock ? 560 : 2700 - wanted * 500; const n = Math.min(raid.lock ? 2 : wanted, GUNNERS - bats.filter(b => b.gun).length); if (n > 0 && flyIn(me.x, me.y, n, true)) { raid.heat = Math.max(raid.heat, 240); sfx.alarm(); }
 }
 // 화면 밖의 빈 곳에서 날아온다

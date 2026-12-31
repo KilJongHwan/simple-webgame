@@ -1,5 +1,5 @@
 'use strict';
-// 구역 여섯 개. 위쪽 입구에서 아래쪽 문까지 파지 않고도 갈 수 있는 길이 문마다 하나는 꼭 있다.
+// 구역 일곱 개. 마지막은 still.js 가 짓는다. 위쪽 입구에서 아래쪽 문까지 파지 않고도 갈 수 있는 길이 문마다 하나는 꼭 있다.
 // at: 그 구역의 기준 층. 더 깊은 층에서 만나면 함정과 몬스터가 늘어난다
 const STAGES = [
   { name: 'MOSSGATE', at: 1, rock: [DIRT, STONE], mix: .66, pool: WATER, pools: .3, pocket: [[SAND, 26], [WATER, 14], [PLANT, 16]], spikes: 4, arrows: 2, slime: [WATER], slimes: 9, bats: 4, spiders: 3, loot: ['vase', 'crown', 'chest', 'crown', 'skull'], vault: ['idol', 'sun', 'chest'] },
@@ -7,19 +7,20 @@ const STAGES = [
   { name: 'NIGHT MARKET', at: 2, rock: [DIRT, STONE], mix: .63, pool: ACID, pools: .6, pocket: [[PLANT, 34], [ACID, 20], [OIL, 14]], spikes: 8, arrows: 4, slime: [ACID, OIL], slimes: 13, bats: 6, spiders: 10, loot: ['sun', 'skull', 'chest', 'idol', 'crown'], vault: ['egg', 'idol', 'sun'] },
   { name: 'EMBER WORKS', at: 3, rock: [STONE, DIRT], mix: .7, pool: LAVA, pools: .65, pocket: [[LAVA, 24], [POWDER, 26], [OIL, 12]], spikes: 6, arrows: 5, slime: [LAVA, POWDER], slimes: 13, bats: 7, spiders: 5, loot: ['sun', 'skull', 'idol', 'chest', 'idol'], vault: ['moai', 'idol', 'egg'] },
   { name: 'THE CRADLE', at: 5, rock: [STONE, DIRT], mix: .62, pool: WATER, pools: .4, pocket: [[POWDER, 20], [ACID, 12], [LAVA, 6], [GOLD, 40]], spikes: 9, arrows: 6, slime: [LAVA, ACID, POWDER], slimes: 15, bats: 8, spiders: 8, loot: ['idol', 'skull', 'sun', 'idol', 'moai'], vault: ['egg', 'moai', 'moai'] },
-  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], spikes: 7, arrows: 6, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, loot: ['skull', 'crown', 'sun', 'chest', 'idol'], vault: ['idol', 'sun', 'egg'] }
+  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], spikes: 7, arrows: 6, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, loot: ['skull', 'crown', 'sun', 'chest', 'idol'], vault: ['idol', 'sun', 'egg'] },
+  { name: 'THE STILLNESS', at: 6, rock: [STONE, DIRT], mix: .6, pool: WATER, pools: 0, pocket: [], spikes: 0, arrows: 0, slime: [WATER], slimes: 0, bats: 0, spiders: 0, loot: ['vase'], vault: ['vase'] }
 ];
 // 층마다 한 구역. 문은 다음 구역으로 이어진다: 달 문(quiet)은 하트를 채우고, 등불 문은 다음 구역의 보물값을 올린다
-const FLOORS = 5, QUIET = [2, 5, 6];
+const FLOORS = 6, QUIET = [2, 5, 6, 7];
 function nextDoors() {
-  if (depth >= FLOORS) return [0]; if (depth === FLOORS - 1) return [5];
+  if (depth >= FLOORS) return [0]; if (depth > 3) return [depth === FLOORS - 1 ? 7 : 5];
   return depth === 1 ? [2, 3] : depth === 2 ? [R() < .5 ? 6 : trail.includes(2) ? 3 : 2] : [4]; // 보스가 지키는 층은 문이 하나다
 }
 // 맵의 뼈대와 그 판에만 있는 사정
 let form = 'zigzag', mood = '', now = STAGES[0];
 const FORMS = ['zigzag', 'zigzag', 'tower', 'halls', 'twin'], MOODS = ['cavern', 'rich', 'flood', 'dark'];
 const COLS = 7, ROWS = 7, CW = (W - 12) / COLS, CH = (H - 12) / ROWS, AREA = COLS * ROWS / 36;
-const hall = { on: false, top: H - 290, floor: H - 60 }, inHall = y => hall.on && y > hall.top - 12; // 보스 층의 맨 아래 두 줄은 맵 너비 전체를 쓰는 홀이다
+const hall = { on: false, get top() { return H - (stage === 7 ? 380 : 290); }, floor: H - 60 }, inHall = y => hall.on && y > hall.top - 12; // 보스 층의 맨 아래 두 줄은 맵 너비 전체를 쓰는 홀이다
 let rooms = [], traps = [];
 const start = { x: 0, y: 0 }, exits = [];
 const byExit = (x, y, r) => exits.some(e => Math.hypot(x - e.x, y - e.y) < r);

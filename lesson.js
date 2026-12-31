@@ -15,7 +15,7 @@ const BUMPS = [
   [[770, 825, 18], [470, 525, -24], [340, 390, 20]]
 ], SHAFT = [[960, 1040], [70, 150], [960, 1040]];
 function buildLesson() {
-  form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); for (const l of [loot, slimes, bats, gims, suns, lamps, decor, exits]) l.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); hall.on = altar.on = foe.on = smith.on = false; resetRaid();
+  form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); for (const l of [loot, slimes, bats, gims, suns, lamps, decor, exits]) l.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); hall.on = altar.on = foe.on = smith.on = solen.on = false; resetRaid();
   Object.assign(lesson, { at: 0, was: 0, new: 0, gate: 0, chase: 0, stun: 0, blast: 0 }); Object.assign(start, { x: 92, y: LV[0] });
   const grain = noiseMaker(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(y * W + x, x < 4 || y < 4 || x >= W - 4 || y >= H - 4 ? BEDROCK : grain(x / 26, y / 20) > .56 ? STONE : DIRT);
   LV.forEach((F, l) => { // 방, 천장의 갈빗대, 철판 바닥
