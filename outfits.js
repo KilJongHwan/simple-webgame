@@ -1,112 +1,15 @@
 'use strict';
-// ---------- 옷 여섯 벌: 몸, 천, 손에 든 드릴까지 저마다 다르다. 능력은 모두 같다 ----------
-// 번호가 짝수면 카르엔(남), 홀수면 리스네(여). 둘씩 한 쌍이다
-// need: 도감에서 찾아야 하는 수, sale: 판매 예정이라 아직 고를 수 없다
-const dpath = d => new Path2D(d), blink = () => tick % 210 < 7;
-// 굵기가 변하는 팔다리 한 마디
-function taper(q, c, x0, y0, w0, x1, y1, w1) { const a = Math.atan2(y1 - y0, x1 - x0), s = Math.sin(a), k = Math.cos(a); q.el(c, x0, y0, w0).el(c, x1, y1, w1).sh(c, dpath(`M${x0 - s * w0} ${y0 + k * w0}L${x1 - s * w1} ${y1 + k * w1}L${x1 + s * w1} ${y1 - k * w1}L${x0 + s * w0} ${y0 - k * w0}Z`)); }
-const limb2 = (q, c0, c1, L, w) => { taper(q, c0, L.h[0], L.h[1], w[0], L.k[0], L.k[1], w[1]); taper(q, c1, L.k[0], L.k[1], w[1] * .95, L.a[0], L.a[1], w[2]); }, sleeve = (q, c0, c1, A, w) => { taper(q, c0, A.s[0], A.s[1], w[0], A.e[0], A.e[1], w[1]); taper(q, c1, A.e[0], A.e[1], w[1], A.h[0], A.h[1], w[2]); };
-const mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-// 두 줄 사이를 채우는 천. rag 는 끝이 해진 깊이
-function drape(q, A, B, fill, edge, rag = 0, folds = 2) {
-  const n = A.length - 1, a = A[n], b = B[B.length - 1]; let d = `M${A[0]}`; for (let k = 1; k < n; k++) d += `Q${A[k]} ${mid(A[k], A[k + 1], .5)}`; d += `L${a}`;
-  if (rag) for (let k = 1; k < 7; k++) { const m1 = mid(a, b, k / 7), up = mid(A[n - 1], B[B.length - 2], k / 7), z = k % 2 ? rag * (.7 + noise1(k * 3) * .6) : -.12; d += `L${mid(m1, up, z)}`; } d += `L${b}`; for (let k = B.length - 2; k > 0; k--) d += `Q${B[k]} ${mid(B[k], B[k - 1], .5)}`; q.sh(fill, dpath(d + 'Z'));
-  for (let f = 1; f <= folds; f++) { const u = f / (folds + 1); let e = ''; for (let k = 1; k <= n; k++) e += `${k > 1 ? 'L' : 'M'}${mid(A[Math.min(k, n)], B[Math.min(k, B.length - 1)], u)}`; q.ln('rgba(0,0,0,.42)', .4, dpath(e)); }
-  if (edge) { let e = `M${A[0]}`; for (let k = 1; k < n; k++) e += `Q${A[k]} ${mid(A[k], A[k + 1], .5)}`; q.ln(edge, .3, dpath(e + `L${a}`)); }
+// ---------- 해골 기사 ----------
+// 둘이 할 때는 망토 빛깔로 가린다: 0 은 핏빛, 1 은 잿빛. 몸은 bodies.js, 그리기와 펼치는 천은 statue.js 에 있다
+// cloth: 흔들리는 줄. [매단 자리, 점 수, 마디 길이, 늘어지는 쪽 x, y, 뻣뻣함, 무게]
+const CLOTH = { a: [j => j.on(-1.6, -j.up), 8, 1.62, -.5, .87, .05, .11] };
+const LOOKS = [{ tint: ['#30333d', '#a8343a'], cape: '#7a1620', cloth: CLOTH }, { tint: ['#30333d', '#9fb0c4'], cape: '#5c6c80', cloth: CLOTH }];
+const garb = n => LOOKS[n] || LOOKS[n & 1];
+// 입체로 그릴 수 없는 기기에서 쓰는 단순한 모습
+function plain(q, L, j, s) {
+  const [dark, light] = L.tint, line = (w, ...p) => q.seg(dark, w, ...p.flatMap(([x, y]) => [x * s, y])); for (const g1 of j.legs) line(1.6, g1.h, g1.k, g1.a, [g1.a[0] + 1.4, g1.a[1] + .5]); for (const k in j.c) q.seg(light, 1.8, ...j.c[k].flatMap(([x, y]) => [x * s, y]));
+  line(3.6, j.hip, j.chest); if (!j.out) q.seg('#8a8f9c', 1.8, (j.w[0] + Math.cos(j.w[2]) * 4) * s, j.w[1] + Math.sin(j.w[2]) * 4, (j.w[0] + Math.cos(j.w[2]) * 13) * s, j.w[1] + Math.sin(j.w[2]) * 13); for (const A of j.arms) line(1.3, A.s, A.e, A.h); q.el(light, (j.neck[0] + .3) * s, j.neck[1] - 2.8, 2.3, 2.6).el(dark, (j.neck[0] + 1.2) * s, j.neck[1] - 2.6, .5);
 }
-// 가늘어지는 가닥: 머리카락, 리본
-function lock(q, S, w0, w1, c, shine) { for (let k = S.length - 1; k > 0; k--) q.seg(c, w0 + (w1 - w0) * k / S.length, ...S[k], ...S[k - 1]); if (shine) for (let k = S.length - 2; k > 0; k--) q.seg(shine, .3, S[k][0] - w0 * .16, S[k][1], S[k - 1][0] - w0 * .16, S[k - 1][1]); }
-// 도는 나선 날. X 부터 끝 L 까지, 밑동 반지름 w
-function auger(q, c, p, X, L, w, cols, groove, shine, pitch = 2.3) {
-  const steel1 = kit.drill && p, d = `M${X} ${-w}Q${X + (L - X) * .55} ${-w * .66} ${L} 0Q${X + (L - X) * .55} ${w * .66} ${X} ${w}Z`, dig = p && p.in.dig, o = dig ? tick * .8 % pitch : 0; q.sh(q.lg(0, -w, 0, w, ...(p && curses.has('hunger') ? ['#c46a58', '#7c2630', '#2a0a12'] : steel1 ? ['#f2f4f8', '#98a2b2', '#3a4150'] : cols)), d); c.save(); c.clip(path(d));
-  for (let x = X - pitch * 2; x < L; x += pitch) q.seg(groove, .8, x + o, -w - .3, x + o + 1.8, w + .3).seg(shine, .3, x + o + .65, -w - .3, x + o + 2.45, w + .3);
-  if (p && p.edge > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5 + Math.sin(tick * .6) * .3; q.sh('#d8bb7c', d); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } if (p && p.heat > 25) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = p.heat / 135; q.sh(q.lg(X, 0, L, 0, 'rgba(255,80,20,0)', '#e0501c', '#ffcf80'), d); } c.restore();
-}
-// 비스듬히 본 얼굴의 두 눈. 코와 입은 그리지 않는다
-const stare = (q, c, y = -2.4, h = .95, glint = '#fff') => { for (const [x, w] of [[.75, .66], [2.85, .5]]) if (blink()) q.seg(c, .35, x - w, y + .2, x + w, y + .2); else { q.el(c, x, y, w, h); if (glint) q.el(glint, x + w * .3, y - h * .42, .2, .26); } };
-// 그늘 속에서 빛나는 눈
-const glare = (q, c, y = -2.6, w = .5, h = .42) => { if (!blink()) for (const [x, k] of [[.9, 1], [2.85, .8]]) q.el(c, x, y, w * k, h); };
-const boot = (c, hi) => (q, far) => { q.sh(far ? '#0c0c11' : c, 'M-.8 -1.2H.65Q.9 -.4 1.7 -.1Q2.1 .2 2 .95H-.9Z'); if (!far) q.seg(hi, .3, -.6, -1, .5, -1); };
-const legs2 = (c, w = .72) => (q, L, far) => limb2(q, far ? '#0c0c11' : c, far ? '#0c0c11' : c, L, [w * 1.15, w, w * .9]);
-const arm2 = (c, cuff, hand, w = .8) => (q, A, far) => { sleeve(q, far ? '#101016' : c, far ? '#101016' : c, A, [w, w * .92, w]); if (!far) q.el(cuff, ...mid(A.e, A.h, .72), w * 1.05, w * .95); q.el(far ? '#24222a' : hand, ...A.h, .68); };
-const back1 = (dx, dy) => j => j.on(dx, -j.up + dy), LOOKS = [
-  // ---------- 해골 기사: 흰 두개골 하나, 검은 갑옷 한 덩어리, 붉은 망토 ----------
-  { name: '해골 기사', from: '이름 없는 종탑의 문지기', tint: ['#30333d', '#a8343a'],
-    cloth: { a: [back1(-1.9, .1), 6, 1.75, -.72, .69, .07, .1], b: [back1(.4, .2), 6, 1.42, -.12, 1, .06, .1], p: [j => at1(j, -1.2, -8.1), 8, 1.45, -.9, .3, .028, .07], q: [j => at1(j, -2.6, -6.9), 7, 1.35, -.82, .56, .03, .08] },
-    back(q, j) { lock(q, j.c.q, 2.3, .5, '#6e1c26'); lock(q, j.c.p, 2.5, .4, '#b83a40'); drape(q, j.c.a, j.c.b, q.lg(-6, -10, 1, 0, '#b0383e', '#7a2029', '#3a0f17'), '', .5, 1); },
-    leg: legs2('#23262f', .85), foot: boot('#2f333e', '#6f7685'),
-    waist(q, j, at) { at(j.hip, j.tilt * .5, () => { const h = j.hem * .3; q.sh('#23262f', dpath(`M-2 -1.2H2L${2.5 + h} 1.9L${.3 + h} 2.9L${-2.4 + h} 1.9Z`)).sh('#3b404d', dpath(`M-.6 -1H1.9L${2.2 + h} 1.6L${.6 + h} 2.3Z`)); }); },
-    torso(q) { q.sh(q.lg(-2.4, 0, 2.6, 0, '#1b1d25', '#474d5b', '#2a2e38'), 'M-2.1 -4.2H2Q3 -2.2 1.8 .1H-1.7Q-2.8 -2.2 -2.1 -4.2Z').bx('#a08a5c', -1.9, -.7, 3.9, .8, .2); },
-    arm(q, A, far) { arm2('#23262f', '#474d5b', '#565c6b', .85)(q, A, far); if (far) return; const [x, y] = A.s; q.el(INK, x - .2, y, 2.05, 1.75).el(q.lg(x, y - 1.6, x, y + 1.6, '#8c93a3', '#4c5260', '#23262f'), x - .2, y, 1.7, 1.42); },
-    head(q) {
-      q.sh('#1b1d25', 'M-3.6 -5L-3 .5L2.6 .5L2 -5Z').sh(q.lg(0, -6, 0, 1, '#f6eed8', '#e2d6b6', '#a89a78'), 'M-1.9 -5.6H3.9Q4.5 -2.5 3.4 -1.4L3.1 .2Q1.7 1 .2 .3L-.2 -1.1Q-1.9 -1.6 -1.9 -5.6Z');
-      q.el('#17101a', .85, -2.7, 1.02, 1.12).el('#17101a', 2.98, -2.7, .68, 1.02).sh('#17101a', 'M2.15 -1.75L2.5 -1H1.75Z').seg('#5e5340', .26, 1.1, -.35, 1.1, .45).seg('#5e5340', .26, 1.95, -.35, 1.95, .55).seg('#5e5340', .26, 2.7, -.35, 2.7, .3); glare(q, '#ff8a4a', -2.6, .4, .4);
-      q.sh(q.lg(-2, -8, 1, 0, '#8c93a3', '#4c5260', '#23262f'), 'M4.5 -4.4L2.1 -2.9L-.9 -4.2L-1.3 -.7L-2.7 1.4Q-4.6 -.8 -4.2 -4.1Q-3.7 -8 .1 -8Q4 -7.8 4.5 -4.4Z').sh(INK, 'M2.2 -2.4L.7 -8.3Q1.8 -9.6 3.4 -9.4Q2.9 -6 2.2 -2.4Z').sh('#c9b27c', 'M2.15 -3.2L1.2 -8.1Q2 -9 2.9 -8.9Q2.6 -6 2.15 -3.2Z').ln('#c9b27c', .5, 'M4.3 -4.6L2.1 -3.2L-.9 -4.5L-1.4 -.9').ln('#c3cad6', .35, 'M-2.9 -5.9Q-2 -7.2 -.4 -7.4'); },
-    tool(q, c, p) { q.seg(INK, 1.5, -2.8, 0, 3, 0).seg('#5a3a30', .9, -2.8, 0, 3, 0).el('#c9b27c', -2.9, 0, .75).sh(q.lg(0, -2.6, 0, 2.6, '#8c93a3', '#23262f'), 'M2 -2.6L3.6 -1.9V1.9L2 2.6L2.6 0Z'); auger(q, c, p, 3.4, 14, 1.65, ['#d5d9e2', '#7d8494', '#30333d'], '#1b1d25', 'rgba(255,255,255,.55)', 2.8); } },
-  // ---------- 검은 장미: 은발, 종 모양 드레스, 양산 ----------
-  { name: '검은 장미', from: '문 닫은 인형 가게의 주인', tint: ['#201c28', '#e6e0ec'],
-    cloth: { a: [j => at1(j, -3.1, -3.4), 7, 1.45, -.45, .9, .035, .1], b: [j => at1(j, -2.2, -1.6), 6, 1.35, -.2, .98, .03, .11] },
-    back(q, j) { lock(q, j.c.a, 2.7, .5, '#a49db4'); lock(q, j.c.b, 2.2, .5, '#c6c0d2'); },
-    leg: legs2('#1b1822', .62), foot: boot('#1b1822', '#8c2a3a'),
-    waist(q, j, at) { at(j.hip, j.tilt * .4, () => { const h = j.hem * .7, W1 = 4.3 + j.puff * .6, y = 3.3 - j.puff; const bell = (w, Y) => dpath(`M-1.3 -1.4Q-2.2 .2 ${-w + h} ${Y}Q${h} ${Y + 1.3} ${w + h} ${Y}Q2.2 .2 1.4 -1.4Z`);
-      q.sh('#e6e0ec', bell(W1, y)).sh(q.lg(-4, 0, 4, 0, '#15121b', '#38314a', '#1b1822'), bell(W1 - .15, y - .95)).ln('#8c2a3a', .45, dpath(`M${-W1 + .75 + h} ${y - 1.75}Q${h} ${y - .55} ${W1 - .75 + h} ${y - 1.75}`)); }); },
-    torso(q) { q.sh(q.lg(-1.8, 0, 2, 0, '#15121b', '#38314a', '#1b1822'), 'M-1.4 -4H1.5Q2 -2.4 1.3 -.6H-1.2Q-2 -2.4 -1.4 -4Z').sh('#e6e0ec', 'M-1 -4.3H1.9L1.3 -2.7L.7 -3.3L0 -2.7Z').el('#8c2a3a', .75, -3.3, .55); },
-    arm(q, A, far) { arm2('#1b1822', '#e6e0ec', '#f3dfd8', .62)(q, A, far); if (!far) { const [x, y] = A.s; q.el(INK, x - .1, y + .2, 1.6, 1.45).el(q.lg(x, y - 1, x, y + 1.5, '#463d5a', '#1b1822'), x - .1, y + .2, 1.28, 1.15); } },
-    nape(q) { q.sh('#a49db4', 'M-1 -6.6Q-4.6 -5.4 -4.1 -1Q-3.8 1 -2.6 1.5L1.4 .8Z'); },
-    head(q) {
-      q.sh(q.lg(0, -5, 0, .8, '#fdf1ec', '#f3dfd8', '#cfaeb0'), 'M-1.9 -5H3.9Q4.3 -2.2 3.3 -.8Q2.2 .6 1 .4Q-1.6 0 -1.9 -5Z'); stare(q, '#4a1020', -2.1, 1.05); if (!blink()) q.el('#b8334a', .75, -1.7, .42, .5).el('#b8334a', 2.85, -1.7, .3, .48);
-      q.sh(q.lg(0, -8, 0, 1, '#f7f4fb', '#d5cfe0', '#a49db4'), 'M4.2 -3.3Q4.6 -7.7 .2 -7.8Q-4.2 -7.6 -4.2 -2.9Q-4.1 -.3 -3 1.3L-1.1 .9Q-1.8 -1.3 -1.2 -3.4L-.3 -3L.4 -3.5L1.4 -3.1L2.2 -3.5L3.1 -3.1Z').ln('#ffffff', .5, 'M-2.7 -5.2Q-.6 -6.9 2.6 -6');
-      for (const [x, y] of [[-2.2, -7], [-1.1, -7.7], [.2, -8.1], [1.5, -8], [2.6, -7.4]]) q.el(INK, x, y, .98).el('#f4f0f8', x, y, .74); q.ln('#201c28', .85, 'M-3.2 -5.9Q-.6 -8.3 3.1 -7').el(INK, -2.9, -5.9, 1.65).el('#8c2a3a', -2.9, -5.9, 1.35).el('#c24a5a', -3.1, -6.15, .72).el('#6a1c2a', -3.1, -6.15, .28); },
-    tool(q, c, p) { q.ln(INK, 1.4, 'M3 0H-2.6Q-4.3 0 -4 1.5').ln('#8a6650', .8, 'M3 0H-2.6Q-4.3 0 -4 1.5').sh('#e6e0ec', 'M2.4 -2.5L3.8 -2.1V2.1L2.4 2.5Q1.9 0 2.4 -2.5Z'); auger(q, c, p, 3.4, 14, 1.8, ['#5a4f70', '#2c2638', '#15121b'], '#0f0c14', 'rgba(230,224,236,.6)', 3); q.el('#8c2a3a', 3.4, 0, .7); } },
-  // ---------- 장의사: 챙 넓은 모자와 관 ----------
-  { name: '장의사', from: '묻을 사람이 없는 묘지', need: 14, tint: ['#262a2c', '#b9c4a8'],
-    cloth: { a: [j => j.on(-1.5, -1.4), 5, 1.4, -.5, .86, .06, .1], b: [j => j.on(1.4, -1.2), 5, 1.3, .18, 1, .06, .1] },
-    pack(q) { q.sh(INK, 'M-2.4 -8L-5.2 -7.8L-6.6 -5L-5 2.6L-1.6 2.4Z').sh(q.lg(-6, 0, -2, 0, '#8a6242', '#5a3d28', '#33221a'), 'M-2.6 -7.4L-4.9 -7.2L-6 -4.9L-4.6 2L-1.8 1.9Z').bx('#d2b878', -4.5, -5.9, .6, 3.2).bx('#d2b878', -5.3, -5, 2.2, .6); },
-    leg: legs2('#1e2123', .75), foot: boot('#2e2826', '#7a6a5c'),
-    waist(q, j) { drape(q, j.c.a, j.c.b, q.lg(-3, 0, 3, 0, '#1a1c1e', '#434a4c', '#262a2c'), '', .3, 1); },
-    torso(q) { q.sh(q.lg(-2.2, 0, 2.4, 0, '#1a1c1e', '#434a4c', '#262a2c'), 'M-1.8 -4.2H1.8Q2.6 -2 1.9 .4H-1.8Q-2.5 -2 -1.8 -4.2Z').el('#d2b878', 1.1, -2.2, .3).el('#d2b878', 1.1, -1, .3); },
-    arm: arm2('#30363a', '#434a4c', '#8a8272', .85),
-    head(q) { q.sh('#121416', 'M-2.9 -4.6H3.6Q3.9 -1.4 2.6 .4H-1.9Q-3.2 -1.6 -2.9 -4.6Z'); glare(q, '#dfe8c4', -2.5, .55, .5); q.sh(q.lg(0, -2, 0, 1.4, '#b9c4a8', '#76816c'), 'M-3.2 -1.5Q.4 -.2 3.5 -1.3L3.1 .9Q.2 1.9 -2.8 .9Z');
-      q.sh(INK, 'M-6.2 -3.1Q-3 -5.3 .2 -5.2Q3.6 -5.3 6.4 -3.6Q3.4 -3.4 .4 -3.3Q-3.2 -3.2 -6.2 -3.1Z').sh(q.lg(0, -10, 0, -4, '#59626a', '#2e3336'), 'M-2.6 -4.4L-3 -8.6Q-.4 -10.2 2.9 -9L2.8 -4.4Q0 -5 -2.6 -4.4Z').sh('#3c4347', 'M-5.7 -3.4Q-3 -4.9 .2 -4.8Q3.4 -4.9 5.8 -3.8Q3 -3.9 .2 -3.8Q-3 -3.8 -5.7 -3.4Z').ln('#b9c4a8', .9, 'M-2.6 -5.3Q.2 -6 2.8 -5.3'); },
-    tool(q, c, p) { q.seg(INK, 1.5, -3.2, 0, 3, 0).seg('#6e4e36', .9, -3.2, 0, 3, 0).seg(INK, 1.4, -3.2, -1.1, -3.2, 1.1).seg('#6e4e36', .8, -3.2, -1, -3.2, 1).bx('#59626a', 2, -1.9, 1.7, 3.8, .3); auger(q, c, p, 3.5, 14, 1.6, ['#b9beb4', '#6a706a', '#2a2e2c'], '#1a1c1e', 'rgba(235,240,225,.5)', 3); } },
-  // ---------- 종탑의 수녀: 흰 두건, 눈가리개, 가시 고리 ----------
-  { name: '종탑의 수녀', from: 'GLASS CHAPEL', need: 14, tint: ['#1f2130', '#d8bd74'],
-    cloth: { a: [j => at1(j, -3.4, -4), 7, 1.6, -.5, .88, .04, .1], b: [j => at1(j, -1.4, .2), 6, 1.4, -.16, .98, .03, .11], c: [j => j.on(-1.4, -1.2), 5, 1.42, -.45, .9, .06, .1], d: [j => j.on(1.3, -1.2), 5, 1.38, .3, .95, .06, .1] },
-    halo(q) { const ring = (c, w) => q.ln(c, w, 'M-6 -.6A5.9 5.9 0 1 1 4.6 -.2'); for (let k = 0; k < 7; k++) { const a = -3.02 + k * .48, C = Math.cos(a), S = Math.sin(a), spike = (c, w, l) => q.sh(c, dpath(`M${-.6 + C * 5.8 - S * w} ${-3 + S * 5.8 + C * w}L${-.6 + C * l} ${-3 + S * l}L${-.6 + C * 5.8 + S * w} ${-3 + S * 5.8 - C * w}Z`)); spike(INK, 1, 8.9); spike('#d8bd74', .6, 8.2); } ring(INK, 1.5); ring('#d8bd74', .75); },
-    back(q, j) { drape(q, j.c.a, j.c.b, q.lg(-5, -14, 1, -2, '#3d4158', '#262939', '#14151f'), '', 0, 1); },
-    leg: legs2('#181a26', .65), foot: boot('#181a26', '#8d93aa'),
-    waist(q, j) { drape(q, j.c.c, j.c.d, q.lg(-3, 0, 3, 0, '#14151f', '#383c52', '#1f2130'), '', 0, 1); const n = j.c.d.length - 1; q.seg('#f1ecdf', .7, ...j.c.c[n], ...j.c.d[n]); },
-    torso(q) { q.sh(q.lg(-2, 0, 2.2, 0, '#14151f', '#383c52', '#1f2130'), 'M-1.5 -4.1H1.6Q2.3 -2 1.7 .3H-1.6Q-2.2 -2 -1.5 -4.1Z').sh('#f1ecdf', 'M-2 -4.6H2.3Q2.7 -2.9 .6 -2.4Q-1.9 -2.6 -2 -4.6Z').seg('#d8bd74', .5, .8, -2.2, .8, -.2).seg('#d8bd74', .5, .2, -1.5, 1.4, -1.5); },
-    arm: arm2('#262939', '#f1ecdf', '#f3dfd8', .78),
-    head(q) { q.sh('#f1ecdf', 'M4 -4Q3.6 -7 .4 -7Q-2.8 -6.8 -2.8 -3Q-2.6 .6 -.6 1.2Q2.6 1.4 3.6 -.8Z').sh(q.lg(0, -5, 0, .6, '#fdf1ec', '#f3dfd8', '#cfaeb0'), 'M-1.2 -4.9H3.7Q4 -2.2 3.1 -.8Q2.2 .4 1.1 .3Q-1.1 -.2 -1.2 -4.9Z').sh('#1f2130', 'M-1.4 -3.7Q1.4 -3.2 3.9 -3.7L3.8 -1.7Q1.4 -1.2 -1.2 -1.8Z').ln('#d8bd74', .32, 'M-1.2 -2.7Q1.4 -2.2 3.8 -2.7')
-      .sh(q.lg(-2, -8, 1, 0, '#5a6080', '#323648', '#1a1c28'), 'M4.1 -5.2Q3.4 -8.1 .1 -8.1Q-4.4 -7.8 -4.3 -2.8Q-4.1 .4 -2.7 1.7L-1.5 1.3Q-3.2 -3 -1.2 -5.2Q1.2 -6.9 4.1 -5.2Z').ln('#d8bd74', .45, 'M4 -5.3Q1.2 -7 -1.3 -5.2'); },
-    tool(q, c, p) { q.seg(INK, 1.4, -3, 0, 3, 0).seg('#8d93aa', .8, -3, 0, 3, 0).el('#d8bd74', -3, 0, .7).sh('#d8bd74', 'M1.8 -2.7L3.6 -1.8V1.8L1.8 2.7L2.4 0Z'); auger(q, c, p, 3.5, 14, 1.6, ['#fbf6e8', '#b9b4a8', '#55535a'], '#3a3942', 'rgba(255,255,255,.7)', 2.8); } },
-  // ---------- 녹슨 왕: 금 가면과 첨탑 왕관 ----------
-  { name: '녹슨 왕', from: 'EMBER WORKS', sale: true, tint: ['#4a2f22', '#d9b264'],
-    cloth: { a: [back1(-2.4, .3), 6, 1.65, -.66, .75, .06, .12], b: [back1(1.2, .4), 6, 1.42, .02, 1, .06, .12] },
-    back(q, j) { drape(q, j.c.a, j.c.b, q.lg(-6, -10, 2, 0, '#8c3a2c', '#5e2420', '#2a1012'), '', .2, 2); },
-    leg: legs2('#33241c', .85), foot: boot('#5a4024', '#d9b264'),
-    waist(q, j, at) { at(j.hip, j.tilt * .5, () => { const h = j.hem * .4; q.sh('#33241c', dpath(`M-2 -1.2H2L${2.4 + h} 2.4H${-2.3 + h}Z`)).sh('#a8342c', dpath(`M-.5 -1H1.7L${1.9 + h} 3L${.6 + h} 3.7L${-.7 + h} 3Z`)); }); },
-    torso(q) { q.sh(q.lg(-2.4, 0, 2.6, 0, '#33241c', '#a27a3c', '#4a3320'), 'M-2.1 -4.2H2Q3 -2.2 1.9 .1H-1.8Q-2.8 -2.2 -2.1 -4.2Z').bx('#d9b264', -2, -.8, 4, .8, .2); },
-    arm(q, A, far) { arm2('#33241c', '#a27a3c', '#d9b264', .85)(q, A, far); if (far) return; const [x, y] = A.s; q.el(INK, x - .5, y - .1, 2.7, 1.75).el(q.lg(x, y - 1.6, x, y + 1.4, '#efe3c8', '#a89372'), x - .5, y - .1, 2.35, 1.4); },
-    head(q) { q.sh('#241611', 'M-3.8 -5.4H1V1.2H-2.4Q-4 -1.4 -3.8 -5.4Z').sh(q.lg(0, -6, 0, 1.4, '#f8e2a0', '#d9b264', '#8a6230'), 'M-1.8 -5.4H4Q4.5 -2 3.2 -.2L1.8 1.4L.2 .3Q-1.8 -1.4 -1.8 -5.4Z').sh('#1c0f0c', 'M-.5 -3.3L1.7 -2.7L1.5 -1.9Q.2 -1.7 -.5 -3.3ZM2.4 -2.7L3.9 -3.3Q3.9 -1.9 2.6 -1.9Z').seg('#8a6230', .35, 2.1, -1.6, 2, -.2);
-      const spire = (X, l, w) => q.sh(INK, dpath(`M${X - w - .4} -5.2L${X} ${-6.2 - l}L${X + w + .4} -5.2Z`)).sh(q.lg(X - w, 0, X + w, 0, '#f8e2a0', '#a27a3c'), dpath(`M${X - w} -5.2L${X} ${-5.5 - l}L${X + w} -5.2Z`)); spire(-3, 2.6, .85); spire(3.4, 2.4, .7); spire(-1.5, 3.8, .95); spire(2, 3.7, .85); spire(.3, 5.2, 1.05); q.sh('#d9b264', 'M-4.1 -6.1Q.2 -7.1 4.3 -6L4.2 -4.7Q.2 -5.7 -4 -4.7Z').el('#a8342c', .9, -5.7, .5); },
-    tool(q, c, p) { q.seg(INK, 1.5, -3, 0, 3, 0).seg('#6e4a28', .9, -3, 0, 3, 0).el('#a8342c', -3, 0, .75).sh('#d9b264', 'M1.8 -2.8L3.6 -2V2L1.8 2.8L2.4 0Z'); auger(q, c, p, 3.5, 14, 1.75, ['#f8e2a0', '#b0853e', '#4a3018'], '#33200f', 'rgba(255,246,210,.6)', 2.8); } },
-  // ---------- 늑대 가죽: 늑대 머리를 두건으로 ----------
-  { name: '늑대 가죽', from: 'MOSSGATE 깊은 숲', sale: true, tint: ['#5a565e', '#a8343a'],
-    cloth: { a: [back1(-2, .2), 5, 1.55, -.55, .84, .07, .1], b: [back1(.9, .3), 5, 1.3, 0, 1, .07, .1], t: [j => j.on(-1.4, -.2), 6, 1.25, -.86, .5, .035, .07] },
-    back(q, j) { lock(q, j.c.t, 1.4, 2.5, '#7c777f'); drape(q, j.c.a, j.c.b, q.lg(-5, -10, 1, -2, '#8f8a92', '#5f5a63', '#333037'), '', .7, 0); },
-    leg: legs2('#2b2023', .68), foot: boot('#463430', '#a89c98'),
-    waist(q, j, at) { at(j.hip, j.tilt * .4, () => { const h = j.hem * .6, y = 2.7 - j.puff * .7; q.sh(q.lg(-3, 0, 3, 0, '#5e1a22', '#a8343a', '#6e2028'), dpath(`M-1.4 -1.4L${-3.1 + h} ${y}L${-1.6 + h} ${y - .3}L${-.6 + h} ${y + .8}L${.6 + h} ${y - .1}L${1.8 + h} ${y + .7}L${3.1 + h} ${y - .2}L1.5 -1.4Z`)).seg('#2b2023', .8, -1.5, -1, 1.6, -1); }); },
-    torso(q) { q.sh(q.lg(-1.8, 0, 2, 0, '#2b2023', '#5e463e', '#33262a'), 'M-1.4 -4H1.6Q2.1 -2.2 1.5 -.4H-1.4Q-2 -2.2 -1.4 -4Z').sh('#c6c0c8', 'M-2.1 -4.6H2.4L1.9 -2.9L1 -3.4L.3 -2.4L-.5 -3.3L-1.6 -2.7Z'); },
-    arm: arm2('#463430', '#8f8a92', '#f3dfd8', .7),
-    head(q) { q.sh('#2a2026', 'M-2 -5H3.8Q4 -1 2.6 .5H-1.2Q-2.2 -1.6 -2 -5Z').sh(q.lg(0, -4, 0, .6, '#c9a9a4', '#f3dfd8', '#cfaeb0'), 'M-1.4 -4.2H3.7Q3.9 -1.9 3 -.7Q2.1 .5 1 .3Q-1.2 -.1 -1.4 -4.2Z'); stare(q, '#2a1a12', -2, 1); if (!blink()) q.el('#e0a63c', .75, -1.65, .4, .48).el('#e0a63c', 2.85, -1.65, .3, .46); q.sh('#2a2026', 'M-1.6 -4.4H3.8L3.2 -2.9L2.4 -3.6L1.4 -2.8L.6 -3.6L-.4 -2.6L-1.2 -1Z');
-      q.sh('#4a464e', 'M1.2 -7L3 -9.8L3.9 -6Z').sh(q.lg(-1, -9, 1, 1, '#b4aeb7', '#7c777f', '#4a464e'), 'M5.4 -4.5Q5.2 -6 3.2 -6.7Q1.8 -7.9 .2 -7.8L-1.7 -10.6L-2.9 -7Q-4.6 -5 -4.2 -2Q-3.9 .2 -2.6 1.8L-2.2 .6L-1.1 1.2Q-2 -1.6 -1.2 -3.9Q1.6 -5 5.4 -4.5Z').sh('#3a363e', 'M-1.8 -9.2L-2.3 -7.2L-1 -7.6Z').el('#1c181e', 5, -5, .55).sh('#1c181e', 'M1.6 -6.2L3 -5.9L1.9 -5.6Z').sh('#f1ecdf', 'M4.4 -4.6L4 -3.5L3.6 -4.7ZM2.8 -4.8L2.4 -3.7L2 -4.7Z'); },
-    tool(q, c, p) { q.seg(INK, 1.4, -2.8, 0, 3, 0).seg('#7a5640', .85, -2.8, 0, 3, 0).seg('#a8343a', .9, .6, 0, 1.6, 0).sh('#8f8a92', 'M1.8 -2.6L3.6 -1.7V1.7L1.8 2.6L2.6 0Z'); auger(q, c, p, 3.5, 14, 1.6, ['#fbf2dc', '#c4b494', '#6a5a42'], '#4a3c2a', 'rgba(255,252,240,.6)', 2.8); } }
-];
-// 머리에 매단 천은 고개를 따라 돈다
-function at1(j, x, y) { const c = Math.cos(j.nod), s = Math.sin(j.nod); return [j.neck[0] + x * c - y * s, j.neck[1] + x * s + y * c]; }
-const garb = n => LOOKS[n] || LOOKS[0], FOLK = ['카르엔', '리스네'];
 // 쓰러진 몸: 가만히 누운 자세를 한 번만 그려 둔다
-function limp(n) { const was = P, p = person(9, newHand()); Object.assign(p, { look: n, bare: true, ground: true }); p.in.ax = 1; P = p; try { const r = rigOf(p); for (let k = 0; k < 30; k++) stepRig(r); return r.j; } finally { P = was; } }
-for (let n = 0; n < LOOKS.length; n++) bake('mate' + n, 14, 9, 5, (p, c) => { const j = limp(n), tool = LOOKS[n].tool; c.translate(-1.5, 6); c.rotate(1.5); c.scale(.86, .86); LOOKS[n].tool = () => {}; try { drawBody(p, c, LOOKS[n], j, null); } finally { LOOKS[n].tool = tool; } }, 1.4);
+function limp(n) { const was = P, p = person(9, newHand()); Object.assign(p, { look: n, bare: true, ground: true }); p.in.ax = 1; P = p; try { const r = rigOf(p); for (let k = 0; k < 30; k++) stepRig(r); r.j.out = true; return r.j; } finally { P = was; } }
+for (let n = 0; n < LOOKS.length; n++) bake('mate' + n, 14, 9, 5, (p, c) => { const j = limp(n); c.translate(-1.5, 6); c.rotate(1.5); c.scale(.86, .86); drawBody(p, c, LOOKS[n], j, null, 1); }, 1.4, .3);

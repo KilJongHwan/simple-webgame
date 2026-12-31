@@ -31,7 +31,7 @@ const PEALS = [0, 22, 54], VARDAN = {
   arts: { peal(o, n, cx, fy) { if (PEALS.includes(n)) tollAt(o, cx - o.face * 20, fy - 150, '255,206,120'); } },
   gap(o) { const id = o.kneel > 0 ? 'ironheart' : o.phase === 1 && o.stun > 0 ? o.tears ? 'breastplate' : 'pauldron' : '', b = o.rig ? o.rig.p : STAND.reel, k = id === 'pauldron' ? 32 : 19, side = id === 'pauldron' ? 0 : 5; return id && { o, id, x: o.x + TW / 2 + o.face * TALL * (b[0] + Math.sin(b[2]) * k + side), y: o.y + TH + TALL * (b[1] - Math.cos(b[2]) * k) }; }
 }, smith = { on: false, kin: VARDAN };
-function placeSmith() { if (settle(smith)) { const e = exits[0]; addLoot('moai', clamp(e.x + (e.x > W / 2 ? 60 : -60), 14, W - 14), e.y); } }
+function placeSmith() { if (settle(smith)) { const e = exits[0]; addLoot('clapper', clamp(e.x + (e.x > W / 2 ? 60 : -60), 14, W - 14), e.y); } }
 const rouseSmith = () => rouseTitan(smith), hurtSmith = (...a) => batter(smith, ...a);
 function smithTorn(id) {
   const o = smith; Object.assign(o, { stuck: 0, act: '', at: 0, goal: null, string: [], cd: 24, vx: 0, imp: 0, k: 0, kneel: 0 }); note('smith'); o.stun = 0; if (id === 'pauldron') { o.tears = 1; o.stuck = 40; return; }

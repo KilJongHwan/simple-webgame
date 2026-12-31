@@ -66,7 +66,7 @@ function burst() {
   const x = foe.x + TW / 2, y = foe.y + TH - 2; foe.on = false; palms.forEach(q => { if (q.on) q.flee = 1; }); stop = 6; cue({ t: 90, x, y: y - 40, zoom: 1.4, slow: 3, bars: .09, dark: .5 }); P.flash = .4; P.shake = 14; sfx.roar(); sfx.splat(); sfx.boom(22); sfx.sell(); for (let k = 0; k < 4; k++) ring({ x, y: y - 40, r: 80 + k * 50, t: -k * 4, c: k & 1 ? '#fff2cc' : '#8fd8c8' }); note('glutton'); for (let k = 0; k < 5; k++) puff(x + (R() - .5) * 60, y - 20 - R() * 70, 32, .6);
   for (let k = 0; k < 260; k++) toss(x + (R() - .5) * 60, y - R() * 110, (R() - .5) * 8, -1 - R() * 6, k % 3 ? k & 1 ? WATER : STONE : GOLD, k % 3 > 0);
   for (const b of foe.belly) if (b.echo) continue; else if (b.clock) bombs.push({ x, y: y - 12, vx: 1.5, vy: -3, t: RING1 }); else hurl(b, x, y - 6); foe.belly = [];
-  addLoot('sun', x, y); hurl(loot[loot.length - 1], x, y - 6); addGood(pickRelic(), x, y - 10, 0); heal(1); pop(x, y - 60, '+', '#cf5a4e', true);
+  addLoot('ember', x, y); hurl(loot[loot.length - 1], x, y - 6); addGood(pickRelic(), x, y - 10, 0); heal(1); pop(x, y - 60, '+', '#cf5a4e', true);
 }
 function spit() { const { x, y } = mouthAt(); for (const b of foe.belly) if (!b.clock && !b.echo) hurl(b, x, y); foe.belly = []; }
 function foeTorn(id) {

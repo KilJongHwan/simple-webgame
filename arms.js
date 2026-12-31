@@ -1,9 +1,9 @@
 'use strict';
 // ---------- 도시의 무기 ----------
 // 상인의 눈: 허쉬의 상인들이 도둑을 지지던 눈. 여섯 번 뜨면 감긴다. 뜰 때마다 도시를 깨운다
-// 메아리 병: 내가 낸 소리를 삼켜 두었다가 한꺼번에 돌려준다. 다 차야 열리고, 열고 나면 다시 채운다
+// 메아리 축전기: 내가 낸 소리를 삼켜 두었다가 한꺼번에 돌려준다. 다 차야 열리고, 열고 나면 다시 채운다
 const EYE_SHOTS = 6, EYE_AIM = 20, EYE_FIRE = 13, echoes = [];
-Object.assign(SLOT, { lens: 'tool', echo: 'tool' }); Object.assign(PRICE, { lens: 640, echo: 420 }); Object.assign(GOODS, { lens: '상인의 눈', echo: '메아리 병' });
+Object.assign(SLOT, { lens: 'tool', echo: 'tool' }); Object.assign(PRICE, { lens: 640, echo: 420 }); Object.assign(GOODS, { lens: '상인의 눈', echo: '메아리 축전기' });
 const freshLoad = id => id === 'lens' ? { n: EYE_SHOTS, hue: Math.min(5, stage - 1) } : id === 'echo' ? { n: 0 } : null;
 function dropTool(id, x, y, load) { addGood(id, x, y, 0); loot[loot.length - 1].load = load || freshLoad(id); }
 const pickTool = () => { const l = (depth === 1 ? ['clock', 'echo'] : ['clock', 'echo', 'lens']).filter(id => id !== kit.tool); return l[rnd(l.length)]; };
@@ -84,12 +84,12 @@ let trial = null;
 function trialDoor(y) { for (const [x, to] of [[684, 4], [734, 2], [584, 7]]) exits.push({ x, y, to, trial: true, quiet: false, seen: true, way: [], at: 0, far: 1e9 }); dropTool('lens', 446, y, { n: EYE_SHOTS, hue: 0 }); dropTool('echo', 506, y, { n: 100 }); }
 function placeTrial() {
   const e = exits[0], s = e.x > W / 2 ? -1 : 1; for (const p of team) { let x = e.x + s * 250; for (let k = 0; k < 60 && hits(x + p.n * 8, hall.floor - 12, 6, 11); k++) x -= s * 3; Object.assign(p, { x: x + p.n * 8, y: hall.floor - 12, face: -s }); }
-  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(me.y - VH / 2, 0, H - VH - 2); addLoot('chest', me.x + s * 14, hall.floor);
+  cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(me.y - VH / 2, 0, H - VH - 2); addLoot('coffer', me.x + s * 14, hall.floor);
 }
 
 // ---------- 그림 ----------
-bake('lens', 9, 9, 1, p => p.el(p.rg(3, 2.6, 7, '#ffe9a8', '#b8782c', '#4a2814'), 4.5, 4.5, 4.4).el('#120c10', 4.5, 4.5, 3.4).el(p.rg(4.5, 4.5, 3.2, '#f4fff0', '#96ff78', '#1c6a34'), 4.5, 4.5, 2.9).el('#07140a', 4.5, 4.5, .8, 2.3).el('#fff', 3.4, 3.2, .7).ln('#7a4a20', .6, 'M.4 4.5H1.4M7.6 4.5H8.6M4.5 .3V1.2'));
-bake('echo', 9, 11, 1, p => p.bx('#7a5230', 3, .2, 3, 1.8, .4).bx('#d8a050', 2.6, 1.8, 3.8, 1, .3).sh(p.rg(3.4, 5, 7, 'rgba(220,255,255,.95)', 'rgba(80,190,214,.8)', 'rgba(16,60,90,.95)'), 'M3 2.8H6V4C8.6 5 9 9 7.4 10.6H1.6C0 9 .4 5 3 4Z').ln('#ffffff', .5, 'M2.6 7.4Q3.6 5.8 4.6 7.4T6.6 7.4').ln('rgba(255,255,255,.7)', .4, 'M1.8 6.2Q2 5 3 4.8').ln('#d8a050', .4, 'M1 9H8'));
+bake('lens', 9, 9, 1, p => p.el(p.lg(0, 0, 9, 9, '#8791a6', '#3a4152', '#10131b'), 4.5, 4.5, 4.4).el('#07080c', 4.5, 4.5, 3.4).el(p.rg(4.2, 4.2, 3.2, '#fff4d0', '#f0a040', '#5a2408'), 4.5, 4.5, 2.8).el('#1a0a04', 4.5, 4.5, .7, 2.2).el('rgba(255,250,236,.95)', 3.3, 3.2, .6).ln('#c08c42', .6, 'M.4 4.5H1.4M7.6 4.5H8.6M4.5 .3V1.2M4.5 7.8V8.7'));
+bake('echo', 9, 11, 1, p => p.bx(p.lg(0, 0, 9, 0, '#8791a6', '#3a4152', '#10131b'), 1.4, .2, 6.2, 2.6, .5).bx(p.lg(1, 0, 8, 0, '#a8e4ee', '#2c7c90', '#0a2430'), 1.8, 2.6, 5.4, 6.2, .4).ln('#e6ffff', .5, 'M2.4 5.8Q3.1 3.8 3.8 5.8T5.2 5.8T6.6 5.8').ln('rgba(255,255,255,.7)', .4, 'M2.5 3.4V4.6').bx(p.lg(0, 0, 9, 0, '#8791a6', '#3a4152', '#10131b'), 1, 8.6, 7, 2.2, .5).ln('#141821', .6, 'M1.6 2.8V8.6M7.4 2.8V8.6').bx('#c08c42', 3.6, .8, 1.8, .7, .2).el('#8fe0f0', 4.5, 9.7, .5));
 function drawArms(ox, oy) {
   const p = brush; for (const e of echoes) { const x = e.x - ox, y = e.y - oy; for (let k = 0; k < 3; k++) { const r = 4 + (e.t * .8 + k * 4) % 12; vg.globalAlpha = 1 - r / 17; vg.strokeStyle = '#8ff5ff'; vg.lineWidth = .9; vg.beginPath(); vg.arc(x, y, r, 0, 7); vg.stroke(); } vg.globalAlpha = 1; p.el('#e8ffff', x, y, 3).el('#ffffff', x, y, 1.6); }
 }
