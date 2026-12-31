@@ -11,7 +11,7 @@ const LEVELS = {
 const level = () => LEVELS[depth] || LEVELS[1];
 
 // ---------- 제물: 팔 수 없고 신전에만 바친다. 들고 있으면 두근거린다 ----------
-const OFFER = { tooth: 'hunger', eyeball: 'gaze', glassheart: 'glass' }, OFFER_NAME = { tooth: '피 먹은 비트', eyeball: '감기지 않는 렌즈', glassheart: '금 간 인공심장' }, BEAT = 40;
+const OFFER = { tooth: 'hunger', eyeball: 'gaze', glassheart: 'glass' }, OFFER_NAME = { tooth: '피 먹은 날', eyeball: '감기지 않는 렌즈', glassheart: '금 간 인공심장' }, BEAT = 40;
 for (const id in OFFER) KIND[id] = { w: 11, h: 11, v: 100, mass: 1.8, frag: 0 };
 function placeOffer(spots) {
   const ids = Object.keys(OFFER).filter(k => !curses.has(OFFER[k])), id = ids[rnd(ids.length)], on = r => { for (let y = r.y - 26; y < r.y; y++) for (let x = r.x - 8; x < r.x + 8; x++) if (from[y * W + x] >= 0) return true; return false; };
@@ -28,6 +28,6 @@ function stepOffer() {
 const throb = () => Math.max(0, 1 - tick % BEAT / 12);
 
 // ---------- 그림 ----------
-bake('tooth', 11, 11, 1, p => p.bx(p.lg(0, 0, 0, 3, '#8791a6', '#2a303e'), 1.4, .2, 8.2, 2.6, .5).ln('#141821', .5, 'M3.6 .4V2.6M7.4 .4V2.6').sh(p.lg(2, 2, 9, 6, '#d8e0f0', '#6a748a', '#1c212d'), 'M1.8 2.8H9.2L7.8 6.2L5.4 10.9L4.6 6.6Z').ln('#1c212d', .55, 'M2.6 4.4L8.6 3.6M3.8 6.2L7.8 5.3M4.7 8L6.8 7.3').sh('rgba(150,16,26,.9)', 'M4.8 7.6L6.9 7.2L5.4 10.9Z').el('#1a0508', 5.5, 1.5, .9).el('#e2342c', 5.5, 1.5, .5));
+bake('tooth', 11, 11, 1, p => p.bx(p.lg(0, 0, 0, 3, ...DARK), 1.4, .2, 8.2, 2.8, .5).bx(COPPER, 2.4, .6, .8, 2).bx(COPPER, 7.8, .6, .8, 2).sh(p.lg(0, 2, 0, 11, '#d8e0f0', '#7a849a', '#2a1a22'), 'M2 3H4.7V8.4L4.1 10.9Q2 8 2 3ZM9 3H6.3V8.4L6.9 10.9Q9 8 9 3Z').sh('rgba(150,16,26,.9)', 'M2.7 7.2L4.7 6.4V8.4L4.1 10.9Q3 9.4 2.7 7.2ZM8.3 7.8L6.3 7.2V8.4L6.9 10.9Q7.9 9.6 8.3 7.8Z').ln('#ffffff', .3, 'M2.3 3.4Q2.4 6 2.9 7.4').el('#1a0508', 5.5, 1.5, .9).el('#e2342c', 5.5, 1.5, .5));
 bake('eyeball', 11, 11, 1, p => p.ln('#141821', 1.1, 'M8.8 8.6Q10.6 9.2 10.2 10.8M7.6 9.6Q8.4 10.4 7.8 11').ln('#8e2430', .5, 'M8.8 8.6Q10.6 9.2 10.2 10.8').el(p.lg(1, 1, 9, 10, '#8791a6', '#3a4152', '#10131b'), 5.3, 5, 4.9).el('#07080c', 5, 5, 3.6).el(p.rg(4.6, 4.6, 3, '#ff8a5c', '#b01c24', '#26040a'), 5, 5, 2.9).el('#080206', 5, 5, .75, 2.2).sh('#2a303e', 'M1.5 3.5Q5 .8 8.5 3.5Q5 2.7 1.5 3.5Z').ln('#c08c42', .45, 'M.9 5H1.9M8.2 5H9.3M5 8.7V9.6').el('rgba(255,226,206,.9)', 3.9, 3.8, .5));
 bake('glassheart', 11, 11, 1, (p, q) => { q.scale(1.22, 1.22); HEART1(p); });

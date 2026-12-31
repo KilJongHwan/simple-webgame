@@ -153,7 +153,7 @@ function stepGims() {
     if (q.kind === 'moss' || q.kind === 'veil' || q.kind === 'bell' || q.kind === 'vent' || q.kind === 'shelf' && !q.fall) { let base = 0; for (let u = -4; u <= 4; u += 2) base += SOLID[m[(q.y + 1) * W + q.x + u]]; if (base < 2) { gims.splice(k, 1); continue; } }
     if (q.kind === 'bell') {
       if (q.cd > 0) q.cd--; q.swing *= .95; if (q.cd) continue; const box = { x: q.x - 4, y: q.y - 15 }, near = o => Math.hypot(o.vx, o.vy) > .5;
-      if (!P.dead && near(P) && overlap(P, 6, 11, box, 8, 15) || loot.some(o => o.moved && near(o) && overlap(o, o.k.w, o.k.h, box, 8, 15)) || arrows.some(o => Math.hypot(o.x - q.x, o.y - q.y + 8) < 8)) { q.cd = 110; q.swing = 1; sfx.chime(); makeNoise(13, q.x, q.y, 90); wake(q.x, q.y, 95); ring({ x: q.x, y: q.y - 9, r: 95, t: 0, c: '#ffe066' }); }
+      if (!P.dead && near(P) && overlap(P, 6, 11, box, 8, 15) || loot.some(o => o.moved && near(o) && overlap(o, o.k.w, o.k.h, box, 8, 15)) || shots.some(o => o.t < 3 && offLine(o, q.x, q.y - 8) < 8)) { q.cd = 110; q.swing = 1; sfx.chime(); makeNoise(13, q.x, q.y, 90); wake(q.x, q.y, 95); ring({ x: q.x, y: q.y - 9, r: 95, t: 0, c: '#ffe066' }); }
     } else if (q.kind === 'shelf') {
       // 달려가 부딪히거나 큰 소리가 나면 넘어진다. 깔리면 누구든 다치고, 넘어진 책장은 발판이 된다
       const box = { x: q.x - 5, y: q.y - 30 }, push = o => overlap(o, o === P ? 6 : o.k.w, o === P ? 11 : o.k.h, box, 10, 30) && Math.abs(o.vx) > 1.1;
@@ -170,7 +170,7 @@ function stepGims() {
       const dx = P.x + 3 - q.x, dy = P.y + 5 - q.y, d = Math.hypot(dx, dy), to = Math.atan2(dy, dx), off = Math.atan2(Math.sin(to - q.a), Math.cos(to - q.a)); let sees = !P.dead && d < 82 && Math.abs(off) < .42; for (let s = 6; sees && s < d - 5; s += 4) if (SOLID[m[(q.y + dy / d * s | 0) * W + (q.x + dx / d * s | 0)]]) sees = false;
       if (sees) { q.a += off * .06; q.see += q.red ? 0 : 1; if (q.see === 8) sfx.tick(); } else { q.a += (1.57 + Math.sin(q.t * .017) * .95 - q.a) * .05; q.see = Math.max(0, q.see - .6); }
       if (q.see > 34) { q.see = 0; q.red = 420; sfx.alarm(); makeNoise(34, P.x + 3, P.y + 5, 60); wake(q.x, q.y, 210); P.shake = 6; ring({ x: q.x, y: q.y, r: 160, t: 0, c: '#ff3b4e' }); }
-      const box = { x: q.x - 6, y: q.y - 7 }; if (stomp(Object.assign(box, { hp: 1, hit: 0 }), 12, 14) || loot.some(o => o.moved && Math.hypot(o.vx, o.vy) > 1.4 && overlap(o, o.k.w, o.k.h, box, 12, 14)) || arrows.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 9) || bombs.some(o => o.t < 2 && Math.hypot(o.x - q.x, o.y - q.y) < 34)) breakWatch(q);
+      const box = { x: q.x - 6, y: q.y - 7 }; if (stomp(Object.assign(box, { hp: 1, hit: 0 }), 12, 14) || loot.some(o => o.moved && Math.hypot(o.vx, o.vy) > 1.4 && overlap(o, o.k.w, o.k.h, box, 12, 14)) || shots.some(o => o.t < 3 && offLine(o, q.x, q.y) < 9) || bombs.some(o => o.t < 2 && Math.hypot(o.x - q.x, o.y - q.y) < 34)) breakWatch(q);
     } else if (q.kind === 'press') {
       if (!SOLID[m[(q.top - 1) * W + q.x]] || !SOLID[m[(q.y + 1) * W + q.x]]) { gims.splice(k, 1); continue; }
       q.t++; const ph = pressPhase(q.t), up = q.top + 9, low = q.y - 1, T = q.t % 170; q.head = ph === 0 ? up : ph === 1 ? up + (tick & 2 ? 1 : 0) : ph === 2 ? up + (low - up) * (T - 121) / 6 : ph === 3 ? low : low + (up - low) * (T - 148) / 22;

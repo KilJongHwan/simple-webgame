@@ -7,7 +7,7 @@ const SETS = {
   boom: { name: '공명', color: '#ff6b5d', parts: ['drum', 'horn', 'cracker'] }
 };
 const GOODS = {
-  socks: '무음 밑창', mitts: '완충 장갑', bell: '소음 상쇄기', claw: '이중 비트', lamp: '투광 헤드램프', nose: '음파 탐지기',
+  socks: '무음 밑창', mitts: '완충 장갑', bell: '소음 상쇄기', claw: '이중 공명자', lamp: '투광 헤드램프', nose: '음파 탐지기',
   wings: '접이식 날개', fangs: '수혈 펌프', cape: '낙하 완충기', drum: '진동 부츠', horn: '출력 증폭기', cracker: '공명 코어', heartpack: '체력 +2', bombpack: '폭탄 +4'
 };
 const setOf = {}; for (const s in SETS) for (const p of SETS[s].parts) setOf[p] = s;

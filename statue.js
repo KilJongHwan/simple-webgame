@@ -58,6 +58,12 @@ function openStudio() {
   const a = G.createVertexArray(); G.bindVertexArray(a); const vb = load(G.ARRAY_BUFFER, weave.v.byteLength, G.DYNAMIC_DRAW), ib = load(G.ELEMENT_ARRAY_BUFFER, weave.q.byteLength, G.DYNAMIC_DRAW); [0, 12, 24].forEach((o, k) => { G.vertexAttribPointer(k, 3, G.FLOAT, false, 36, o); G.enableVertexAttribArray(k); });
   G.enable(G.DEPTH_TEST); G.clearColor(0, 0, 0, 0); return studio = { cv: cv3, G, U, mesh, cloth: { a, vb, ib } };
 }
+// 랜스의 날. 켜면 벌어져 떨리고, 과열되면 활짝 열려 열을 뿜는다. 저주받은 날은 가만히 있지 못한다
+function lance4(p, m, add) {
+  const on = p && p.in.dig && !p.jam, wild = p && curses.has('hunger'), shiver = on ? Math.sin(tick * 2.3) * .035 : 0, open = (p && p.jam > 0 ? .1 + Math.min(1, p.jam / 40) * .2 : on ? .085 : .012) + (p ? Math.max(0, p.heat - 60) * .0012 : 0);
+  for (const s of [1, -1]) { const a = open + shiver * s + (wild ? Math.sin(tick * .17 + s) * .05 + .04 : 0); add('kBladeBit', mul4(m, mul4(move4(4.1 + (on ? Math.sin(tick * 2.9 + s) * .14 : 0), s * .62, 0), mul4(swing4(a * s), frame3([0, 0, 0], [1, 0, 0], [0, s, 0], [0, 0, 1])))), s < 0); }
+  add('kCoreBit', mul4(m, mul4(move4(4.2, 0, 0), roll4(on ? tick * .5 : tick * .02)))); if (p && kit.drill && !wild) add('kSpikeBit', mul4(m, move4(3.4 + (on ? Math.sin(tick * 3.1) * .3 : 0), 0, 0)));
+}
 // 한 사람을 그려 그림판을 돌려준다. s 는 보는 쪽(-1~1), 돌아서는 동안에는 몸이 앞을 지나 돈다
 function sculpted(look, j, s, res, p) {
   const st = openStudio(); if (!st) return null; const { cv: cv3, G, U, mesh, cloth } = st, w = Math.ceil(FIG_W * res), h = Math.ceil(FIG_H * res); if (cv3.width < w || cv3.height < h) { cv3.width = Math.max(w, cv3.width); cv3.height = Math.max(h, cv3.height); }
@@ -67,7 +73,7 @@ function sculpted(look, j, s, res, p) {
   add('kTorso', mul4(hipM, new Float32Array([BUILD.bulk, 0, 0, 0, 0, 1, 0, 0, 0, 0, BUILD.bulk, 0, 0, 0, 0, 1]))); add('kHead', neckM);
   legs.forEach(g1 => { add('kThigh', bone4(g1.a, g1.b, SHIN, yaw)); add('kShin', bone4(g1.b, g1.c, SHIN, yaw)); add('kFoot', mul4(move4(...g1.c), mul4(swing4(g1.r), spin4(yaw * .8)))); });
   arms.forEach((A, n) => { const m = bone4(A.a, A.b, 3.05, yaw), f = n ? m : mul4(m, frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])), tiltS = mul4(move4(...A.a), mul4(swing4(-j.tilt + (Math.atan2(A.b[0] - A.a[0], A.a[1] - A.b[1])) * .35), mul4(spin4(yaw), n ? move4(0, 0, 0) : frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])))); add('kShoulder', tiltS, !n); add('kUpper', f, !n); const e = bone4(A.b, A.c, 3.05, yaw); add('kFore', n ? e : mul4(e, frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])), !n); });
-  if (!(p && p.roll > 0)) { const a = -j.w[2], m = mul4(move4(j.w[0] * squash, -j.w[1], wz), swing4(a)); add('kHaft', m); add('kBit', mul4(m, mul4(move4(4, 0, 0), roll4(p && p.in.dig ? tick * .7 : 0)))); }
+  if (!(p && p.roll > 0)) { const a = -j.w[2], m = mul4(move4(j.w[0] * squash, -j.w[1], wz), swing4(a)); add('kHaft', m); lance4(p, m, add); }
   BUILD.dress({ j, hipM, neckM, yaw, legs, squash, add });
   G.viewport(0, cv3.height - h, w, h); G.enable(G.SCISSOR_TEST); G.scissor(0, cv3.height - h, w, h); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT);
   G.uniform1f(U.mirror, s < 0 ? -1 : 1); G.uniform4f(U.cape, ...rgb1(LOOKS[look].cape), 0); G.uniform1f(U.heat, p ? Math.max(0, p.heat - 25) / 75 : 0); G.uniform1f(U.edge, p && p.edge > 0 ? .6 + Math.sin(tick * .6) * .4 : 0); G.uniform3fv(U.blade, p && curses.has('hunger') ? [.62, .12, .14] : p && kit.drill ? [.8, .85, .95] : [0, 0, 0]);

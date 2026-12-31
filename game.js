@@ -273,7 +273,7 @@ function hurt(v, by) {
   if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); else perish(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
 }
 const HARD = c => c === BRICK ? (curses.has('hunger') ? .3 : full('mole') ? .22 : kit.drill ? .1 : 0) : c === STONE || c === ICE ? (curses.has('hunger') ? .4 : full('mole') ? .32 : kit.drill ? .28 : .05) : c === DIRT || c === WOOD ? .4 : 1;
-// 드릴은 땅에 닿으면 몸째 끌고 들어간다. 오래 파면 과열되고, 도시의 벽돌은 뚫지 못한다
+// 랜스는 떨림으로 땅을 부수며 몸째 끌고 들어간다. 오래 파면 과열되고, 도시의 벽돌은 뚫지 못한다
 function drill(gx, gy, ax, ay) {
   const tx = gx + ax * 12, ty = gy + ay * 12; let got = 0, left = 22 + lv.drill * 6, hard = 0; const r = 8;
   [got, hard] = bore(gx, gy, ax, ay, left);
@@ -289,7 +289,7 @@ function drill(gx, gy, ax, ay) {
   for (const b of bats) if (near(b, 7, 5)) { b.hp -= v; b.awake = true; b.vx += ax * .35; b.vy += ay * .35; bite(b); }
   for (const o of palms) if (o.on && [o, gripAt(o)].some(c => near({ x: c.x - PALM, y: c.y - PALM }, PALM * 2, PALM * 2))) { hitPalm(o, 1 * might(), true); if (tick % 4 === 0) sfx.bite(); }
   for (const o of bosses()) { const b = o.on && !o.dying && !o.dive && titanBody(o); if (b && overlap({ x: tx - 4, y: ty - 4 }, 8, 8, b, b.w, b.h)) grind(o, v, tx, ty, ax); }
-  if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
+  overload(gx, gy, ax, ay); if (shop.on && near(keeper, 18, 15)) { hitKeeper(v * .5); if (tick % 4 === 0) sfx.bite(); }
 }
 // 둘이 할 때 쓰러지면 짐이 된다. 친구가 끌고 갈 수 있고, 하트를 나눠 받으면 일어난다
 const LAST = 40, dying = () => !!P.body && team.length < 2;
@@ -303,7 +303,7 @@ function perish() {
   cue({ t: 44, x, y, zoom: 1.35, slow: 2, dark: .5, on() { cine.x += (b.x + 5 - cine.x) * .16; cine.y += (b.y + 3 - cine.y) * .16; } });
 }
 function lieDown() {
-  const b = P.body; P.inv = 0; if (P.dead === LAST) { const s = killer === 'jaw' ? 0 : 1; b.vx = P.vx * s; b.vy = s ? Math.min(P.vy, -1.6) : 0; b.av = s * .16 * (Math.sign(P.vx) || P.face); }
+  const b = P.body; P.inv = 0; if (P.dead === LAST) { const s = killer === 'grav' ? 0 : 1; b.vx = P.vx * s; b.vy = s ? Math.min(P.vy, -1.6) : 0; b.av = s * .16 * (Math.sign(P.vx) || P.face); }
   // 더듬는 손은 쥔 것을 땅속으로 데려간다
   if (b.by && b.by.on) { const c = gripAt(b.by); Object.assign(b, { x: c.x - 5, y: c.y - 3, vx: 0, vy: 0, ang: b.by.a, av: 0 }); }
   P.x = b.x + 2; P.y = b.y - 4; if (--P.dead <= 0) endRun();
@@ -434,7 +434,7 @@ function stepMobs() {
 function startStage() {
   solen.on = false; if (lesson.on) buildLesson(); else if (stage === 7 && depth) { buildStillness(); foe.on = smith.on = false; placeSolen(); resetRaid(); } else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeTraces(); placeFoe(); placeSmith(); resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
-  clearTape(); clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
+  clearTape(); clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = shots.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
   for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, roll: 0, rest: 0, edge: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
   touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;

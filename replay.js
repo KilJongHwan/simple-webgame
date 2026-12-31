@@ -4,7 +4,7 @@
 // 결과 화면 뒤에서도 되풀이된다. 이때는 세상을 적어 둔 것으로 덮어써도 된다: 다음 판이 처음부터 다시 만든다
 const BEFORE = 118, AFTER = 46, STILL = 4, RUSH = 26, REACH1 = 330;
 const tape = { list: [], hit: -1, on: false, done: true, at: 0, last: -1, laid: null, spare: [], toss: [], heard: [], who: null, hand: null, now: null, loops: 0 };
-const SHELVES = [() => slimes, () => bats, () => loot, () => gims, () => traps, () => bombs, () => arrows, () => suns, () => waves, () => jets, () => bolts, () => echoes, () => rings, () => slabs], FIXED1 = () => [keeper, foe, smith, solen, warden, cycle, raid, ...palms];
+const SHELVES = [() => slimes, () => bats, () => loot, () => gims, () => traps, () => bombs, () => shots, () => suns, () => waves, () => jets, () => bolts, () => echoes, () => rings, () => slabs], FIXED1 = () => [keeper, foe, smith, solen, warden, cycle, raid, ...palms];
 const copyOf = o => { const c = { ...o }; for (const k in c) if (Array.isArray(c[k])) c[k] = c[k].slice(); return c; };
 function clearTape() { for (const f of tape.list) if (f.ground) tape.spare.push(f.ground); Object.assign(tape, { list: [], hit: -1, on: false, done: true, at: 0, last: -1, laid: null, toss: [], heard: [], who: null, hand: null, loops: 0 }); }
 // 화면보다 조금 넓게 땅을 떠 둔다
@@ -23,11 +23,11 @@ function recordTape() {
   if (T.hit < 0) while (T.list.length > BEFORE) { const f = T.list.shift(); if (f.ground) { if (!T.list[0].ground) T.list[0].ground = f.ground; else T.spare.push(f.ground); } }
 }
 // 무엇에 당했는지 그 자리를 찾는다
-const CULPRIT = { slime: 0, spider: 0, beetle: 0, bat: 1, gunner: 1, shelf: 3, press: 3, jaw: 4, lance: 4, blade: 4 }, BOSSY = { keeper: 0, beam: 0, glutton: 1, smith: 2, solen: 3, warden: 4 };
+const CULPRIT = { slime: 0, spider: 0, beetle: 0, bat: 1, gunner: 1, shelf: 3, press: 3, grav: 4, rail: 4, gate: 4 }, BOSSY = { keeper: 0, beam: 0, glutton: 1, smith: 2, solen: 3, warden: 4 };
 function culprit(f) {
   const p = f.men[me.n] || f.men[0], x = p.c.x + 3, y = p.c.y + 5; let list = killer in CULPRIT ? f.lists[CULPRIT[killer]].c : killer in BOSSY ? [f.fixed[BOSSY[killer]]] : killer === 'palm' ? f.fixed.slice(7) : [];
-  list = list.filter(o => (o.on !== false || o.kind) && (!['jaw', 'lance', 'blade'].includes(killer) || o.kind === killer)); let best = null, d0 = 190;
-  for (const o of list) { const tall = o.imp != null, [X, Y] = o.kind === 'blade' ? [o.x, o.y + o.w * .6] : [o.x + (tall ? TW / 2 : o.kind === 'jaw' ? 11 : 4), o.y + (tall ? -20 : 0)], d = Math.hypot(X - x, Y - y); if (d < d0) { d0 = d; best = { x: X, y: Y }; } } return best;
+  list = list.filter(o => (o.on !== false || o.kind) && (!['grav', 'rail', 'gate'].includes(killer) || o.kind === killer)); let best = null, d0 = 190;
+  for (const o of list) { const tall = o.imp != null, [X, Y] = o.kind === 'gate' ? [o.x, clamp(y, o.y, o.y + o.w)] : [o.x + (tall ? TW / 2 : o.kind === 'grav' ? 12 : 4), o.y + (tall ? -20 : 0)], d = Math.hypot(X - x, Y - y); if (d < d0) { d0 = d; best = { x: X, y: Y }; } } return best;
 }
 function startTape() {
   const T = tape; if (T.hit < 0 || T.list.length < 12) { T.done = true; T.on = false; return; }
