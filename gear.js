@@ -124,14 +124,14 @@ function reachable() {
 // 떨어진 뒤 장비 없이 문까지 못 가는 바닥을 찾아, 떨어진 길을 따라 디딤턱을 놓는다
 function climbs(rock) {
   let was = m.slice(); const out = new Uint8Array(N), stands = i => bodyAt[i] && !bodyAt[i + W], ends = i => out[i] || exits.some(e => Math.abs(i % W + 3 - e.x) < 16 && Math.abs((i / W | 0) + 11 - e.y) < 8);
-  for (let round = 0; round < 5; round++) {
+  for (let round = 0; round < 12; round++) {
     // 턱이 가게나 문 앞을 막았으면 그 회차만 물리고 다시 놓는다
     if (reachable()) was = m.slice(); else { back(was); reachable(); } out.fill(0); const trail = from.slice(), floors = seenAt.slice(0, seenN).filter(stands); let pits = 0;
     // 위쪽 바닥부터 본다. 구덩이는 턱을 놓은 뒤 나갈 수 있는 곳으로 쳐서, 그 안의 더 깊은 구덩이도 이어서 고친다
     for (const s of floors) {
       if (out[s]) continue;
       const hit = flood(s, ends);
-      if (hit < 0) { pits++; ladder(s, trail, out, rock); } else for (let j = hit; j !== s; j = from[j]) if (stands(j)) out[j] = 1;
+      if (hit < 0) { pits++; if (round < 2) ladder(s, trail, out, rock); else foothold(s, trail, rock); } else for (let j = hit; j !== s; j = from[j]) if (stands(j)) out[j] = 1;
       // 이어서 걸어 다닐 수 있는 바닥은 한 번에 표시한다
       out[s] = 1; for (const d of [-1, 1]) for (let j = s, k; (k = [0, W, -W, 2 * W, -2 * W, 3 * W, -3 * W].map(v => j + d + v).find(stands)) !== undefined; j = k) out[k] = 1;
     }
@@ -140,6 +140,28 @@ function climbs(rock) {
   if (!reachable()) { back(was); reachable(); }
 }
 function back(was) { for (let i = 0; i < N; i++) if (m[i] !== was[i]) put(i, was[i]); }
+// (x, y) 에서 q 쪽으로 n 칸 떨어진 벽에 몸이 들어가 설 홈을 낸다. 가게와 보물방, 신전, 문의 받침, 흐르거나 쏟아지는 것 옆은 파지 않는다
+function nook(x, y, q, n, rock) {
+  const a = x + q * n, b = a + q * 12, l = Math.min(a, b), r = Math.max(a, b); if (n > 18 || l < 10 || r > W - 10 || y < 30 || y > H - 12) return false;
+  if (shop.on && r > shop.x - shop.half - 10 && l < shop.x + shop.half + 10 && y > shop.y - 56 && y < shop.y + 26 || altar.on && Math.abs(x - altar.x) < 60 && Math.abs(y - altar.y + 30) < 60 || rooms.some(o => { const w = o.kind === 'vault' ? 38 : 14; return r > o.x - w && l < o.x + w && y > o.y - 36 && y < o.y + 28; })) return false;
+  for (let v = -20; v < 7; v++) for (let u = l - 3; u <= r + 3; u++) { const c = m[(y + v) * W + u]; if (c === BEDROCK || c === SAND || c === POWDER || c === LAVA || isLiquid(c)) return false; }
+  let dug = false; for (let v = -15; v < 4; v++) for (let u = l; u <= r; u++) { const i = (y + v) * W + u; if (v < 0 ? m[i] !== EMPTY : !SOLID[m[i]]) { put(i, v < 0 ? EMPTY : rock); dug = true; } }
+  return dug;
+}
+// 간격대로 놓은 턱으로 안 되는 구덩이는, 지금 뛰어 닿는 가장 높은 자리부터 내려오며 턱이나 홈을 하나 놓는다. 방금 구덩이에서 flood 를 돌린 상태여야 한다
+function foothold(s, trail, rock) {
+  const path = []; for (let j = s; ; j = trail[j]) { path.push(j); if (trail[j] === j) break; }
+  let k = path.length - 1; while (k > 0 && from[path[k]] < 0) k--;
+  for (const low = Math.max(0, k - 60); k > low; k--) {
+    const j = path[k], x = j % W + 3, y = (j / W | 0) + 11; if (from[j] < 0 || budget[j] < 4 || budget[j] > RISE - 24) continue;
+    for (const q of [1, -1]) {
+      let n = 0, o = 0; while (n < 19 && !SOLID[m[y * W + x + q * n]]) n++; while (o < 9 && !SOLID[m[y * W + x - q * o]]) o++;
+      const a = Math.max(5, 9 - o); let head = n - a > 2; for (let v = 1; v < 13 && head; v++) for (let u = 0; u < a + 3; u++) if (SOLID[m[(y - v) * W + x + q * u]]) { head = false; break; }
+      if (head) { for (let v = 0; v < 4; v++) for (let u = a; u < n; u++) { const i = (y + v) * W + x + q * u; if (m[i] === EMPTY) put(i, rock); } return; }
+      if (nook(x, y, q, Math.min(n, a), rock)) return;
+    }
+  }
+}
 function ladder(s, trail, out, rock) {
   let last = s, side = R() < .5 ? 1 : -1;
   for (let j = s; !out[j] && trail[j] !== j; j = trail[j]) {
