@@ -6,7 +6,7 @@ const spotAt = p => inHub() && mode === 'play' ? SPOTS.find(s => Math.abs(p.x + 
 function buildHub() {
   form = 'zigzag'; mood = ''; now = STAGES[0]; rooms = []; traps = []; surf.fill(0); loot.length = slimes.length = bats.length = gims.length = suns.length = lamps.length = decor.length = 0; Object.assign(cycle, { t: 0, on: false, warn: false, k: 0 }); shop.on = false; openShop();
   const { x0, x1, top, floor } = HUB; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const out1 = x < 4 || y < 4 || x >= W - 4 || y >= H - 4; put(y * W + x, out1 ? BEDROCK : x >= x0 - 9 && x < x1 + 9 && y >= top - 9 && y < floor + 9 ? x >= x0 && x < x1 && y >= top && y < floor ? EMPTY : BRICK : DIRT); }
-  // 드릴을 써 볼 흙더미
+  // 랜스를 써 볼 흙더미
   if (!dev) for (let x = 704; x < x1; x++) { const h = Math.round(44 * Math.sin(Math.min(1, (x - 700) / 46) * 1.57) + Math.sin(x * .4) * 1.5); for (let y = floor - h; y < floor; y++) put(y * W + x, (x * 7 + y * 13) % 53 < 2 ? GOLD : DIRT); }
   Object.assign(start, { x: 350, y: floor }); exits.splice(0, exits.length, { x: 634, y: floor, to: 1, quiet: false, seen: true, way: [], at: 0, far: 1e9 });
   for (const x of [384, 506, 580, 690]) lamps.push({ x, y: top + 1, hang: true, a: 0, tone: 0, mark: 0 }); addLoot('ampoule', dev ? 612 : 684, floor); if (dev) trialDoor(floor);

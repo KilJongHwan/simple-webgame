@@ -57,7 +57,7 @@ function batter(o, v, breaks, x, y) {
   if (o.phase !== 2) { stagger(o, breaks ? 46 : v * (v > 5 ? .8 : 1)); return; }
   o.hp -= v; if (o.hp > 0) return; Object.assign(o, { hp: 0, phase: 3, stun: 0, stuck: 0, act: '', at: 0, goal: null, string: [], cd: 24, k: 0, imp: 0, vx: 0 }); waves.length = jets.length = bolts.length = 0; turn(o, TW, TH, '#ffd27a', o.kin.turned);
 }
-// 드릴은 갑옷에서 밀려나지만 빈틈에 대면 충격이 쌓인다. 아슬아슬하게 피한 직후의 첫 일격은 깊이 박힌다
+// 랜스는 갑옷에서 밀려나지만 빈틈에 대면 충격이 쌓인다. 아슬아슬하게 피한 직후의 첫 일격은 깊이 박힌다
 function grind(o, v, x, y, ax) {
   const soft = o.stuck > 0 || o.phase === 2; if (riposte(x, y)) batter(o, o.phase === 2 ? 7 : 20, false, x, y); if (tick % 4 === 0) { sfx.bite(); toss(x, y, -ax * R() * 4, -1 - R() * 2, o.kin.grit, true); P.shake = Math.max(P.shake, 2); } P.heat += .3; if (o.stun > 0 || o.kneel > 0) { const s = gap(o); if (s) o.k = Math.max(o.k, Math.min(PIECE[s.id].need - 8, o.k + .4)); return; }
   if (!soft) P.vx -= ax * .4; batter(o, o.phase === 2 ? v * (o.stuck > 0 ? .18 : .07) : o.stuck > 0 ? .8 : .16, false, x, y);

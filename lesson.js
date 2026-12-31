@@ -50,7 +50,7 @@ const LESSON = [
   { say: ['광선을 굴러서 지나가세요', '구르는 동안에는 무엇에도 맞지 않습니다. 보스의 공격도 이렇게 피합니다'], x: BEAMX - 34, y: F1, dir: 1, len: 90, till: () => P.x > BEAMX + 6, keys: ['side', 'roll'], ghost: t => t < 30 ? walk(t, BEAMX - 62, BEAMX - 36, F1) : t < 50 ? { x: BEAMX - 36 + (t - 30) * 3, y: F1, vx: 1, roll: 1 - (t - 30) / 20 } : { x: BEAMX + 24, y: F1 } },
   { say: ['통로 끝의 수직갱으로 내려가세요', '너무 높은 곳에서 떨어지면 다칩니다. 중간 발판을 밟으세요'], x: 1000, y: F1 - 20, dir: 1, len: 100, till: () => P.y > F1 + 40, keys: ['fall'], ghost: null },
   { say: ['잠든 감지기를 위에서 밟으세요', '조용할 때는 꺼져 있습니다. 옆에서 부딪히면 다칩니다'], x: 868, y: F2, dir: -1, len: 120, till: () => !slimes.length || onLevel(1) && P.x < 800, keys: ['jump', 'side'], ghost: t => t < 34 ? walk(t, 930, 904, F2) : t < 66 ? hop((t - 34) / 32, 904, 876, F2, F2 - 7, 22) : hop(Math.min(1, (t - 66) / 34), 876, 846, F2 - 7, F2, 20) },
-  { say: ['드릴로 흙을 뚫으세요', '드릴은 시끄럽습니다. 위쪽 소음계가 차오르면 도시가 깨어납니다'], x: 776, y: F2, dir: -1, len: 90, till: () => onLevel(1) && P.x < 712, keys: ['dig'], ghost: t => ({ x: 770 + Math.sin(t * .9) * .5, y: F2, dig: true }) },
+  { say: ['랜스로 흙을 뚫으세요', '랜스는 시끄럽습니다. 위쪽 소음계가 차오르면 도시가 깨어납니다'], x: 776, y: F2, dir: -1, len: 90, till: () => onLevel(1) && P.x < 712, keys: ['dig'], ghost: t => ({ x: 770 + Math.sin(t * .9) * .5, y: F2, dig: true }) },
   { say: ['멈춰서 소음이 가라앉기를 기다리세요', '금고는 주위가 조용해야 열립니다'], x: 676, y: F2, dir: -1, len: 90, till: () => lesson.gate >= VAULT.open, keys: [], ghost: () => ({ x: 680, y: F2 }) },
   { say: ['소리굽쇠를 붙잡은 채 끌고 가세요', '세게 부딪히면 깨져서 값이 떨어집니다'], x: 530, y: F2 - 8, dir: -1, len: 150, till: () => holdsPrize() || sold(), keys: ['grab'], ghost: t => ({ x: 550 - (t > 50 ? Math.min(34, (t - 50) * .6) : 0), y: F2 - 8, vx: t > 50 && t < 106 ? -1 : 0, held: t < 26 ? 0 : ease1((t - 26) / 24) }) },
   { say: ['상점 안에서 소리굽쇠를 놓으세요', '상점이나 출구 승강기에 놓은 보물은 돈이 됩니다'], x: 316, y: F2, dir: -1, len: 130, till: () => sold(), keys: ['drop'], ghost: t => ({ ...walk(t, 340, 318, F2, .6), held: t < 70 ? 1 : 0, fell: t < 70 ? 0 : t - 70 }) },
@@ -60,7 +60,7 @@ const LESSON = [
   { say: ['두 번 뛰어 구덩이를 건너세요', '빠져도 벽을 두 번 뛰어 다시 올라올 수 있습니다'], x: 540, y: F3 - 54, dir: 1, len: 130, till: () => onLevel(2) && P.x > 582 && P.y < F3 - 58, keys: ['twice', 'side'], ghost: t => t < 30 ? walk(t, 472, 497, F3 - 54) : t < 60 ? hop((t - 30) / 60, 497, 584, F3 - 54, F3 - 54, 24) : t < 94 ? { ...hop((t - 34) / 60, 497, 584, F3 - 54, F3 - 54, 28), puff: t < 70 ? 1 : 0 } : { x: 588, y: F3 - 54 } },
   { say: ['마지막 수직갱으로 내려가세요', '아래층에 승강기가 있습니다'], x: 1000, y: F3 - 20, dir: 1, len: 100, till: () => P.y > F3 + 40, keys: ['fall'], ghost: null },
   { say: ['승강기는 왼쪽 끝에 있습니다', '여기까지 낸 소리를 누군가 듣고 있었습니다'], x: 930, y: F4, dir: -1, len: 100, till: () => lesson.chase > 0, keys: ['move'], ghost: null },
-  { say: ['소리를 들은 손이 옵니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 드릴로 뚫으세요. 멈추면 붙잡힙니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
+  { say: ['소리를 들은 손이 옵니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 랜스로 뚫으세요. 멈추면 붙잡힙니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
   { say: ['승강기를 타세요', '층마다 이렇게 털고, 승강기로 더 깊이 내려갑니다'], x: 116, y: F4, dir: -1, len: 90, till: () => false, keys: ['use'], ghost: null }
 ], CARRY = 8, SELL = 9;
 const sold = () => bought() || !prize() && money >= PRICE1;

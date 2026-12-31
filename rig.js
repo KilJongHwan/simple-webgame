@@ -74,8 +74,13 @@ function drawPlayer(ox, oy) {
   if (P.jet) { const n = 3 + R() * 3, a = j.on(-2, -1.6); vg.save(); vg.translate(x + a[0] * s, y + a[1]); brush.sh('#c8602c', new Path2D(`M-1.4 0L0 ${n + 2}L1.4 0Z`)).sh('#ffe2a0', new Path2D(`M-.7 0L0 ${n}L.7 0Z`)); vg.restore(); }
   // 구를 때는 무기를 감추고 몸이 돈 자국을 남긴다
   if (P.roll > 0) { const a0 = spin * (s < 0 ? -1 : 1), C = L.tint; for (const [e, c, w] of [[0, C[1], 1.1], [3.14, C[0], 1.6]]) for (let k = 0; k < 7; k++) { const t = a0 + e - P.tuck * k * .2; vg.globalAlpha = .5 - k * .065; brush.seg(c, w * (1 - k * .09), x - P.vx * k * .16 + Math.cos(t) * 6.6, y - 5.6 + Math.sin(t) * 6, x - P.vx * (k + 1) * .16 + Math.cos(t - P.tuck * .2) * 6.6, y - 5.6 + Math.sin(t - P.tuck * .2) * 6); } vg.globalAlpha = 1; }
+  if (P.in.dig && !P.jam && !P.roll && !P.bare) resonate(tip, Math.atan2(Math.sin(j.w[2]), Math.cos(j.w[2]) * (s < 0 ? -1 : 1)), P.beam && P.beam.on);
   const was = vg.globalAlpha; if (r.ouch && tick % 8 < 3) vg.globalAlpha = was * .35;
   cast(x - FIG_X, y - FIG_Y, FIG_W, FIG_H, 0, (q, c) => { c.translate(FIG_X, FIG_Y); if (spin) { c.translate(0, -5.6); c.rotate(spin * (s < 0 ? -1 : 1)); c.translate(0, 5.6); } drawBody(q, c, L, j, P.bare ? null : P, r.s); }, { hit: r.hit > 2, line: 1.05, soft: .2 }); vg.globalAlpha = was;
+}
+// 랜스 끝에서 번지는 떨림. 무언가를 부수는 동안 넓고 짙다
+function resonate([x, y], a, biting) {
+  const dyed = curses.has('hunger') ? '255,110,90' : '206,222,250'; for (let k = 0; k < 3; k++) { const u = (tick * .07 + k / 3) % 1, R1 = 2 + u * (biting ? 11 : 6); vg.strokeStyle = `rgba(${dyed},${(1 - u) * (biting ? .5 : .24)})`; vg.lineWidth = .9 - u * .6; vg.beginPath(); vg.arc(x - Math.cos(a) * 4, y - Math.sin(a) * 4, 4 + R1, a - .75, a + .75); vg.stroke(); }
 }
 // 등에 단 장비를 먼저 그리고 그 앞에 입체로 그린 몸을 얹는다
 function drawBody(q, c, L, j, p, s) {
@@ -84,6 +89,6 @@ function drawBody(q, c, L, j, p, s) {
 }
 // 등과 허리에 다는 장비. 허리 등불은 늘 있다
 function trinkets(q, p) {
-  if (kit.move === 'jet') for (const y of [-3.4, -1.6]) q.bx(INK, -3.7, y - .2, 2.6, 1.7, .5).bx(q.lg(-3.5, 0, -1.2, 0, '#8a7a60', '#3a3028'), -3.5, y, 2.2, 1.3, .4);
+  if (kit.move === 'jet') for (const y of [-3.4, -1.6]) q.bx(INK, -3.8, y - .2, 2.7, 1.8, .4).bx(q.lg(-3.6, 0, -1.2, 0, '#6b758a', '#1a1e29'), -3.6, y, 2.3, 1.4, .3).bx(COPPER, -3, y + .1, .5, 1.2, .1);
   if (has('wings')) { const w = p.jet && tick & 4 ? -2 : 0; q.sh('#3c3448', new Path2D(`M-1 -4C-4 ${-7 + w} -8 ${-8 + w} -11 ${-6 + w}C-9 ${-5 + w} -9 -4 -8.6 ${-2.6 + w}C-6.6 -3.6 -5.4 -3 -5 ${-1.2 + w}C-3.6 -2.6 -2 -2.4 -1 -2Z`)).ln('#8a7c98', .3, new Path2D(`M-1 -3.6L-10 ${-6 + w}M-1.4 -3L-8 ${-3 + w}`)); }
 }

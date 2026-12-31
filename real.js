@@ -35,7 +35,7 @@ function wound(i, vx, vy) {
 }
 function bruise(i, r, v) { const X = i % W, Y = i / W | 0; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1 && X + x > 0 && X + x < W && Y + y > 0 && Y + y < H) { const j = i + y * W + x; if (cut[j] < v) cut[j] = v; } }
 function puff(x, y, r, a) { tell('puff', x | 0, y | 0, r | 0, a); if (puffs.length < 60) puffs.push({ x, y, r, a, vx: (R() - .5) * .3, vy: -.08 - R() * .12, t: 0 }); }
-// 드릴 끝의 둥근 모양대로 바깥 면부터 깎는다. 흙은 부스러지고 돌은 금이 간 뒤 덩어리로 빠진다
+// 랜스 끝의 둥근 모양대로 바깥 면부터 깎는다. 흙은 부스러지고 돌은 금이 간 뒤 덩어리로 빠진다
 function bore(gx, gy, ax, ay, left) {
   let got = 0, hard = 0; const face = [], x0 = Math.max(4, gx - 24 | 0), x1 = Math.min(W - 5, gx + 24 | 0), y0 = Math.max(4, gy - 24 | 0), y1 = Math.min(H - 5, gy + 24 | 0);
   for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) {
