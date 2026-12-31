@@ -92,22 +92,63 @@ const onAltar = (x, y) => altar.on && depth > 0 && Math.abs(x - altar.x) < 19 &&
 
 // ---------- 장비 없이 갈 수 있는 길 ----------
 // 점프와 턱 잡기로 오를 수 있는 높이만큼만 올라가며 문, 상점, 신전까지 길을 찾는다. 위로 한 칸에 3, 옆으로 한 칸에 2를 쓴다
-const RISE = 102, budget = new Int16Array(N), bodyAt = new Uint8Array(N), queued = new Uint8Array(N);
-function reachable() {
-  from.fill(-1); budget.fill(-1); bodyAt.fill(0); queued.fill(0); const goal = new Set(exits), s = (start.y - 12) * W + start.x - 3; let head = 0, size = 1; queue[0] = s; from[s] = s; budget[s] = RISE; queued[s] = 1;
+const RISE = 102, budget = new Int16Array(N), bodyAt = new Uint8Array(N), queued = new Uint8Array(N), seenAt = new Int32Array(N); let seenN = N;
+function fitBody() {
+  bodyAt.fill(0);
   // 가로 6, 세로 11 의 몸이 들어가는 자리를 아래에서 위로 한 번에 표시한다
   const tall = new Uint8Array(W); for (let Y = H - 5; Y > 3; Y--) for (let X = W - 5, row = Y * W, run = 0; X > 3; X--) { const i = row + X; if (SOLID[m[i]]) { tall[X] = 0; run = 0; } else { if (tall[X] < 11) tall[X]++; run = tall[X] === 11 ? run + 1 : 0; if (run > 5 && Y < H - 14 && X < W - 10 && m[i + 5 * W + 3] !== LAVA) bodyAt[i] = 1; } }
-  let i = s; const go = (j, v) => { if (v <= budget[j] || v < 0 || !bodyAt[j]) return; budget[j] = v; if (from[j] < 0) from[j] = i; if (!queued[j]) { queued[j] = 1; let q = head + size++; if (q >= N) q -= N; queue[q] = j; } };
+}
+// s 에서 갈 수 있는 자리를 from 에 남긴다. 딛고 선 자리마다 stand 를 부르고, 참을 돌려주면 거기서 멈춘다
+function flood(s, stand1) {
+  if (seenN > N / 8) { from.fill(-1); budget.fill(-1); queued.fill(0); } else for (let k = 0; k < seenN; k++) { const j = seenAt[k]; from[j] = budget[j] = -1; queued[j] = 0; }
+  let head = 0, size = 1; queue[0] = seenAt[0] = s; seenN = 1; from[s] = s; budget[s] = RISE; queued[s] = 1;
+  let i = s; const go = (j, v) => { if (v <= budget[j] || v < 0 || !bodyAt[j]) return; budget[j] = v; if (from[j] < 0) { from[j] = i; seenAt[seenN++] = j; } if (!queued[j]) { queued[j] = 1; let q = head + size++; if (q >= N) q -= N; queue[q] = j; } };
   while (size) {
     i = queue[head]; if (++head === N) head = 0; size--; queued[i] = 0; const wet = isLiquid(m[i + 5 * W + 3]), stand = !bodyAt[i + W]; let b = budget[i]; if (stand || wet) b = budget[i] = RISE;
-    if (stand && goal.size) { const x = i % W, y = i / W | 0; for (const e of goal) if (Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
+    if (stand && stand1(i)) return i;
+    go(i + W, Math.min(b, 2)); go(i - W, b - 3); const side = stand || wet ? b : b - 2; go(i - 1, side); go(i + 1, side);
+  }
+  return -1;
+}
+function reachable() {
+  const goal = new Set(exits), s = (start.y - 12) * W + start.x - 3; fitBody();
+  flood(s, i => {
+    if (goal.size) { const x = i % W, y = i / W | 0; for (const e of goal) if (Math.abs(x + 3 - e.x) < 16 && Math.abs(y + 11 - e.y) < 8) {
       goal.delete(e); const path = [], way = e.way = []; for (let j = i; j !== s; j = from[j]) path.push([j % W + 3, (j / W | 0) + 5]); path.reverse();
       for (let k = 0; k < path.length; k += 4) { let X = 0, Y = 0, n = 0; for (let u = Math.max(0, k - 14); u <= Math.min(path.length - 1, k + 14); u += 2) { X += path[u][0]; Y += path[u][1]; n++; } X = Math.round(X / n); Y = Math.round(Y / n); if (hits(X - 3, Y - 5, 6, 11)) [X, Y] = path[k]; way.push({ x: X, y: Y }); }
     } }
-    go(i + W, Math.min(b, 2)); go(i - W, b - 3); const side = stand || wet ? b : b - 2; go(i - 1, side); go(i + 1, side);
-  }
+  });
   const been = (x, y) => { for (let Y = y - 34; Y < y; Y++) for (let X = x - 8; X < x + 8; X++) if (from[Y * W + X] >= 0) return true; return false; };
   return !goal.size && been(shop.x + shop.s * 30, shop.y) && (!altar.on || been(altar.x, altar.y));
+}
+// 떨어진 뒤 장비 없이 문까지 못 가는 바닥을 찾아, 떨어진 길을 따라 디딤턱을 놓는다
+function climbs(rock) {
+  let was = m.slice(); const out = new Uint8Array(N), stands = i => bodyAt[i] && !bodyAt[i + W], ends = i => out[i] || exits.some(e => Math.abs(i % W + 3 - e.x) < 16 && Math.abs((i / W | 0) + 11 - e.y) < 8);
+  for (let round = 0; round < 5; round++) {
+    // 턱이 가게나 문 앞을 막았으면 그 회차만 물리고 다시 놓는다
+    if (reachable()) was = m.slice(); else { back(was); reachable(); } out.fill(0); const trail = from.slice(), floors = seenAt.slice(0, seenN).filter(stands); let pits = 0;
+    // 위쪽 바닥부터 본다. 구덩이는 턱을 놓은 뒤 나갈 수 있는 곳으로 쳐서, 그 안의 더 깊은 구덩이도 이어서 고친다
+    for (const s of floors) {
+      if (out[s]) continue;
+      const hit = flood(s, ends);
+      if (hit < 0) { pits++; ladder(s, trail, out, rock); } else for (let j = hit; j !== s; j = from[j]) if (stands(j)) out[j] = 1;
+      // 이어서 걸어 다닐 수 있는 바닥은 한 번에 표시한다
+      out[s] = 1; for (const d of [-1, 1]) for (let j = s, k; (k = [0, W, -W, 2 * W, -2 * W, 3 * W, -3 * W].map(v => j + d + v).find(stands)) !== undefined; j = k) out[k] = 1;
+    }
+    if (!pits) break;
+  }
+  if (!reachable()) { back(was); reachable(); }
+}
+function back(was) { for (let i = 0; i < N; i++) if (m[i] !== was[i]) put(i, was[i]); }
+function ladder(s, trail, out, rock) {
+  let last = s, side = R() < .5 ? 1 : -1;
+  for (let j = s; !out[j] && trail[j] !== j; j = trail[j]) {
+    const up = (last / W | 0) - (j / W | 0), over = Math.abs(j % W - last % W); if (up < 8 || up * 3 + over * 2 < 54) continue;
+    const x = j % W + 3, y = (j / W | 0) + 11, free = q => { let n = 0; while (n < 19 && !SOLID[m[y * W + x + q * n]]) n++; return n; }, edge = q => Math.max(5, 9 - free(-q)), room = q => free(q) - edge(q) > 2;
+    // 몸이 지나갈 틈은 남긴다. 한쪽이 벽이면 반대쪽에 놓고, 둘 다 좁으면 조금 더 올라가서 다시 본다
+    if (!room(side)) side = -side; if (!room(side)) continue;
+    for (let v = 0, a = edge(side), b = free(side); v < 4; v++) for (let u = a; u < b; u++) { const i = (y + v) * W + x + side * u; if (m[i] === EMPTY) put(i, rock); } last = j; side = -side;
+  }
 }
 // 위아래로 난 굴에는 번갈아 턱을 두어 짐을 들고도 오르내릴 수 있게 한다
 function rungs(links, rock, boxy) {
