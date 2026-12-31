@@ -2,13 +2,13 @@
 // 구역 일곱 개. 마지막은 still.js 가 짓는다. 위쪽 입구에서 아래쪽 문까지 파지 않고도 갈 수 있는 길이 문마다 하나는 꼭 있다.
 // at: 그 구역의 기준 층. 더 깊은 층에서 만나면 함정과 몬스터가 늘어난다
 const STAGES = [
-  { name: 'MOSSGATE', at: 1, rock: [DIRT, STONE], mix: .66, pool: WATER, pools: .3, pocket: [[SAND, 26], [WATER, 14], [PLANT, 16]], spikes: 4, arrows: 2, slime: [WATER], slimes: 9, bats: 4, spiders: 3, loot: ['vase', 'crown', 'chest', 'crown', 'skull'], vault: ['idol', 'sun', 'chest'] },
-  { name: 'GLASS CHAPEL', at: 2, rock: [STONE, ICE], mix: .6, pool: WATER, pools: .55, pocket: [[ICE, 26], [WATER, 26], [SAND, 10]], spikes: 9, arrows: 5, slime: [WATER, OIL], slimes: 11, bats: 7, spiders: 3, loot: ['crown', 'chest', 'skull', 'sun', 'vase'], vault: ['idol', 'idol', 'skull'] },
-  { name: 'NIGHT MARKET', at: 2, rock: [DIRT, STONE], mix: .63, pool: ACID, pools: .6, pocket: [[PLANT, 34], [ACID, 20], [OIL, 14]], spikes: 8, arrows: 4, slime: [ACID, OIL], slimes: 13, bats: 6, spiders: 10, loot: ['sun', 'skull', 'chest', 'idol', 'crown'], vault: ['egg', 'idol', 'sun'] },
-  { name: 'EMBER WORKS', at: 3, rock: [STONE, DIRT], mix: .7, pool: LAVA, pools: .65, pocket: [[LAVA, 24], [POWDER, 26], [OIL, 12]], spikes: 6, arrows: 5, slime: [LAVA, POWDER], slimes: 13, bats: 7, spiders: 5, loot: ['sun', 'skull', 'idol', 'chest', 'idol'], vault: ['moai', 'idol', 'egg'] },
-  { name: 'THE CRADLE', at: 5, rock: [STONE, DIRT], mix: .62, pool: WATER, pools: .4, pocket: [[POWDER, 20], [ACID, 12], [LAVA, 6], [GOLD, 40]], spikes: 9, arrows: 6, slime: [LAVA, ACID, POWDER], slimes: 15, bats: 8, spiders: 8, loot: ['idol', 'skull', 'sun', 'idol', 'moai'], vault: ['egg', 'moai', 'moai'] },
-  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], spikes: 7, arrows: 6, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, loot: ['skull', 'crown', 'sun', 'chest', 'idol'], vault: ['idol', 'sun', 'egg'] },
-  { name: 'THE STILLNESS', at: 6, rock: [STONE, DIRT], mix: .6, pool: WATER, pools: 0, pocket: [], spikes: 0, arrows: 0, slime: [WATER], slimes: 0, bats: 0, spiders: 0, loot: ['vase'], vault: ['vase'] }
+  { name: 'MOSSGATE', at: 1, rock: [DIRT, STONE], mix: .66, pool: WATER, pools: .3, pocket: [[SAND, 26], [WATER, 14], [PLANT, 16]], jaws: 4, lances: 2, blades: 1, slime: [WATER], slimes: 9, bats: 4, spiders: 3, loot: ['ampoule', 'fork', 'coffer', 'fork', 'siren'], vault: ['helm', 'ember', 'coffer'] },
+  { name: 'GLASS CHAPEL', at: 2, rock: [STONE, ICE], mix: .6, pool: WATER, pools: .55, pocket: [[ICE, 26], [WATER, 26], [SAND, 10]], jaws: 9, lances: 5, blades: 3, slime: [WATER, OIL], slimes: 11, bats: 7, spiders: 3, loot: ['fork', 'coffer', 'siren', 'ember', 'ampoule'], vault: ['helm', 'helm', 'siren'] },
+  { name: 'NIGHT MARKET', at: 2, rock: [DIRT, STONE], mix: .63, pool: ACID, pools: .6, pocket: [[PLANT, 34], [ACID, 20], [OIL, 14]], jaws: 8, lances: 4, blades: 3, slime: [ACID, OIL], slimes: 13, bats: 6, spiders: 10, loot: ['ember', 'siren', 'coffer', 'helm', 'fork'], vault: ['cradle', 'helm', 'ember'] },
+  { name: 'EMBER WORKS', at: 3, rock: [STONE, DIRT], mix: .7, pool: LAVA, pools: .65, pocket: [[LAVA, 24], [POWDER, 26], [OIL, 12]], jaws: 6, lances: 5, blades: 4, slime: [LAVA, POWDER], slimes: 13, bats: 7, spiders: 5, loot: ['ember', 'siren', 'helm', 'coffer', 'helm'], vault: ['clapper', 'helm', 'cradle'] },
+  { name: 'THE CRADLE', at: 5, rock: [STONE, DIRT], mix: .62, pool: WATER, pools: .4, pocket: [[POWDER, 20], [ACID, 12], [LAVA, 6], [GOLD, 40]], jaws: 9, lances: 6, blades: 6, slime: [LAVA, ACID, POWDER], slimes: 15, bats: 8, spiders: 8, loot: ['helm', 'siren', 'ember', 'helm', 'clapper'], vault: ['cradle', 'clapper', 'clapper'] },
+  { name: 'SUNKEN LIBRARY', at: 3, rock: [DIRT, STONE], mix: .6, pool: WATER, pools: .9, pocket: [[WATER, 40], [SAND, 14], [WOOD, 18]], jaws: 7, lances: 6, blades: 4, slime: [WATER, OIL], slimes: 11, bats: 9, spiders: 6, loot: ['siren', 'fork', 'ember', 'coffer', 'helm'], vault: ['helm', 'ember', 'cradle'] },
+  { name: 'THE STILLNESS', at: 6, rock: [STONE, DIRT], mix: .6, pool: WATER, pools: 0, pocket: [], jaws: 0, lances: 0, blades: 0, slime: [WATER], slimes: 0, bats: 0, spiders: 0, loot: ['ampoule'], vault: ['ampoule'] }
 ];
 // 층마다 한 구역. 문은 다음 구역으로 이어진다: 달 문(quiet)은 하트를 채우고, 등불 문은 다음 구역의 보물값을 올린다
 const FLOORS = 6, QUIET = [2, 5, 6, 7];
@@ -61,7 +61,7 @@ function carveHall(gate, end, rock, cell) {
 }
 function generate(stage) {
   const base = STAGES[stage - 1], more = v => Math.round(v * (1 + (depth - base.at) * .14) * AREA), a = noiseMaker(), d = noiseMaker(), doors = nextDoors(); form = FORMS[rnd(FORMS.length)]; mood = depth > 1 && R() < .55 ? MOODS[rnd(MOODS.length)] : '';
-  const th = now = { ...base, spikes: more(base.spikes), arrows: more(base.arrows), ...Object.fromEntries(['slime', 'bat', 'spider'].map(k => [k + 's', level().mobs.includes(k) ? more(base[k + 's']) : 0])), beetles: level().mobs.includes('beetle') ? more(base.slimes * .6) : 0, ...mood === 'flood' && { pool: WATER, pools: 1 } }; rooms = []; traps = []; surf.fill(0);
+  const th = now = { ...base, jaws: more(base.jaws), lances: more(base.lances), blades: base.blades, ...Object.fromEntries(['slime', 'bat', 'spider'].map(k => [k + 's', level().mobs.includes(k) ? more(base[k + 's']) : 0])), beetles: level().mobs.includes('beetle') ? more(base.slimes * .6) : 0, ...mood === 'flood' && { pool: WATER, pools: 1 } }; rooms = []; traps = []; surf.fill(0);
   // 두 번째 암석이 놓이는 모양: 얼룩, 석재, 집, 지층, 조각보
   const style = styleOf(), lot = Array.from({ length: 1024 }, R), cell = (u, v) => lot[(u * 37 + v * 101) & 1023];
   const second = (x, y) => style === 'garden' ? d(x / 20, y / 20) > th.mix : style === 'chapel' ? cell((x + y) >> 6, (x - y + H) >> 6) < .3 : style === 'market' ? cell(x >> 6, y >> 6) < .38 : style === 'forge' ? d(x / 60, y / 11) > .58 : style === 'library' ? cell(x >> 7, y >> 5) < .34 : cell((x + (y >> 6 & 1) * 32) >> 6, y >> 6) < .45;
@@ -186,32 +186,9 @@ function generate(stage) {
   }
   if (open) climbs(style === 'garden' ? STONE : BRICK);
   // 홀에는 보스만 있다: 함정도, 고인 액체도, 다른 적도 두지 않는다
-  if (hall.on) { traps = traps.filter(t => !inHall(t.y)); for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); for (let i = (hall.top - 64) * W; i < (hall.top - 12) * W; i++) if (m[i] === LAVA || m[i] === ACID || m[i] === POWDER || m[i] === OIL) put(i, th.rock[0]); } // 천장이 뚫려도 위에 묻힌 것이 싸움터로 새지 않는다
-  traps = traps.filter(t => t.kind === 'spike' || SOLID[m[t.y * W + t.x - t.s * 3]]);
-  // 안내하는 길이 가시 위로 뛰어내리게 하지는 않는다. 걸어서 지나는 가시는 남긴다
-  const drops = t => exits.some(e => (e.way || []).some(p => p.x > t.x - 6 && p.x < t.x + t.w + 6 && t.y - p.y > 18 && t.y - p.y < 85)); traps = traps.filter(t => t.kind !== 'spike' || !drops(t));
+  if (hall.on) { for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); for (let i = (hall.top - 64) * W; i < (hall.top - 12) * W; i++) if (m[i] === LAVA || m[i] === ACID || m[i] === POWDER || m[i] === OIL) put(i, th.rock[0]); } // 천장이 뚫려도 위에 묻힌 것이 싸움터로 새지 않는다
+  pruneTraps();
   if (!shop.on || !open) generate(stage);
 }
 // 땅을 파지 않고, 용암에 닿지 않고 입구에서 출구까지 몸이 지나갈 수 있는가. 되면 문마다 그 길을 way 에 남긴다
 const queue = new Int32Array(N), from = new Int32Array(N);
-function placeTraps(th, safe) {
-  const far = (x, y) => safe.every(q => Math.hypot(q.x - x, q.y - y) > 95) && rooms.every(q => Math.hypot(q.x - x, q.y - y) > 26);
-  let n = 0;
-  for (let k = 0; k < 6000 && n < th.spikes; k++) {
-    const x = 12 + rnd(W - 40), y = 20 + rnd(H - 50), w = 10 + rnd(3) * 5; if (!airAt(x, y)) continue;
-    const f = floorAt(x, y); if (!far(x, f) || f - y < 10 || f > H - 10 || isLiquid(m[(f - 1) * W + x])) continue;
-    let ok = true; for (let u = 0; u < w && ok; u++) ok = SOLID[m[f * W + x + u]] + SOLID[m[(f + 1) * W + x + u]] > 0 && !SOLID[m[(f - 3) * W + x + u]] && !SOLID[m[(f - 14) * W + x + u]];
-    // 뛰어넘을 틈이 없는 굴이나, 보이지 않는 구멍 바로 아래에는 두지 않는다
-    for (let u = -8; u <= w + 8 && ok; u += 4) { let up = 4; while (up < 85 && !SOLID[m[(f - up) * W + x + u]] && f - up > 4) up++; ok = up < 85 && up > 34; }
-    if (!ok || traps.some(t => t.kind === 'spike' && Math.hypot(t.x - x, t.y - f) < 60)) continue;
-    slab(x, x + w, f - 2, f, EMPTY); slab(x, x + w, f, f + 3, STONE); traps.push({ kind: 'spike', x, y: f, w }); n++;
-  }
-  n = 0;
-  for (let k = 0; k < 8000 && n < th.arrows; k++) {
-    const y = 20 + rnd(H - 40); let x = 12 + rnd(W - 24); const s = R() < .5 ? 1 : -1; if (!airAt(x, y) || isLiquid(m[y * W + x])) continue;
-    while (x > 10 && x < W - 10 && airAt(x, y)) x -= s;
-    const f = floorAt(x + s * 8, y); let len = 0; while (len < 130 && airAt(x + s * (len + 1), y)) len++;
-    if (len < 45 || f - y > 26 || f - y < 5 || !far(x, y) || x < 14 || x > W - 14 || traps.some(t => t.kind === 'arrow' && Math.hypot(t.x - x, t.y - y) < 80)) continue;
-    const l = s > 0 ? x - 6 : x; slab(l, l + 7, y - 3, y + 4, BRICK); traps.push({ kind: 'arrow', x: s > 0 ? x : x, y, s, on: true }); n++;
-  }
-}

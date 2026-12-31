@@ -34,9 +34,9 @@ function buildLesson() {
   exits.push({ x: 116, y: LV[3], to: 1, quiet: false, seen: true, way: [], at: 0, far: 1e9 });
   for (const [x, l, h] of [[190, 0, 0], [420, 0, 56], [580, 0, 0], [740, 0, 0], [920, 0, 0], [930, 1, 0], [785, 1, 0], [470, 1, 0], [400, 1, 0], [190, 1, 0], [220, 2, 0], [400, 2, 54], [650, 2, 54], [900, 2, 0], [900, 3, 0], [700, 3, 0], [560, 3, 0], [300, 3, 0]]) lamps.push({ x, y: LV[l] - h, hang: false, a: l % 2 ? Math.PI : 0, tone: l === 3 ? 2 : 0, mark: 0 });
 }
-function prizeBack() { addLoot('crown', 530, LV[1] - 8); }
+function prizeBack() { addLoot('fork', 530, LV[1] - 8); }
 function goodBack() { addGood('leap', shop.x + 42, LV[1] - 6, PRICE1); }
-const bought = () => kit.move === 'leap', prize = () => loot.find(t => t.name === 'crown'), holdsPrize = () => !!P.held && P.held.name === 'crown', onLevel = l => P.y > LV[l] - ROOMH[l] - 6 && P.y < LV[l] + 30;
+const bought = () => kit.move === 'leap', prize = () => loot.find(t => t.name === 'fork'), holdsPrize = () => !!P.held && P.held.name === 'fork', onLevel = l => P.y > LV[l] - ROOMH[l] - 6 && P.y < LV[l] + 30;
 // say: 할 일과 까닭. till: 이 구간을 마친 때. dir: 가는 쪽. keys: 띄울 조작. ghost(t): 홀로그램의 자세
 const ease1 = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, hop = (u, x0, x1, y0, y1, h) => ({ x: x0 + (x1 - x0) * u, y: y0 + (y1 - y0) * u - 4 * h * u * (1 - u), ground: u <= 0 || u >= 1, vx: Math.sign(x1 - x0) * 1.3, vy: u < .5 ? -1.5 : 1.5 });
 const walk = (t, x0, x1, y, sp = .9) => { const d = Math.min(Math.abs(x1 - x0), t * sp), s = Math.sign(x1 - x0); return { x: x0 + s * d, y, vx: d < Math.abs(x1 - x0) ? s : 0 }; };
@@ -52,8 +52,8 @@ const LESSON = [
   { say: ['잠든 감지기를 위에서 밟으세요', '조용할 때는 꺼져 있습니다. 옆에서 부딪히면 다칩니다'], x: 868, y: F2, dir: -1, len: 120, till: () => !slimes.length || onLevel(1) && P.x < 800, keys: ['jump', 'side'], ghost: t => t < 34 ? walk(t, 930, 904, F2) : t < 66 ? hop((t - 34) / 32, 904, 876, F2, F2 - 7, 22) : hop(Math.min(1, (t - 66) / 34), 876, 846, F2 - 7, F2, 20) },
   { say: ['드릴로 흙을 뚫으세요', '드릴은 시끄럽습니다. 위쪽 소음계가 차오르면 도시가 깨어납니다'], x: 776, y: F2, dir: -1, len: 90, till: () => onLevel(1) && P.x < 712, keys: ['dig'], ghost: t => ({ x: 770 + Math.sin(t * .9) * .5, y: F2, dig: true }) },
   { say: ['멈춰서 소음이 가라앉기를 기다리세요', '금고는 주위가 조용해야 열립니다'], x: 676, y: F2, dir: -1, len: 90, till: () => lesson.gate >= VAULT.open, keys: [], ghost: () => ({ x: 680, y: F2 }) },
-  { say: ['왕관을 붙잡은 채 끌고 가세요', '세게 부딪히면 깨져서 값이 떨어집니다'], x: 530, y: F2 - 8, dir: -1, len: 150, till: () => holdsPrize() || sold(), keys: ['grab'], ghost: t => ({ x: 550 - (t > 50 ? Math.min(34, (t - 50) * .6) : 0), y: F2 - 8, vx: t > 50 && t < 106 ? -1 : 0, held: t < 26 ? 0 : ease1((t - 26) / 24) }) },
-  { say: ['상점 안에서 왕관을 놓으세요', '상점이나 출구 승강기에 놓은 보물은 돈이 됩니다'], x: 316, y: F2, dir: -1, len: 130, till: () => sold(), keys: ['drop'], ghost: t => ({ ...walk(t, 340, 318, F2, .6), held: t < 70 ? 1 : 0, fell: t < 70 ? 0 : t - 70 }) },
+  { say: ['소리굽쇠를 붙잡은 채 끌고 가세요', '세게 부딪히면 깨져서 값이 떨어집니다'], x: 530, y: F2 - 8, dir: -1, len: 150, till: () => holdsPrize() || sold(), keys: ['grab'], ghost: t => ({ x: 550 - (t > 50 ? Math.min(34, (t - 50) * .6) : 0), y: F2 - 8, vx: t > 50 && t < 106 ? -1 : 0, held: t < 26 ? 0 : ease1((t - 26) / 24) }) },
+  { say: ['상점 안에서 소리굽쇠를 놓으세요', '상점이나 출구 승강기에 놓은 보물은 돈이 됩니다'], x: 316, y: F2, dir: -1, len: 130, till: () => sold(), keys: ['drop'], ghost: t => ({ ...walk(t, 340, 318, F2, .6), held: t < 70 ? 1 : 0, fell: t < 70 ? 0 : t - 70 }) },
   { say: ['공중 추진기를 붙잡고 사세요', '값을 치르지 않고 가게를 나가면 주인이 깨어나 쫓아옵니다'], x: 338, y: F2, dir: -1, len: 90, till: () => bought(), keys: ['grab', 'use'], ghost: null },
   { say: ['왼쪽 수직갱으로 내려가세요', '한 번 산 장비는 이번 판이 끝날 때까지 남습니다'], x: 110, y: F2 - 20, dir: -1, len: 100, till: () => P.y > F2 + 40, keys: ['fall'], ghost: null },
   { say: ['공중에서 한 번 더 뛰어 벽을 넘으세요', '추진기는 땅에 닿을 때마다 다시 쓸 수 있습니다'], x: 282, y: F3, dir: 1, len: 150, till: () => P.x > 306 && P.y < F3 - 58, keys: ['twice', 'side'], ghost: t => scale(t, 300, F3, 54, true) },
@@ -67,11 +67,11 @@ const sold = () => bought() || !prize() && money >= PRICE1;
 function stepLesson() {
   if (!lesson.on) return; P = me; stageT = 0; raid.rest = 99; noise = Math.min(noise, 90); if (!P.dead) P.hp = 4; lesson.new++;
   while (lesson.at < LESSON.length - 1 && LESSON[lesson.at].till()) { lesson.at++; lesson.new = 0; sfx.chime(); }
-  // 놓친 왕관은 다시 집으라고 보여 준다. 주인은 깨지 않고, 값을 안 치른 물건은 가게 밖으로 나가지 않는다
+  // 놓친 소리굽쇠는 다시 집으라고 보여 준다. 주인은 깨지 않고, 값을 안 치른 물건은 가게 밖으로 나가지 않는다
   if (lesson.at === SELL && !P.held && prize() && !prize().sale) { lesson.at = CARRY; lesson.new = 0; }
   keeper.alert = 0; keeper.t = 1e9; if (stealing() && Math.abs(P.x + 3 - shop.x) > shop.half - 8) { loot.splice(loot.indexOf(P.held), 1); P.held = null; P.in.grab = 0; goodBack(); sfx.no(); }
-  // 왕관이 깨졌거나 값이 모자라게 되면 새로 놓인다
-  if (tick % 60 === 0 && !bought() && money < PRICE1 && !loot.some(t => t.name === 'crown' && t.v >= PRICE1 && t.y < F2 + 10)) { for (let k = loot.length - 1; k >= 0; k--) if (loot[k].name === 'crown' && loot[k] !== P.held) loot.splice(k, 1); prizeBack(); }
+  // 소리굽쇠가 깨졌거나 값이 모자라게 되면 새로 놓인다
+  if (tick % 60 === 0 && !bought() && money < PRICE1 && !loot.some(t => t.name === 'fork' && t.v >= PRICE1 && t.y < F2 + 10)) { for (let k = loot.length - 1; k >= 0; k--) if (loot[k].name === 'fork' && loot[k] !== P.held) loot.splice(k, 1); prizeBack(); }
   stepBeam(); stepVault(); stepChase();
 }
 // 1층의 광선 장막: 구르지 않으면 튕겨 난다
@@ -145,7 +145,7 @@ function drawGhost(at, sx, G, dir) {
   const S = 5, D = 64, C = D / 2; if (!holo.c) { [holo.c, holo.q] = canvas(D * S, D * S); holo.man = person(3, { ...newHand(), ax: 1, ay: .1, d: 30 }); }
   const { c, q, man } = holo, was = vg, fy = G.y - 11; Object.assign(man, { look: me.look, x: G.x - 3, y: fy, vx: G.vx || 0, vy: G.vy || 0, ground: G.ground !== false && !G.vy, face: dir, step: tick * .8, grind: G.dig ? 5 : 0, roll: G.roll > 0 ? G.roll * ROLL : 0, tuck: dir }); man.in.ax = dir; man.in.dig = G.dig ? 1 : 0; man.in.ay = G.dig ? 0 : .1;
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, D * S, D * S); q.setTransform(S, 0, 0, S, 0, 0); const X0 = G.x - D / 2, Y0 = fy - D / 2, hx = C + dir * 11 - 5;
-  vg = q; P = man; try { drawPlayer(X0, Y0); if (G.held > 0) lay(SPR.crown, hx, C + 3 - G.held * 7); if (G.fell > 0 && G.fell < 24) lay(SPR.crown, hx, C - 4 + G.fell * .5); if (G.puff) for (const w of [-3, 0, 3]) brush.seg('#fff', 1.2, C + w, C + 12, C + w * 1.8, C + 18); } finally { P = me; vg = was; }
+  vg = q; P = man; try { drawPlayer(X0, Y0); if (G.held > 0) lay(SPR.fork, hx, C + 3 - G.held * 7); if (G.fell > 0 && G.fell < 24) lay(SPR.fork, hx, C - 4 + G.fell * .5); if (G.puff) for (const w of [-3, 0, 3]) brush.seg('#fff', 1.2, C + w, C + 12, C + w * 1.8, C + 18); } finally { P = me; vg = was; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(120,226,255,.62)'; q.fillRect(0, 0, D * S, D * S); q.globalCompositeOperation = 'destination-out'; q.fillStyle = 'rgba(0,0,0,.34)'; for (let y = tick * .5 % 8; y < D * S; y += 8) q.fillRect(0, y, D * S, 3);
   const [x, y] = at(X0, Y0); g.save(); g.globalAlpha = .82 + Math.sin(tick * .3) * .06; g.drawImage(c, x, y, D * sx, D * sx); g.globalCompositeOperation = 'lighter'; const [bx, by] = at(G.x, G.y), v = g.createRadialGradient(bx, by, 0, bx, by, 16 * sx); v.addColorStop(0, 'rgba(90,200,255,.4)'); v.addColorStop(1, 'rgba(90,200,255,0)'); g.fillStyle = v; g.translate(0, by * .8); g.scale(1, .2); g.fillRect(bx - 16 * sx, by - 16 * sx, 32 * sx, 32 * sx); g.restore();
 }

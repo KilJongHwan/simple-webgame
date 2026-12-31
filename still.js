@@ -16,5 +16,5 @@ function buildStillness() {
   Object.assign(start, { x: 124, y: stepY(124) }); const door = { x: 236, y: F, to: 0, quiet: true, seen: false, way: [], at: 0, far: 1e9 }; slab(door.x - 20, door.x + 20, F, F + 3, BEDROCK); exits.push(door);
   for (let k = 1; k < 9; k += 2) { const x = x0 + w * 2 * k; lamps.push({ x, y: stepY(x), hang: false, a: 0, tone: 0, mark: 0 }); }
   for (let k = 2; k < 9; k += 2) { const x = x0 + w * 2 * k - w, y = stepY(x); suns.push({ x, y: y - 30, top: roofAt(x), low: y, w: 13, t: k * 60, k: 0, see: 0 }); }
-  for (const x of [250, 520, 790]) addLoot('vase', x, stepY(x)); reachable();
+  for (const x of [250, 520, 790]) addLoot('ampoule', x, stepY(x)); reachable();
 }

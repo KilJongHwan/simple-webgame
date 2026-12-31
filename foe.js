@@ -11,7 +11,7 @@ const LEVELS = {
 const level = () => LEVELS[depth] || LEVELS[1];
 
 // ---------- 제물: 팔 수 없고 신전에만 바친다. 들고 있으면 두근거린다 ----------
-const OFFER = { tooth: 'hunger', eyeball: 'gaze', glassheart: 'glass' }, OFFER_NAME = { tooth: '굶주린 이빨', eyeball: '감기지 않는 눈', glassheart: '금 간 심장' }, BEAT = 40;
+const OFFER = { tooth: 'hunger', eyeball: 'gaze', glassheart: 'glass' }, OFFER_NAME = { tooth: '피 먹은 비트', eyeball: '감기지 않는 렌즈', glassheart: '금 간 인공심장' }, BEAT = 40;
 for (const id in OFFER) KIND[id] = { w: 11, h: 11, v: 100, mass: 1.8, frag: 0 };
 function placeOffer(spots) {
   const ids = Object.keys(OFFER).filter(k => !curses.has(OFFER[k])), id = ids[rnd(ids.length)], on = r => { for (let y = r.y - 26; y < r.y; y++) for (let x = r.x - 8; x < r.x + 8; x++) if (from[y * W + x] >= 0) return true; return false; };
@@ -28,6 +28,6 @@ function stepOffer() {
 const throb = () => Math.max(0, 1 - tick % BEAT / 12);
 
 // ---------- 그림 ----------
-bake('tooth', 11, 11, 1, p => p.sh(p.lg(0, 0, 11, 11, '#fffaf0', '#d8c49a', '#7a5a3c'), 'M1 2.4Q5.5 -.6 10 2.4Q9.6 7 5 11Q5.6 7.4 4 6Q1.2 5 1 2.4Z').ln('#a03038', .8, 'M1.2 2.8Q5.5 .8 9.8 2.8').ln('rgba(120,80,50,.6)', .4, 'M7 4Q7.2 6 6 8'));
-bake('eyeball', 11, 11, 1, p => p.el(p.rg(4, 4, 7, '#ffffff', '#f4e2d0', '#b87a70'), 5.5, 5.5, 5.3).ln('#c4554a', .4, 'M1 4Q2.4 4.6 3 4M1.4 8Q2.6 7.4 3.2 7.8M9 9.4Q8.4 8.4 8.8 7.6').el(p.rg(5.8, 5.2, 3, '#f0a070', '#a83440', '#3c0c18'), 6.2, 5.4, 2.8).el('#120810', 6.2, 5.4, 1, 2).el('#fff', 5.2, 4.2, .7));
-bake('glassheart', 11, 11, 1, (p, q) => { q.scale(1.22, 1.22); ((p, q) => p.ln('#3a3f55', 1.3, 'M3 2.6L2.4 .6M5.8 2.6L6.6 .6').sh(p.rg(3.6, 3.4, 6, '#ffffff', '#c8dcf0', '#5a7aa8'), 'M4.5 8.7C1 6.6 .4 4.6 1 3.2C1.8 1.6 3.8 1.8 4.5 3C5.2 1.8 7.2 1.6 8 3.2C8.6 4.6 8 6.6 4.5 8.7Z').el(p.rg(4.5, 5, 2.2, '#ffffff', '#ff5a6a', 'rgba(140,20,40,0)'), 4.5, 5, 2.2).ln('#26304c', .4, 'M5.6 2.8L4.4 4.6L5.6 5.6L4.4 7.6M4.4 4.6L2.6 5'))(p, q); });
+bake('tooth', 11, 11, 1, p => p.bx(p.lg(0, 0, 0, 3, '#8791a6', '#2a303e'), 1.4, .2, 8.2, 2.6, .5).ln('#141821', .5, 'M3.6 .4V2.6M7.4 .4V2.6').sh(p.lg(2, 2, 9, 6, '#d8e0f0', '#6a748a', '#1c212d'), 'M1.8 2.8H9.2L7.8 6.2L5.4 10.9L4.6 6.6Z').ln('#1c212d', .55, 'M2.6 4.4L8.6 3.6M3.8 6.2L7.8 5.3M4.7 8L6.8 7.3').sh('rgba(150,16,26,.9)', 'M4.8 7.6L6.9 7.2L5.4 10.9Z').el('#1a0508', 5.5, 1.5, .9).el('#e2342c', 5.5, 1.5, .5));
+bake('eyeball', 11, 11, 1, p => p.ln('#141821', 1.1, 'M8.8 8.6Q10.6 9.2 10.2 10.8M7.6 9.6Q8.4 10.4 7.8 11').ln('#8e2430', .5, 'M8.8 8.6Q10.6 9.2 10.2 10.8').el(p.lg(1, 1, 9, 10, '#8791a6', '#3a4152', '#10131b'), 5.3, 5, 4.9).el('#07080c', 5, 5, 3.6).el(p.rg(4.6, 4.6, 3, '#ff8a5c', '#b01c24', '#26040a'), 5, 5, 2.9).el('#080206', 5, 5, .75, 2.2).sh('#2a303e', 'M1.5 3.5Q5 .8 8.5 3.5Q5 2.7 1.5 3.5Z').ln('#c08c42', .45, 'M.9 5H1.9M8.2 5H9.3M5 8.7V9.6').el('rgba(255,226,206,.9)', 3.9, 3.8, .5));
+bake('glassheart', 11, 11, 1, (p, q) => { q.scale(1.22, 1.22); HEART1(p); });

@@ -4,7 +4,7 @@
 // 팔은 지나온 길에 남아 있고, 물러날 때는 그 길을 되짚어 거둔다. 3층부터는 두 손이 온다
 const PALM = 15, REACHES = 25, WARMUP = 90, WIND = 40, CLOSE = 9, HOLDS = 42, ARM = 64;
 const newPalm = () => ({ on: false, x: 0, y: 0, a: 0, seg: [], act: '', t: 0, flee: 0, quiet: 0, pass: 0, fed: 0, hp: 100, hit: 0, shut: 0, dx: 0, dy: 0, got: [], who: -1 }), palms = [newPalm(), newPalm()];
-const angryEgg = () => loot.find(t => t.name === 'egg' && t.moved), palmOn = () => palms.some(o => o.on && !o.flee), sought = () => palmOn() || raid.wake > 0;
+const angryEgg = () => loot.find(t => t.name === 'cradle' && t.moved), palmOn = () => palms.some(o => o.on && !o.flee), sought = () => palmOn() || raid.wake > 0;
 const gripAt = o => ({ x: o.x + Math.cos(o.a) * REACHES, y: o.y + Math.sin(o.a) * REACHES }), palmHit = (x, y, r) => palms.filter(o => o.on && (Math.hypot(o.x - x, o.y - y) < PALM + r || Math.hypot(gripAt(o).x - x, gripAt(o).y - y) < PALM - 3 + r));
 function clearPalms() { palms.forEach(o => Object.assign(o, newPalm())); raid.wake = raid.rest = 0; }
 function callPalms() {
@@ -47,7 +47,7 @@ function stepPalm(o, egg) {
   if (o.hit > 0) o.hit--; o.t++; const keep = egg && holders(egg)[0], ally = !!keep; if (ally) P = keep; else whom(o.x, o.y); const px = P.x + 3, py = P.y + 5; if (o.flee) { withdraw(o, egg); return; }
   everyone(() => { P.shake = Math.max(P.shake, clamp(2.4 - Math.hypot(P.x + 3 - o.x, P.y + 5 - o.y) / 70, 0, 2.4)); });
   for (const s of [...slimes, ...bats]) { const d = Math.hypot(s.x + 4 - o.x, s.y + 3 - o.y); if (d < PALM + 3) s.hp = 0; else if (d < 90 && o.t % 20 === 0) s.awake = true; }
-  // 알을 든 이는 해치지 않고, 곁을 돌며 다가오는 것을 치운다
+  // 배양관을 든 이는 해치지 않고, 곁을 돌며 다가오는 것을 치운다
   let tx = ear.x, ty = ear.y; if (ally) { let prey = null, best = 130; for (const s of [...slimes, ...bats]) { const d = Math.hypot(s.x - px, s.y - py); if (d < best) { best = d; prey = s; } } tx = prey ? prey.x + 4 : px + Math.cos(tick * .025) * 72; ty = prey ? prey.y + 3 : py + Math.sin(tick * .025) * 56; o.quiet = 0; }
   else { if (ear.age <= 25) { o.pass = 0; o.dx = o.dy = 0; } else if (noise < 60) o.quiet++; tx += o.dx; ty += o.dy; if (o.quiet > 620) { o.flee = 1; return; } }
   ty = Math.max(ty, 20); const g1 = gripAt(o), d = Math.hypot(tx - g1.x, ty - g1.y), other = palms.find(q => q !== o && q.on && (q.act === 'wind' || q.act === 'grip'));
@@ -84,7 +84,7 @@ function seize(o, p) {
 // 손에 닿은 보물은 쥐고 간다. 부수기 전에는 돌아오지 않는다
 function clutch(o, p, ally) {
   if (ally) return; for (let k = loot.length - 1; k >= 0; k--) {
-    const t = loot[k]; if (t.name === 'egg' || Math.hypot(t.x + t.k.w / 2 - p.x, t.y + t.k.h / 2 - p.y) > PALM + 2) continue; if (t.keep || t.price || t.mate != null || holders(t).length) { t.vx += Math.cos(o.a) * .9; t.vy -= .7; continue; }
+    const t = loot[k]; if (t.name === 'cradle' || Math.hypot(t.x + t.k.w / 2 - p.x, t.y + t.k.h / 2 - p.y) > PALM + 2) continue; if (t.keep || t.price || t.mate != null || holders(t).length) { t.vx += Math.cos(o.a) * .9; t.vy -= .7; continue; }
     loot.splice(k, 1); if (t.thief) { t.thief.load = null; t.thief = null; } o.got.push(t); pop(p.x, p.y - 16, '-' + won(t.v), '#cf5a4e', true); sfx.bell(1);
   }
 }
