@@ -14,7 +14,6 @@ const PAGES = [
     { id: 'spider', name: MOBS.spider, note: '천장에 매달려 있다가 떨어짐', art: () => shot('spider') }, { id: 'bat', name: MOBS.bat, note: '보물을 훔쳐 감', art: () => shot('bat') }, { id: 'gunner', name: MOBS.gunner, note: '벽을 뚫고 쫓아와 겨눠 쏨', art: () => shot('gunner') }, { id: 'palm', name: MOBS.palm, note: '소리가 난 곳을 더듬어 움켜쥠', art: () => shot('palm') }, { id: 'glutton', name: '오르구', note: '메아리를 삼킨 자', art: () => shot('glutton') }, { id: 'warden', name: '야경꾼', note: '한 층에 오래 머물면 나타남', art: () => shot('warden') }, { id: 'beetle', name: '순찰 기갑', note: '밟으면 뒤집힘', art: () => shot('beetle') }, { id: 'smith', name: '바르단', note: '종을 녹인 자', art: () => shot('smith') },
     ...['채굴 상인', '성당 상인', '전당 상인', '화로 상인', '요람 상인', '기록 상인'].map((name, k) => ({ id: KEEPERS[k].id + '!', name, note: STAGES[k].name, art: () => shot('boss' + k) }))] },
   { name: '지역', list: [...[1, 2, 3, 6, 4, 5].map(s => ({ id: 'map' + s, name: STAGES[s - 1].name, note: ['1층', '2층', '2~3층', '3층', '4층', '5층'][[1, 2, 3, 6, 4, 5].indexOf(s)], draw: (x, y, r) => scenery(s - 1, { x: x - r, y: y - r * .66, w: r * 2, h: r * 1.32 }, r / 37) })), ...ENDS.map((e, n) => ({ id: 'end-' + e, name: ['새벽', '추격', '자장가'][n], note: '엔딩', draw: (x, y, r) => endMark(n, x, y, r / 24, true) }))] },
-  { name: '기록', list: Object.keys(TAPES).map(id => ({ id: 'rec-' + id, tape: id, name: TAPES[id].name, note: '', draw: (x, y, r) => drawReel(g, x, y + r * .8, r / 9, TAPES[id].c, .6) })) },
   { name: '사망 원인', list: Object.keys(DEATHS).map(id => ({ id: 'die-' + id, name: DEATHS[id], note: '', draw: (x, y, r) => { const was = killer; killer = id; cause(x, y, r / (id === 'keeper' || id === 'beam' ? 88 : 66)); killer = was; } })) }
 ];
 const known = id => id.startsWith('end-') ? foundEnds.includes(id.slice(4)) : !!book.seen[id];
@@ -47,15 +46,14 @@ function shade1(id, c) {
 
 // ---------- 기록 ----------
 function note(id) {
-  const n = book.seen[id] || 0; if (n && !id.startsWith('die-')) return; const had = LOOKS.map((_, k) => owned(k)); book.seen[id] = n + 1; LOOKS.forEach((L, k) => { if (!had[k] && owned(k)) book.fresh.push({ e: { id: 'look' + (k * 2 + (myLook & 1)), name: L.name, art: () => shot('look' + (k * 2 + (myLook & 1))) }, t: 0, open: true }); });
+  const n = book.seen[id] || 0; if (n && !id.startsWith('die-')) return; const had = LOOKS.map((_, k) => owned(k)); book.seen[id] = n + 1; LOOKS.forEach((L, k) => { if (!had[k] && owned(k)) book.fresh.push({ e: { id: 'look' + k, name: L.name, art: () => shot('look' + k) }, t: 0, open: true }); });
   // 구역 이름과 쓰러진 까닭은 화면에 이미 크게 나온다
   if (!n && !/^(map|die-)/.test(id)) { const e = PAGES.flatMap(p => p.list).find(v => v.id === id); if (e) { book.fresh.push({ e, t: 0 }); sfx.gem(); } }
   try { localStorage.setItem('hush-cargo-book', JSON.stringify(book.seen)); } catch { /* 저장소를 못 쓰는 환경 */ }
 }
 // 화면에 보이는 상태만 읽으므로 방장과 친구 모두 같은 방법으로 기록한다
 function jot() {
-  const now1 = mode, ended = now1 === 'over' && book.was !== 'over'; book.was = now1; if (ended && runFrom === 1 && DEATHS[killer]) note('die-' + killer); if (now1 === 'win' && runFrom === 1) note('rec-' + scene.kind); if (now1 !== 'play' || !depth) return; if (book.fresh.length && ++book.fresh[0].t > 150) book.fresh.shift();
-  for (const r of reels) if (r.got && Math.hypot(r.x - me.x, r.y - me.y) < 60) note('rec-' + r.tape);
+  const now1 = mode, ended = now1 === 'over' && book.was !== 'over'; book.was = now1; if (ended && runFrom === 1 && DEATHS[killer]) note('die-' + killer); if (now1 !== 'play' || !depth) return; if (book.fresh.length && ++book.fresh[0].t > 150) book.fresh.shift();
   if (runFrom !== 1 || P.dead) return;
   const near = (o, r) => Math.hypot(o.x - me.x, o.y - me.y) < r; note('map' + stage);
   if (me.held && KIND[me.held.name]) note(me.held.name); for (const id of relics) note(id); for (const id of [kit.move, kit.tool, kit.drill ? 'steel' : '', ...curses]) if (id) note(id);
@@ -88,11 +86,11 @@ function drawBook() {
   write(`${filled(p)} / ${p.list.length}`, b.shut.x - 14 * u, b.y + 40 * u, 15 * u, filled(p) === p.list.length ? UI.brass : UI.mute, 'right'); g.fillStyle = UI.line; g.fillRect(b.x + 28 * u, b.y + 72 * u, b.w - 56 * u, u);
   p.list.forEach((e, k) => { const c = b.cells[k]; drawCell(c, u, k === book.at, known(e.id)); g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip(); entry(e, c.x + c.w / 2, c.y + c.h / 2, c.w * .37); g.restore(); });
   const e = p.list[book.at], s = b.side, got = known(e.id), x = s.x + s.w / 2, fit = (t, y, size, c, bold) => { g.font = `${bold ? 600 : 400} ${size}px ${SANS}`; const w = g.measureText(t).width, m = s.w - 32 * u; write(t, x, y, Math.min(size, size * m / w), c, 'center', bold); };
-  drawStand(s, u); if (got && e.tape) { drawTape(e, s, u); cross(); return; } g.save(); g.beginPath(); g.rect(s.x, s.y, s.w, s.h); g.clip(); entry(e, x, s.y + s.h * .4, 80 * u); g.restore(); fit(got ? e.name : '미발견', s.y + s.h * .76, 24 * u, got ? UI.bone : UI.mute, true); const line = !got ? '' : e.id.startsWith('die-') ? `${book.seen[e.id]}회` : e.note; if (line) fit(line, s.y + s.h * .87, 15 * u, UI.mute); cross();
+  drawStand(s, u); g.save(); g.beginPath(); g.rect(s.x, s.y, s.w, s.h); g.clip(); entry(e, x, s.y + s.h * .4, 80 * u); g.restore(); fit(got ? e.name : '미발견', s.y + s.h * .76, 24 * u, got ? UI.bone : UI.mute, true); const line = !got ? '' : e.id.startsWith('die-') ? `${book.seen[e.id]}회` : e.note; if (line) fit(line, s.y + s.h * .87, 15 * u, UI.mute); cross();
 }
 // 새로 찾은 것과 새로 열린 캐릭터 알림
 function drawFresh() {
   const f = book.fresh[0]; if (!f) return; const u = unit(), k = clamp(Math.min(f.t / 14, (150 - f.t) / 14), 0, 1), w = 250 * u, h = 58 * u, x = cv.width / 2 - w / 2, y = cv.height * .15 - (1 - k) * 14 * u; g.globalAlpha = k;
-  box(x, y, w, h, 3 * u, UI.panel, UI.line, u); g.fillStyle = UI.brass; g.fillRect(x, y, 2.5 * u, h); g.save(); entry(f.e, x + 36 * u, y + h / 2, 21 * u); g.restore(); write(f.e.tape ? '기록 발견' : f.open ? '캐릭터 해금' : '도감 등록', x + 72 * u, y + 19 * u, 12 * u, UI.brass, 'left'); write(f.e.name, x + 72 * u, y + 38 * u, 17 * u, UI.bone, 'left', true); g.globalAlpha = 1;
+  box(x, y, w, h, 3 * u, UI.panel, UI.line, u); g.fillStyle = UI.brass; g.fillRect(x, y, 2.5 * u, h); g.save(); entry(f.e, x + 36 * u, y + h / 2, 21 * u); g.restore(); write(f.open ? '캐릭터 해금' : '도감 등록', x + 72 * u, y + 19 * u, 12 * u, UI.brass, 'left'); write(f.e.name, x + 72 * u, y + 38 * u, 17 * u, UI.bone, 'left', true); g.globalAlpha = 1;
 }
 let myLook = loadLook(); me.look = myLook;

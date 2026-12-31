@@ -16,14 +16,13 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 function render() {
-  if (tale.on) { drawTale(); if (portrait()) turnPhone(); return; }
   if (mode === 'win') { vg.imageSmoothingEnabled = true; drawScene(); drawUI(); if (portrait()) turnPhone(); return; }
   const ox = cam.x | 0, oy = cam.y | 0;
   const RW = VW + 1, RH = VH + 1;
   dress(stage); const real = isReal(); vg.clearRect(0, 0, RW, RH); if (!real) { paint(ox, oy, RW, RH); lowg.putImageData(img, 0, 0); vg.imageSmoothingEnabled = false; vg.drawImage(low, 0, 0); vg.imageSmoothingEnabled = true; }
   drawParts(ox, oy); drawSlabs(ox, oy);
   vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy);
-  drawLoot(ox, oy); drawReels(ox, oy);
+  drawLoot(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.held || P.dead) return; // 능력이 미치는 범위
     const [c, r] = { crown: ['#ffd24a', 62], sun: ['#ff9a3c', 46], skull: ['#8ff5ff', 90], idol: ['#ffd24a', 12] }[P.held.name] || ['', 0], self = P.held.name !== 'sun', X = (self ? P.x + 3 : P.held.x + 4) - ox, Y = (self ? P.y + 5 : P.held.y + 4) - oy, n = Math.round(r * .55) + 6;
     if (r) { vg.fillStyle = c; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + tick * .012; vg.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r), 1, 1); } }
@@ -83,7 +82,7 @@ function glowSpots(spot) {
   for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } lightLift(spot);
   for (const t of traps) if (t.kind === 'arrow' && t.on) spot(t.x + t.s * 2, t.y, .5, .14, .12);
   for (const p of team) if (p.beam && p.beam.on) spot(p.beam.x, p.beam.y, 1.4, 1, .5);
-  lightPalms(spot); for (const r of reels) spot(r.x, r.y - 6, 1.1, .8, .45);
+  lightPalms(spot);
   for (const o of loot) { const e = TINT[o.name] || [.42, .36, .2]; spot(o.x + o.k.w / 2, o.y + o.k.h / 2, e[0], e[1], e[2]); }
   for (const b of bombs) spot(b.x, b.y, 1, .5, .2);
   for (const p of parts) { const e = GLOW[p.c]; if (e) spot(p.x, p.y, e[0] * .8, e[1] * .8, e[2] * .8); }
@@ -152,9 +151,9 @@ function hud(sx, sy) {
   for (const o of loot) if (o !== P.held && !o.price && o.mate == null && Math.hypot(o.x - P.x, o.y - P.y) < (curses.has('gaze') ? 2000 : has('nose') ? 620 : 190)) edge(o.x + 5, o.y + 5, (x, y, a) => { g.globalAlpha = .55 + Math.sin(tick * .1) * .3; arrow(x, y, a, '#e3c486', 0); g.globalAlpha = 1; });
   // 친구: 화면 밖이면 어느 쪽인지, 쓰러졌으면 하트를 나눠 줄 수 있는지
   for (const q of team) if (q !== P) {
-    const c = dressed(q), face = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c.hood; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = c.scarf[1]; g.stroke(); g.beginPath(); g.ellipse(x, y + r * .1, r * .55, r * .62, 0, 0, 7); g.fillStyle = '#a39a88'; g.fill(); g.fillStyle = '#0c0b0e'; for (const k of [-1, 1]) g.fillRect(x + k * r * .24 - r * .08, y - r * .12, r * .16, r * .34); };
-    edge(q.x + 3, q.y + 5, (x, y, a) => { face(x, y, 14 * u); arrow(x, y, a, q.dead && tick % 30 < 15 ? '#cf5a4e' : c.scarf[1], 16 * u); });
-    const rx = cv.width - (touch.on ? 78 : 18) * u, ry = 98 * u; face(rx - 11 * u, ry, 11 * u); for (let k = 0; k < Math.max(4, q.hp); k++) heart(rx - (36 + k * 17) * u, ry, 1.8 * u, k < q.hp ? '#cf5a4e' : 'rgba(13,10,22,.7)');
+    const c = garb(q.look).tint, face = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c[0]; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = c[1]; g.stroke(); g.beginPath(); g.ellipse(x, y + r * .1, r * .55, r * .62, 0, 0, 7); g.fillStyle = '#a39a88'; g.fill(); g.fillStyle = '#0c0b0e'; for (const k of [-1, 1]) g.fillRect(x + k * r * .24 - r * .08, y - r * .12, r * .16, r * .34); };
+    edge(q.x + 3, q.y + 5, (x, y, a) => { face(x, y, 14 * u); arrow(x, y, a, q.dead && tick % 30 < 15 ? '#cf5a4e' : c[1], 16 * u); });
+    const rx = cv.width - (touch.on ? 78 : 18) * u, ry = (wanted ? 132 : 98) * u; face(rx - 11 * u, ry, 11 * u); for (let k = 0; k < Math.max(4, q.hp); k++) heart(rx - (36 + k * 17) * u, ry, 1.8 * u, k < q.hp ? '#cf5a4e' : 'rgba(13,10,22,.7)');
     if (q.dead && q.body) { const [x, y] = at(q.x + 3, q.y - 6 + Math.sin(tick * .1) * 1.5), can = fallen() === q && P.hp > 1 && !P.dead; heart(x, y, (can ? 3 : 2) * u, can ? '#cf5a4e' : 'rgba(255,93,93,.55)'); if (can && !touch.on) keycap('E', x, y - 26 * u, u); }
   }
   // 체력, 연료, 폭탄
