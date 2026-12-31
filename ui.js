@@ -8,7 +8,7 @@ function keepOpt() { sfx.level(opt.vol / 10, opt.tune / 10); try { localStorage.
 sfx.level(opt.vol / 10, opt.tune / 10);
 // 화면을 덮는 것이 열리면 누르고 있던 조작을 모두 놓는다
 function hush() { for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; }
-const covered = () => !!(tale.on || menu.on || book.open || closet.open || muster.open || lobby.open);
+const covered = () => !!(menu.on || book.open || closet.open || muster.open || lobby.open);
 
 // ---------- 도감과 캐릭터가 함께 쓰는 판 ----------
 function sheetSpots() { const u = Math.min(cv.width / 960, cv.height / 560), w = 900 * u, h = 490 * u, x = (cv.width - w) / 2, y = (cv.height - h) / 2; return { u, x, y, w, h, shut: { x: x + w - 60 * u, y: y + 16 * u, w: 44 * u, h: 44 * u } }; }
@@ -23,7 +23,7 @@ function drawStand(s, u) { box(s.x, s.y, s.w, s.h, 3 * u, UI.ink, UI.line, u); c
 const menu = { on: '', at: 0, hot: -1, was: '' };
 const onOff = v => v ? '켜기' : '끄기';
 const LISTS = {
-  title: () => [['시작', () => openMuster(() => openTale(() => taught ? newRun(0) : startLesson()))], ['튜토리얼', startLesson], ['설정', () => openMenu('option')]],
+  title: () => [['시작', () => openMuster(() => taught ? newRun(0) : startLesson())], ['튜토리얼', startLesson], ['설정', () => openMenu('option')]],
   pause: () => [['계속하기', closeMenu], ...(depth && role !== 'guest' ? [[lesson.on ? '건너뛰기' : '로비로', () => { closeMenu(); if (lesson.on) endLesson(); else newRun(0); }]] : []), ['설정', () => openMenu('option')], [role === 'solo' ? '타이틀로' : '나가기', () => { closeMenu(); toTitle(); }]],
   over: () => [['다시 시작', again], ...(role === 'guest' ? [['나가기', toTitle]] : [['로비로', () => newRun(0)]])],
   option: () => [['음악', d => { opt.tune = d ? clamp(opt.tune + d, 0, 10) : (opt.tune + 1) % 11; keepOpt(); }, `${opt.tune * 10}%`], ['효과음', d => { opt.vol = d ? clamp(opt.vol + d, 0, 10) : (opt.vol + 1) % 11; keepOpt(); sfx.gem(); }, `${opt.vol * 10}%`], ['화면 흔들림', () => { opt.shake ^= 1; keepOpt(); }, onOff(opt.shake)], ...(touch.on ? [['진동', () => { opt.buzz ^= 1; keepOpt(); }, onOff(opt.buzz)]] : []), ...(document.documentElement.requestFullscreen ? [['전체 화면', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { /* 막힌 환경 */ }); }, onOff(document.fullscreenElement)]] : []), ['조작법', () => openMenu('keys')], ['돌아가기', closeMenu]],
@@ -67,6 +67,6 @@ function controls(x, y, u) {
 const pauseSpot = () => { const s = 44 * DPR; return { x: cv.width - s - 10 * DPR, y: 6 * DPR, w: s, h: s }; };
 function drawPause() { if (!touch.on || mode !== 'play') return; const b = pauseSpot(); g.fillStyle = 'rgba(236,229,214,.8)'; for (const k of [-1, 1]) g.fillRect(b.x + b.w / 2 + k * 5 * DPR - 1.7 * DPR, b.y + b.h / 2 - 8 * DPR, 3.4 * DPR, 16 * DPR); }
 // 어떤 화면이 열려 있든 누름은 여기로 온다
-function tapUI() { if (tale.on) { skipTale(); return; } if (book.open) bookClick(); else if (closet.open) closetClick(); else if (muster.open) musterClick(); else if (menu.on && !menuClick() && menu.on === 'pause') closeMenu(); }
-function keyUI(code) { if (tale.on) { skipTale(); return; } if (book.open) bookKey(code); else if (closet.open) closetKey(code); else if (muster.open) musterKey(code); else menuKey(code); }
+function tapUI() { if (book.open) bookClick(); else if (closet.open) closetClick(); else if (muster.open) musterClick(); else if (menu.on && !menuClick() && menu.on === 'pause') closeMenu(); }
+function keyUI(code) { if (book.open) bookKey(code); else if (closet.open) closetKey(code); else if (muster.open) musterKey(code); else menuKey(code); }
 function drawUI() { if (book.open) drawBook(); else if (closet.open) drawCloset(); else if (muster.open) drawMuster(); else drawMenu(); }

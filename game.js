@@ -5,7 +5,7 @@ let record = 0; const bestKey = () => team.length > 1 ? 'hush-cargo-best-duo' : 
 function loadBest() { try { record = +localStorage.getItem(bestKey()) || 0; } catch { /* 저장소를 못 쓰는 환경 */ } }
 // 사람마다 따로 가지는 상태. P 는 지금 계산하는 사람, me 는 이 화면의 주인. 혼자 하면 둘은 늘 같다
 const newHand = () => ({ l: 0, r: 0, u: 0, dig: 0, grab: 0, use: 0, mx: .65, my: .4 });
-const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0, roll: 0 }, roll: 0, rest: 0, tuck: 1, edge: 0, scarf: Array.from({ length: 12 }, () => ({ x: 0, y: 0 })) });
+const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0, roll: 0 }, roll: 0, rest: 0, tuck: 1, edge: 0, rig: null });
 const maxFuel = () => 60 + lv.fuel * 25;
 const cam = { x: 0, y: 0 };
 const input = newHand(), team = [person(0, input)]; loadBest(); // tap: 프레임보다 짧게 누른 키도 잠시 기억한다
@@ -119,9 +119,8 @@ function fillRooms() {
   const th = now; loot.length = 0; let k = rnd(5), egg = false; const hid = rooms.filter(r => r.kind === 'vault'), open1 = rooms.filter(r => r.kind !== 'vault'), spots = depth === 1 && open1.length ? open1 : hid.length ? hid : rooms, gift = spots[rnd(spots.length)];
   const box = depth === 1 ? rooms.find(r => r !== gift && r.kind === 'vault') || rooms.find(r => r !== gift && r.kind === 'side') || rooms.find(r => r !== gift) : null; // 오르골은 첫 층에만 있다
   const holy = depth % 2 && depth < FLOORS ? placeOffer(open1.filter(r => r !== gift && r !== box)) : null;
-  const tape = tapeHere(), nook = tape && (rooms.find(r => r.kind === 'side' && r !== gift && r !== box && r !== holy) || rooms.find(r => r !== gift && r !== box && r !== holy)); if (nook) dropReel(tape, nook.x, nook.y - 4);
   for (const r of rooms) {
-    if (r === holy || r === nook) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
+    if (r === holy) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
     let n = r.kind === 'vault' ? th.vault[rnd(3)] : r.kind === 'path' ? (R() < .7 ? 'vase' : 'crown') : th.loot[k++ % th.loot.length];
     if (n === 'egg' && egg) n = 'sun'; if (n === 'egg') egg = true;
     if (r === gift) { addGood(pickRelic(), r.x, r.y, 0); continue; } // 맵마다 유물 하나는 공짜로 숨어 있다
@@ -466,7 +465,6 @@ function stepMobs() {
 
 // ---------- 판의 흐름 ----------
 function startStage() {
-  reels.length = 0;
   if (lesson.on) buildLesson(); else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeTraces(); placeFoe(); placeSmith(); resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
   clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = arrows.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
@@ -581,7 +579,6 @@ function steer() {
   if (touch.on && mode === 'play' && !covered()) { if (!P.held && touch.grab < 0 && !(touch.wait > 0)) input.grab = 0; const a = touch.aim; input.mx = .5 + (a.on ? a.x * .38 : P.face * .12); input.my = .5 + (a.on ? a.y * .38 : 0); }
 }
 function step() {
-  if (tale.on) { if (!portrait()) stepTale(); return; }
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
   if (stop > 0) { stop--; if (role === 'solo') return; }
   if (lift.on) { stepLift(); return; }
@@ -589,7 +586,7 @@ function step() {
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
   if (mode === 'win') { stepScene(); return; } if (mode === 'over') { hum(); stepParts(); fade(); calm(); return; }
-  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepReels(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepPalms(); stepFoe(); stepSmith(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
+  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepPalms(); stepFoe(); stepSmith(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());
   for (const j of booms.splice(0)) explode(j % W, j / W | 0, 11);

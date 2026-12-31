@@ -9,7 +9,7 @@ function finish(kind) {
 }
 function stepScene() {
   const t = modeT, n = Math.min(24, hauled.length); if (t >= scene.pack && t < scene.pack + n * 7 && (t - scene.pack) % 7 === 0) sfx.gem();
-  if (scene.kind === 'lullaby' && t > 60 && t % 34 === 0) sfx.note(t / 34 | 0); if (t === scene.done) sfx.voice(12);
+  if (scene.kind === 'lullaby' && t > 60 && t % 34 === 0) sfx.note(t / 34 | 0);
   if (scene.kind === 'chase') { if (t === scene.act) { sfx.roar(); P.shake = 8; } if (t > scene.act + 30 && t < scene.act + 260 && t % 34 === 0) { scene.beams.push({ t: 0, k: R() }); sfx.laser(.25); } }
   for (const b of scene.beams) b.t++; P.shake *= .9;
 }
@@ -56,7 +56,7 @@ function drawScene() {
   for (const b of scene.beams) if (b.t < 16 && robbed.size) { const c = KEEPERS[[...robbed][b.k * robbed.size | 0] - 1].color, y0 = (G - 11) * sy, y1 = (G - 40 - b.k * 50) * sy; g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (const [w, a, q] of [[9, .25, c], [4, .8, c], [1.6, 1, [255, 255, 255]]]) { g.strokeStyle = css(q, a * (1 - b.t / 16)); g.lineWidth = w * sx * .6; g.beginPath(); g.moveTo(lx * sx, y0); g.lineTo(cv.width * 1.1, y1); g.stroke(); } g.restore(); }
   // 결과: 판 돈, 걸린 시간, 지나온 길
   const a = ease((t - scene.act) / 60), x = cv.width / 2; if (t < 20) { g.fillStyle = `rgba(7,6,12,${1 - t / 20})`; g.fillRect(0, 0, cv.width, cv.height); } if (a <= 0) return;
-  g.globalAlpha = a; heading(['새벽', '추격', '자장가'][ENDS.indexOf(kind)] || '', x, cv.height * .09, 34 * u, lull ? '#bfe6ff' : kind === 'chase' ? '#ff9a7a' : '#fff4cc'); label(won(Math.round(total * ease((t - scene.act) / 90))), x, cv.height * .21, 62 * u, '#e3c486', 'center'); const s = Math.floor(runT / 60); label(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}   최고 기록 ${won(record)}`, x, cv.height * .305, 18 * u, UI.bone, 'center'); walked(x, cv.height * .4, u, false); endMarks(x, cv.height * .505, u); if (t > scene.done) sayTape(kind, cv.height * .8, u, ease((t - scene.done) / 60));
+  g.globalAlpha = a; heading(['새벽', '추격', '자장가'][ENDS.indexOf(kind)] || '', x, cv.height * .09, 34 * u, lull ? '#bfe6ff' : kind === 'chase' ? '#ff9a7a' : '#fff4cc'); label(won(Math.round(total * ease((t - scene.act) / 90))), x, cv.height * .21, 62 * u, '#e3c486', 'center'); const s = Math.floor(runT / 60); label(`${s / 60 | 0}:${String(s % 60).padStart(2, '0')}   최고 기록 ${won(record)}`, x, cv.height * .305, 18 * u, UI.bone, 'center'); walked(x, cv.height * .4, u, false); endMarks(x, cv.height * .505, u);
   g.globalAlpha = 1; if (t >= scene.done) cross();
 }
 // 본 엔딩만 그림이 채워진다: 해, 경보등, 오르골

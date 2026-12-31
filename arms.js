@@ -83,7 +83,7 @@ function clearArms() { echoes.length = 0; for (const p of team) p.gaze = p.rip =
 let trial = null;
 function trialDoor(y) { for (const [x, to] of [[684, 4], [734, 2]]) exits.push({ x, y, to, trial: true, quiet: false, seen: true, way: [], at: 0, far: 1e9 }); dropTool('lens', 572, y, { n: EYE_SHOTS, hue: 0 }); dropTool('echo', 590, y, { n: 100 }); }
 function placeTrial() {
-  const e = exits[0], s = e.x > W / 2 ? -1 : 1; for (const p of team) { let x = e.x + s * 250; for (let k = 0; k < 60 && hits(x + p.n * 8, hall.floor - 12, 6, 11); k++) x -= s * 3; Object.assign(p, { x: x + p.n * 8, y: hall.floor - 12, face: -s }); p.scarf.forEach(q => { q.x = p.x; q.y = p.y; }); }
+  const e = exits[0], s = e.x > W / 2 ? -1 : 1; for (const p of team) { let x = e.x + s * 250; for (let k = 0; k < 60 && hits(x + p.n * 8, hall.floor - 12, 6, 11); k++) x -= s * 3; Object.assign(p, { x: x + p.n * 8, y: hall.floor - 12, face: -s }); }
   cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(me.y - VH / 2, 0, H - VH - 2); addLoot('chest', me.x + s * 14, hall.floor);
 }
 

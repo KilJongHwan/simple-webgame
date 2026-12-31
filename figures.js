@@ -17,7 +17,7 @@ function pen(at) {
   return me;
 }
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return [c, c.getContext('2d')]; };
-const tmpA = sheet(540, 540), tmpB = sheet(540, 540);
+const tmpA = sheet(600, 600), tmpB = sheet(600, 600);
 function tint(src, w, h, color) { const [c, q] = tmpB; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w + 4, h + 4); q.drawImage(src, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, w + 4, h + 4); return c; }
 function gild(src, sq, w, h, line = 1.8, soft = 1) {
   const z = RES / 4; line *= z;
@@ -111,49 +111,6 @@ function drawBoss(K, x, y, mood, look, hit) {
 const brush = pen(() => vg);
 // 멈춰 있는 기계에서 새는 김
 function snore(x, y, q) { brush.el(`rgba(200,214,230,${.26 * (1 - q)})`, x, y, 1.2 + q * 2.4, 1 + q * 1.8).el(`rgba(200,214,230,${.18 * (1 - q)})`, x + 1.6, y + 1.4, .9 + q * 1.6); }
-
-// ---------- 도둑 ----------
-// 쇠탈을 쓴 사람. 허리 등불, 등에 멘 분사통, 목도리
-function drawPlayer(ox, oy) {
-  if (P.inv > 12 && !P.roll && tick % 8 < 3) return;
-  const x = P.x - ox, y = P.y - oy, f = P.face, { gx, gy, ax, ay } = aim(), p = brush, run = P.ground && Math.abs(P.vx) > .3, sw = run ? Math.sin(P.step * .63) : 0, bob = run ? Math.abs(Math.cos(P.step * .63)) * .6 : Math.sin(tick * .05) * .2;
-  if (P.held) { const hx = P.held.x + P.held.k.w / 2 - ox, hy = P.held.y + P.held.k.h / 2 - oy, a = gx - ox + ax * 12, b = gy - oy + 2.5 + ay * 12, l = Math.hypot(hx - a, hy - b) || 1; for (const [c, w, z] of [['rgba(80,200,255,.35)', 2.4, 0], ['#8ff5ff', .7, 0], ['#ffffff', .35, 1.6]]) { vg.strokeStyle = c; vg.lineWidth = w; vg.beginPath(); for (let k = 0; k <= l; k += 2) { const u = k / l, v = Math.sin(k * .5 - tick * .5 + z) * 1.7 * Math.sin(u * 3.14); vg.lineTo(a + (hx - a) * u - ay * v, b + (hy - b) * u + ax * v); } vg.stroke(); } } // 끄는 줄
-  const L0 = dressed(P), [red, pale, fringe] = L0.scarf, [suit, hood0, trim] = full('boom') ? ['#3c181c', '#6e2c30', '#b87a60'] : full('mole') ? ['#2c2119', '#5e4832', '#a88a60'] : full('bat') ? ['#1e1a2c', '#443a5e', '#8c82ac'] : full('cat') ? ['#142422', '#2e4c48', '#7a9c92'] : [L0.suit, L0.hood, L0.trim], hood = P.look > 1 ? L0.hood : hood0;
-  const dug = P.grind > 0 ? clamp(Math.atan2(ay, ax * f), -1.2, 1.2) : 0;
-  // 목도리: 뒤에서 휘날린다
-  const nk = P.scarf; nk[0].x = P.x + 3 - f * 1.2; nk[0].y = P.y + 1.1; for (let k = 1; k < nk.length; k++) { const a = nk[k], q = nk[k - 1]; if (Math.hypot(a.x - q.x, a.y - q.y) > 60) { a.x = q.x; a.y = q.y; } a.x += -P.vx * .1 - f * .34; a.y += .1 + Math.sin(tick * .11 - k * .7) * .2; const D = Math.hypot(a.x - q.x, a.y - q.y) || 1; if (D > 1.45) { a.x = q.x + (a.x - q.x) / D * 1.45; a.y = q.y + (a.y - q.y) / D * 1.45; } }
-  const tail = (c, w0, w1, dy = 0) => { for (let k = nk.length - 1; k > 0; k--) p.seg(c, w0 + (w1 - w0) * k / nk.length, nk[k].x - ox, nk[k].y - oy + dy, nk[k - 1].x - ox, nk[k - 1].y - oy + dy); }; tail(INK, 2.3, 2.9); tail(red, 1.5, 2.1); tail(pale, .45, .55, -.5); for (const k of [9, 10]) p.seg(fringe, .5, nk[k].x - ox, nk[k].y - oy - 1, nk[k].x - ox, nk[k].y - oy + 1);
-  if (P.jet) { const L = 3 + R() * 3; vg.save(); vg.translate(x + 3 - f * 3.8, y + 7.4); p.sh('#ff7a2c', `M-1.5 0L0 ${L + 2}L1.5 0Z`).sh('#ffe9a0', `M-.8 0L0 ${L}L.8 0Z`); vg.restore(); }
-  const spin = P.roll > 0 ? P.tuck * f * (1 - P.roll / ROLL) * 6.283 : 0; if (P.roll > 0) for (let k = 3; k > 0; k--) p.el(`rgba(150,230,255,${.2 - k * .05})`, x + 3 - P.vx * k * 1.5, y + 6, 5, 4.4);
-  cast(x, y - bob, 6, 11, 11, (q, c) => {
-    if (spin) { c.translate(3, 6.4); c.rotate(spin); c.scale(1.06, .82); c.translate(-3, -6.4); }
-    if (dug) { c.translate(3, 5); c.rotate(dug); c.translate(-3, -5); }
-    if (has('cape')) { const w = Math.sin(tick * .2) * .8 + Math.abs(P.vx); q.sh(q.lg(-6, 0, 3, 0, '#5a1f72', '#a048b8'), `M2 3C-2 4 ${-4.5 - w} 7 ${-5.5 - w} 11.4Q${-2 - w} 10 1 11.2Z`).ln('#ffce6a', .4, `M${-5.5 - w} 11.4Q${-2 - w} 10 1 11.2`); }
-    if (has('wings')) { const w = P.jet && tick & 4 ? -3 : 0; q.sh('#7a4ac0', `M0 4C-3 ${1 + w} -7 ${1 + w} -9 ${3 + w}C-7.4 ${3.8 + w} -7.6 5 -7 ${6.4 + w}C-5.6 5.4 -4.6 6 -4 ${7.6 + w}C-3 6.4 -1 6.6 0 7Z`).ln('#c8a8ff', .35, `M0 4.6L-8 ${3.2 + w}M-.4 5.4L-6.6 ${6 + w}`); }
-    // 분사통
-    if (kit.move === 'jet') { c.save(); c.translate(-.7, -1.8); q.bx(q.lg(-3.6, 0, 0, 0, '#9a8660', '#5e4a30', '#2a2018'), -3.4, 3.2, 3.2, 5.8, 1.3).bx('#241a12', -3.4, 5, 3.2, .5).bx('#241a12', -3.4, 7, 3.2, .5).ln('#7a6846', .6, 'M-1.8 3.2V1.8H.6').bx('#33323a', -2.7, 8.8, 1.8, 1.1, .3); c.restore(); }
-    // 다리와 장화
-    const boot = has('drum') ? '#5c3a2a' : '#3a322e', sole = has('socks') ? LIT.cat : has('drum') ? LIT.boom : '', slim = L0.who ? 1.25 : 1.75;
-    for (const s of [-1, 1]) { const u = P.ground ? sw * s * 2.3 : s * .8 - P.vx * .3, v = P.ground ? Math.max(0, -Math.cos(P.step * .63) * s) * (run ? 1.3 : 0) : s > 0 ? 1.2 : -.2, X = 3 + s * .8 + u, Y = 11.1 - v, kx = 3 + s * .7 + u * .4 + (run || !P.ground ? 1.1 : .3), ky = 7.9 - v * .4, c1 = s < 0 ? '#1a1a21' : '#30303a'; q.seg(c1, slim, 3 + s * .5, 5, kx, ky).seg(c1, slim * .85, kx, ky, X, Y - 1).sh(boot, `M${X - .9} ${Y - 2.2}H${X + .8}L${X + 1} ${Y - 1}L${X + 2.2} ${Y - .5}V${Y}H${X - 1}Z`).ln(trim, .3, `M${X - .9} ${Y - 2.1}H${X + .8}`); if (sole) q.bx(sole, X - 1, Y - .4, 3.2, .4, .1); }
-    // 망토
-    const k = -P.vx * f * .5, fl = P.ground ? 0 : clamp(P.vy * .5, -1, 1.2); drawCoat(q, L0, { hood, trim, suit }, k, fl);
-    c.save(); c.translate(0, -1.7); if (kit.tool === 'echo' && kit.load) { const v = kit.load.n / 100; q.bx('#d8a050', -2.2, 5.6, 1.8, .7, .2).bx('rgba(30,70,90,.9)', -2.6, 6.2, 2.6, 3.2, .8).bx('#8ff5ff', -2.4, 9.2 - 2.8 * v, 2.2, 2.8 * v, .5); } q.bx('#3a2a1e', L0.who ? .5 : -.9, 6.4, L0.who ? 5.2 : 8, .8, .3).bx('#a88c5c', 3, 6.2, 1.1, 1.1, .3).el(q.rg(6.2, 8, 1.4, '#fff8d8', '#ffc85a', '#a8641a'), 6.2, 8.1, .95, 1.15).bx('#4a3018', 5.6, 6.7, 1.2, .5, .2); if (has('cracker')) q.el('#5c3414', .6, 7.2, 1.3).el(LIT.boom, .6, 7.2, .8 + Math.sin(tick * .1) * .12); c.restore();
-    // 두건
-    const tip = Math.sin(tick * .09) * .5 - Math.abs(P.vx) * .4; 
-    q.sh(red, 'M.4 .1Q3 -.7 5.6 .1L5.3 1.7Q3 2.5 .7 1.7Z').ln(pale, .3, 'M.8 .8Q3 1.7 5.3 .8'); onHead(c); drawHead(q, L0, { hood, trim, suit, tip });
-    if (kit.tool === 'lens' && kit.load) { const c = css(KEEPERS[kit.load.hue].color); q.el('#4a2814', 6.9, -3, 1.7).el('#e0b058', 6.9, -3, 1.4).el(c, 6.9, -3, 1, P.gaze ? 1 : .35); }
-    if (has('nose')) q.bx('#b8782c', -1.2, 5.6, 2, 1.8, .4).el(LIT.mole, -.2, 6.5, .5, tick % 60 < 8 ? .9 : .4); if (has('fangs')) q.bx('rgba(220,235,250,.9)', -.6, 4, 1.4, 1.8, .3).bx('#c43a4c', -.4, 4.7, 1, 1, .2); if (has('lamp')) q.bx('#e9b04c', 2.6, -6.2, 3.4, 2, .6).el('#fffbe0', 6.2, -5.2, 1.1, 1.2); if (has('horn')) q.bx('#7c859c', -4, 3.4, 2.4, 3.2, .5).el(LIT.boom, -2.8, 5, .8); if (has('bell')) q.el('#5c3414', .4, -1.2, 1.7, 2).el('#b8782c', .4, -1.2, 1.3, 1.6).el(LIT.cat, .4, -1.2, .5);
-  }, { flip: f < 0 });
-  // 팔: 어깨에서 드릴 손잡이까지
-  if (!spin) { const sx = x + 3 + f * .4, sy = y + 2.2 - bob, hx = P.bare ? x + 3 + f * 1.6 : gx - ox - ax * .4, hy = P.bare ? y + 7.6 - bob : gy - oy + 2.9 + ay * 1.2, ex = (sx + hx) / 2 - f * .9, ey = (sy + hy) / 2 + 1.5, w = L0.who ? 1.5 : 2.1; for (const [c, z] of [[INK, w + .7], [hood, w]]) p.seg(c, z, sx, sy, ex, ey).seg(c, z * .9, ex, ey, hx, hy); p.seg(trim, .3, sx, sy - w * .4, ex, ey - w * .4); if (P.bare) p.el(INK, hx, hy + .3, 1.2).el('#3a322e', hx, hy + .3, .9); }
-  if (P.bare) return;
-  // 드릴: 톱니 상자와 돌아가는 나선 날
-  const big = full('mole') ? 1.3 : has('claw') ? 1.16 : 1, L = (has('claw') ? 14.5 : 12) * (full('mole') ? 1.1 : 1), jig = P.in.dig ? (R() - .5) * 1.1 : 0, hot = P.heat / 100;
-  cast(gx - ox + ax * 1.5 - ay * jig, gy - oy + 2.7 + ay * 1.5 + ax * jig, 16, 1, 7, (q, c) => {
-    q.bx(q.lg(0, -3, 0, 3, '#8c9098', '#4a4e58', '#1c1e26'), -1.8, -2.5, 5, 5, 1.1).el('#8a7048', .6, 0, 1.1).el('#17120e', .6, 0, .6).bx(q.lg(0, -3, 0, 3, '#b8a070', '#6e5432', '#2c2014'), 2.6, -3.1 * big, 1.6, 6.2 * big, .5); q.el(has('mitts') ? '#aab4cc' : '#2a2426', -1.2, .6, 1.5);
-    const w = 3 * big, d = `M4 ${-w}Q${4 + L * .55} ${-w * .62} ${4 + L} 0Q${4 + L * .55} ${w * .62} 4 ${w}Z`; q.sh(q.lg(0, -w, 0, w, ...(curses.has('hunger') ? ['#f09a80', '#a83440', '#3c0c18'] : kit.drill ? ['#ffffff', '#b4c0d2', '#465064'] : ['#9a8c7c', '#5a4c40', '#231c18'])), d); c.save(); c.clip(path(d)); const o = P.in.dig ? (tick * .9) % 2.6 : 0; for (let k = -2; k < 8; k++) { const X = 4 + k * 2.6 + o; q.seg('#1c1613', .95, X, -w - .4, X + 2.4, w + .4).seg('rgba(226,216,196,.75)', .35, X + .8, -w - .4, X + 3.2, w + .4); } if (P.edge > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = .5 + Math.sin(tick * .6) * .3; q.sh('#8ff5ff', d); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } if (hot > .25) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = hot * .75; q.sh(q.lg(4, 0, 4 + L, 0, 'rgba(255,80,20,0)', '#ff5a1c', '#ffd070'), d); } c.restore();
-  }, { rot: Math.atan2(ay, ax) });
-}
 
 // ---------- 몬스터 ----------
 function drawMobs(ox, oy) {
