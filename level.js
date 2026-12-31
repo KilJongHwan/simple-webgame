@@ -183,6 +183,7 @@ function generate(stage) {
     const spots = grid.filter(q => (q.kind === 'side' || q.kind === 'path') && q !== first && !ends.includes(q) && rooms.every(r => Math.hypot(r.x - q.x, r.y - q.y) > 60) && stood(q)).sort((p, q) => (q.kind === 'side') - (p.kind === 'side') || R() - .5);
     open = false; for (const q of spots.slice(0, 3)) { const x = q.x | 0, y = floorAt(x, q.y), was = m.slice(); slab(x - 36, x + 36, y - 62, y, EMPTY); slab(x - 38, x + 38, y, y + 5, BRICK); Object.assign(altar, { on: true, x, y, glow: 0 }); if (reachable()) { open = true; break; } for (let i = 0; i < N; i++) if (m[i] !== was[i]) put(i, was[i]); altar.on = false; }
   }
+  if (open) climbs(style === 'garden' ? STONE : BRICK);
   // 홀에는 보스만 있다: 함정도, 고인 액체도, 다른 적도 두지 않는다
   if (hall.on) { traps = traps.filter(t => !inHall(t.y)); for (let i = (hall.top - 12) * W; i < N; i++) if (isLiquid(m[i])) put(i, EMPTY); }
   traps = traps.filter(t => t.kind === 'spike' || SOLID[m[t.y * W + t.x - t.s * 3]]);
