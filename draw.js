@@ -21,7 +21,7 @@ function render() {
   const RW = VW + 1, RH = VH + 1;
   dress(stage); const real = isReal(); vg.clearRect(0, 0, RW, RH); if (!real) { paint(ox, oy, RW, RH); lowg.putImageData(img, 0, 0); vg.imageSmoothingEnabled = false; vg.drawImage(low, 0, 0); vg.imageSmoothingEnabled = true; }
   drawParts(ox, oy); drawSlabs(ox, oy);
-  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy);
+  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy); drawSolen(ox, oy);
   drawLoot(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.held || P.dead) return; // 능력이 미치는 범위
     const [c, r] = { crown: ['#ffd24a', 62], sun: ['#ff9a3c', 46], skull: ['#8ff5ff', 90], idol: ['#ffd24a', 12] }[P.held.name] || ['', 0], self = P.held.name !== 'sun', X = (self ? P.x + 3 : P.held.x + 4) - ox, Y = (self ? P.y + 5 : P.held.y + 4) - oy, n = Math.round(r * .55) + 6;
@@ -41,7 +41,7 @@ function render() {
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.drawImage(ec, lx, ly, w, h); g.globalAlpha = 1;
   const halo = (X, Y, r, c, a) => { if (shot) a *= .45; const x = (X - ox) * sx, y = (Y - oy) * sy, q = g.createRadialGradient(x, y, 0, x, y, r * sx); q.addColorStop(0, css(c, a)); q.addColorStop(1, css(c, 0)); g.fillStyle = q; g.fillRect(x - r * sx, y - r * sx, r * 2 * sx, r * 2 * sx); };
   if (mode !== 'title') for (const p of team) if (!p.dead || dying()) halo(p.x + 3, p.y + 4, 70, [255, 176, 96], .2); for (const e of exits) halo(e.x, e.y - 24, 70, e.quiet ? [110, 180, 255] : [255, 150, 80], .28); if (shop.on) for (const a of [-52, 52]) halo(shop.x + a, shop.y - 30, 44, boss().halo, .3); for (const l of lamps) if (Math.abs(l.x - cam.x - VW / 2) < VW && Math.abs(l.y - cam.y - VH / 2) < VH) halo(l.x + (l.hang ? 0 : Math.cos(l.a) < 0 ? -6 : 6), l.y + (l.hang ? 15 : -18), 30, [255, 196, 100], .3);
-  if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + TW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (foe.on) halo(foe.x + TW / 2 + foe.face * 50, foe.y - 90, 100, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
+  if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + TW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (solen.on && !solen.dive) halo(solen.x + TW / 2, solen.y - 60, 190, solen.phase > 2 ? [255, 110, 60] : [255, 222, 160], solen.state === 'awake' ? .34 : .16); if (foe.on) halo(foe.x + TW / 2 + foe.face * 50, foe.y - 90, 100, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
   for (const o of loot) if (!o.price && o.mate == null) halo(o.x + o.k.w / 2, o.y + o.k.h / 2, 24, [255, 214, 120], .16);
   if (P.flash > .01) { g.fillStyle = `rgba(255,210,140,${P.flash})`; g.fillRect(0, 0, cv.width * 1.1, cv.height * 1.1); }
   g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
@@ -204,13 +204,13 @@ function turnPhone() {
   dim(.94); const s = Math.min(cv.width, cv.height) * .16, x = cv.width / 2, y = cv.height / 2; g.save(); g.translate(x, y); g.rotate(-Math.PI / 2 * clamp(Math.sin(performance.now() / 500) + .5, 0, 1)); box(-s * .55, -s, s * 1.1, s * 2, s * .18, '#32294a', '#dcb877', s * .08); g.fillStyle = '#dcb877'; g.fillRect(-s * .18, s * .78, s * .36, s * .06); g.restore();
 }
 // 구역 고르기: 누르면 그 구역부터 연습한다
-const cards = () => { const u = unit(), w = 74 * u, h = 46 * u, y = cv.height * (touch.on ? .59 : .605); return STAGES.map((_, k) => ({ x: cv.width / 2 + (k - 2.5) * (w + 12 * u) - w / 2, y: y - h / 2, w, h })); };
+const cards = () => { const u = unit(), w = 74 * u, h = 46 * u, y = cv.height * (touch.on ? .59 : .605); return STAGES.map((_, k) => ({ x: cv.width / 2 + (k - (STAGES.length - 1) / 2) * (w + 12 * u) - w / 2, y: y - h / 2, w, h })); };
 const pointed = b => { const x = input.mx * cv.width, y = input.my * cv.height; return x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; };
 const pickStage = () => cards().findIndex(pointed) + 1;
 // 구역의 풍경 조각
 function scenery(k, b, u) {
   const T = THEMES[k], q = g.createLinearGradient(0, b.y, 0, b.y + b.h); q.addColorStop(0, css(T.sky[0])); q.addColorStop(1, css(T.sky[1])); g.save(); g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 8 * u); g.fillStyle = q; g.fill(); g.clip();
-    g.fillStyle = css(T.moon); g.beginPath(); g.arc(b.x + b.w * .74, b.y + b.h * .34, 7 * u, 0, 7); g.fill(); g.fillStyle = css(T.mid); for (let i = 0; i < 6; i++) { const h = (12 + (i * 7 + k * 5) % 16) * u; g.fillRect(b.x + i * 13 * u, b.y + b.h - h, 10 * u, h); if (k === 1 || k === 4) { g.beginPath(); g.moveTo(b.x + i * 13 * u, b.y + b.h - h); g.lineTo(b.x + (i * 13 + 5) * u, b.y + b.h - h - 8 * u); g.lineTo(b.x + (i * 13 + 10) * u, b.y + b.h - h); g.fill(); } } g.fillStyle = css(T.a[2]); g.fillRect(b.x, b.y + b.h - 4 * u, b.w, 4 * u); g.restore();
+    g.fillStyle = css(T.moon); g.beginPath(); g.arc(b.x + b.w * .74, b.y + b.h * .34, 7 * u, 0, 7); g.fill(); g.fillStyle = css(T.mid); for (let i = 0; i < 6; i++) { const h = (12 + (i * 7 + k * 5) % 16) * u; g.fillRect(b.x + i * 13 * u, b.y + b.h - h, 10 * u, h); if (k === 1 || k === 4 || k === 6) { g.beginPath(); g.moveTo(b.x + i * 13 * u, b.y + b.h - h); g.lineTo(b.x + (i * 13 + 5) * u, b.y + b.h - h - 8 * u); g.lineTo(b.x + (i * 13 + 10) * u, b.y + b.h - h); g.fill(); } } g.fillStyle = css(T.a[2]); g.fillRect(b.x, b.y + b.h - 4 * u, b.w, 4 * u); g.restore();
 }
 function stageCards(u) {
   const hot = pickStage();
@@ -236,7 +236,7 @@ function cause(x, y, u) {
   else if (killer === 'keeper' || killer === 'beam') { sprite(shot('boss' + (stage - 1)), x, y, 116 * u); if (killer === 'beam') { g.fillStyle = css(boss().color); g.fillRect(x - 170 * u, y - 14 * u, 160 * u, 9 * u); g.fillStyle = '#fff'; g.fillRect(x - 170 * u, y - 11 * u, 160 * u, 3 * u); } }
   else if (killer === 'shelf') { f('#8a5632', -30, -44, 60, 88); f('#3a2218', -23, -37, 46, 74); for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) f(['#b84a4a', '#e0b050', '#4f9a8c', '#7d68b8', '#d8c8a0'][(k + r * 2) % 5], -21 + k * 9, -34 + r * 25, 7, 20); }
   else if (killer === 'press') { f('#b98a78', -7, -50, 14, 40); f('#6b4348', -44, -14, 88, 32); f('#ff7a3c', -44, 12, 88, 8); f('#dcb877', -44, 34, 88, 6); }
-  else if (['glutton', 'warden', 'smith', 'beetle'].includes(killer)) sprite(SPR[killer], x, y, 116 * u);
+  else if (['glutton', 'warden', 'smith', 'solen', 'beetle'].includes(killer)) sprite(SPR[killer], x, y, 116 * u);
   else if (killer === 'bomb') icon('bomb', x, y, u * 2); else if (killer === 'echo') sprite(SPR.echo, x, y, 110 * u);
   else if (killer === 'fall') { for (let k = 0; k < 3; k++) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 26 * u, y + (k * 24 - 34) * u); g.lineTo(x + 26 * u, y + (k * 24 - 34) * u); g.lineTo(x, y + (k * 24 - 12) * u); g.fill(); } }
   else sprite(shot(killer === 'bat' || killer === 'spider' || killer === 'gunner' || killer === 'palm' ? killer : 'slime' + now.slime[0]), x, y, 116 * u);

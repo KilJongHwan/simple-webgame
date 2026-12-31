@@ -33,9 +33,15 @@ function nameCard(now, from, w, h) {
 // 보스의 등장: 소리가 사라지고, 심장이 두 번 뛰고, 포효한다
 function entrance(o, w, h, [title, name, color]) {
   if (o.met) return; o.met = true; const x = o.x + w / 2, y = o.y + h / 2; if (role !== 'solo') { cue({ t: 120, x, y: y - 6, zoom: 1.2, bars: .09, title, name, color, dark: .4 }); return; }
-  const id = o === smith ? 'smith' : 'glutton'; cue({ t: FILM[id].t, x, y: y - 6, hold: true, film: id, title, name, color, on: id === 'smith' ? at => {
-    if (at === 0) { sfx.motor(0); sfx.hiss(0); } if (at === 28 || at === 62 || at === 96) { sfx.clank(); sfx.slam(1); sfx.bell(1.6); } if (at === 140) sfx.rumble(); if (at === 172) { sfx.charge(.5); sfx.beat(1.4); } if (at === 208) sfx.charge(.35); if (at === 232) { sfx.boom(24); sfx.roar(); sfx.slam(1); sfx.toll(); }
-  } : at => {
-    if (at === 0) { sfx.motor(0); sfx.hiss(0); } if (at === 16 || at === 66) sfx.bell(.8); if (at === 40 || at === 92) sfx.beat(1); if (at === 118) sfx.crack(2); if (at === 142 || at === 151 || at === 160 || at === 169) sfx.tick(); if (at === 187) { sfx.roar(); sfx.boom(24); sfx.slam(1); }
-  } });
+  const id = o.kin.by; cue({ t: FILM[id].t, x, y: y - 6, hold: true, film: id, title, name, color, on: CRIES[id] });
 }
+// 등장 장면의 소리
+const CRIES = {
+  smith: at => {
+    if (at === 0) { sfx.motor(0); sfx.hiss(0); } if (at === 28 || at === 62 || at === 96) { sfx.clank(); sfx.slam(1); sfx.bell(1.6); } if (at === 140) sfx.rumble(); if (at === 172) { sfx.charge(.5); sfx.beat(1.4); } if (at === 208) sfx.charge(.35); if (at === 232) { sfx.boom(24); sfx.roar(); sfx.slam(1); sfx.toll(); }
+  }, glutton: at => {
+    if (at === 0) { sfx.motor(0); sfx.hiss(0); } if (at === 16 || at === 66) sfx.bell(.8); if (at === 40 || at === 92) sfx.beat(1); if (at === 118) sfx.crack(2); if (at === 142 || at === 151 || at === 160 || at === 169) sfx.tick(); if (at === 187) { sfx.roar(); sfx.boom(24); sfx.slam(1); }
+  }, solen: at => {
+    if (at === 0) { sfx.motor(0); sfx.hiss(0); } if ([24, 58, 92].includes(at)) sfx.note(at / 34 | 0); if (at === 118) sfx.choir(.5); if (at === 134 || at === 152 || at === 170) { sfx.clank(); sfx.bell(1.4); } if (at === 196) { sfx.gaze(); sfx.charge(.6); } if (at === 240) { sfx.toll(); sfx.choir(1); sfx.set(); sfx.boom(14); }
+  }
+};

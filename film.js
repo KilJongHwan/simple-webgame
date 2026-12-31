@@ -1,6 +1,6 @@
 'use strict';
 // ---------- 보스 등장 장면: 세상을 덮고 거신을 화면 가득 그린다. 아무 키로나 넘긴다 ----------
-const FILM = { glutton: { t: 330, name: 232 }, smith: { t: 372, name: 262 } };
+const FILM = { glutton: { t: 330, name: 232 }, smith: { t: 372, name: 262 }, solen: { t: 392, name: 276 } };
 const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ramp = (at, a, b) => ease((at - a) / (b - a)), pulse = (at, t, len) => at < t ? 0 : Math.exp(-(at - t) / len);
 // 어둠에 뚫린 빛의 구멍. 구멍마다 [x, y, 반지름, 세기]
 let veil = null;
@@ -36,13 +36,27 @@ function filmSmith(at, w, h) {
   for (const [t, [fx, fy]] of shots) if (cut < 3 && shots[cut][0] === t) { sparks(x + (fx + 10) * z, y + (fy + 14) * z, at - t, h / 900); if (at === t) { g.fillStyle = 'rgba(255,240,210,.5)'; g.fillRect(0, 0, w, h); } }
   if (swing) { const X = x + 90 * z; sparks(X, y - 3 * z, at - hitAt, h / 620, 90); rays(X, y, w, blow, '255,190,110', at); if (at >= hitAt && at < hitAt + 5) { g.fillStyle = `rgba(255,246,224,${(hitAt + 5 - at) / 5.5})`; g.fillRect(0, 0, w, h); } }
 }
+function filmSolen(at, w, h) {
+  // 고요: 모은 손과 감긴 눈을 차례로 비추고, 접힌 날개가 한 쌍씩 열리고, 뒤에서 후광이 켜진다
+  const cut = at < 62 ? 0 : at < 116 ? 1 : 2, hitAt = 240, open = [ramp(at, 130, 166), ramp(at, 148, 186), ramp(at, 166, 206)], glow = ramp(at, 196, 240), blow = pulse(at, hitAt, 18), full = ramp(at, 214, 256), sh = blow * h * .018, jx = (noise1(at) - .5) * sh, jy = (noise1(at + 5) - .5) * sh;
+  const pose = POISE.sleep.map((v, i) => { const u = i < 24 ? open[2 - (i >> 2) % 3] : ramp(at, 170, 240); return v + (POISE.bloom[i] - v) * u + (i < 24 ? Math.sin(at * .05 - (i & 3) * .7) * .02 : 0); }); pose[31] = at < 150 ? 1 : 0;
+  const go = (u, v, k) => u.map((n, i) => n + (v[i] - n) * k), [fx, fy, tall] = cut === 0 ? go([10, -40, 52], [4, -58, 46], at / 62) : cut === 1 ? go([9, -76, 34], [3.6, -79, 25], ramp(at, 62, 116)) : go(go([0, -56, 128], [0, -66, 214], ramp(at, 124, 214)), [2, -76, 128 - (at - 276) * .06], ramp(at, 262, 306)), z = h / tall, x = w * .5 - fx * z + jx, y = h * .47 - fy * z + jy;
+  sweep(w, h, '#07060a', glow > .02 ? '#4a3a2a' : '#14100f', '#050407'); if (cut === 2) { aura(ink, g, w * .5, h * .4, h * 1.2, '255,214,140', .12 + glow * .5); for (let k = 0; k < 8; k++) { const s = k & 1 ? 1 : -1, d = (k >> 1) + 1, X = w * .5 + s * w * (.1 + d * .115), W1 = w * (.012 + d * .009); g.fillStyle = `rgba(${16 + glow * 34 | 0},${12 + glow * 26 | 0},${16 + glow * 12 | 0},.9)`; g.fillRect(X - W1, 0, W1 * 2, h); g.fillStyle = `rgba(255,226,170,${.06 + glow * .3})`; g.fillRect(s > 0 ? X - W1 : X + W1 * .8, 0, W1 * .2, h); } } motes(w, h, at, 90, '255,232,186', .7 + glow, h * .0024);
+  SERAPH.draw(g, x, y, z, pose, { form: 1, fire: cut < 2 ? .28 : .25 + glow * .75, flow: .1 + blow * .5, eye: 0, nohalo: cut < 2 });
+  if (cut === 2) rays(x + 2 * z, y - 80 * z, w, blow * .8 + full * .1, '255,240,204', at >> 2); const F1 = [x + 3 * z, y - 80 * z], dim1 = cut === 0 ? [[x + 4 * z, y - 54 * z, h * .5, ramp(at, 6, 40) * .9]] : cut === 1 ? [[...F1, h * .55, ramp(at, 62, 90) * .95]] : [[x, y - 60 * z, h * (.5 + full * 1.6), .55 + full * .45], [x, y - 66 * z, h * 1.7, glow]]; shroud(w, h, dim1, .98 - glow * .62);
+  // 떨어지는 깃 하나
+  const t = at - 12; if (t > 0 && t < 118) { const X = w * (.62 + Math.sin(t * .06) * .07), Y = h * (.1 + t * .0072); g.save(); g.translate(X, Y); g.rotate(Math.sin(t * .06 + 1.2) * .8); g.scale(h * .0034, h * .0034); g.globalAlpha = Math.min(1, t / 14, (118 - t) / 14); SERAPH.put(g, 'f00'); g.restore(); }
+  if (at >= hitAt && at < hitAt + 14) { g.fillStyle = `rgba(255,248,230,${(hitAt + 14 - at) / 15})`; g.fillRect(0, 0, w, h); }
+}
+// 국면 띠의 바탕, 빛줄기, 테두리
+const BANDS = { smith: ['#6a1c0a', '255,170,90', '#ff8a3a'], glutton: ['#0a3c44', '140,255,236', '#8ff0e0'], solen: ['#6a4a22', '255,226,160', '#ffe0a0'] };
 function drawFilm() {
-  const at = cine.all - cine.t, w = cv.width, h = cv.height; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, (at + 1) / 8, cine.t / 14); (cine.film === 'smith' ? filmSmith : filmGlutton)(at, w, h); const b = h * .1; g.fillStyle = '#030306'; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b); nameCard(at, FILM[cine.film].name, w, h); g.restore();
+  const at = cine.all - cine.t, w = cv.width, h = cv.height; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, (at + 1) / 8, cine.t / 14); ({ smith: filmSmith, glutton: filmGlutton, solen: filmSolen })[cine.film](at, w, h); const b = h * .1; g.fillStyle = '#030306'; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b); nameCard(at, FILM[cine.film].name, w, h); g.restore();
 }
 // 국면이 바뀔 때 눈을 가로지르는 띠
 function drawBand(at, w, h) {
-  const t = at - 44; if (t < 0 || t > 44) return; const k = Math.min(1, t / 5, (44 - t) / 6), b = h * .3 * ease(k), y = h * .42, smithy = cine.band === 'smith'; g.save(); g.beginPath(); g.moveTo(0, y - b / 2 + h * .03); g.lineTo(w, y - b / 2 - h * .03); g.lineTo(w, y + b / 2 - h * .03); g.lineTo(0, y + b / 2 + h * .03); g.clip(); sweep(w, h, '#050307', smithy ? '#6a1c0a' : '#0a3c44', '#050307');
-  g.globalCompositeOperation = 'lighter'; for (let n = 0; n < 26; n++) { const u = noise1(n), X = ((noise1(n + 7) + t * (.05 + u * .06)) % 1.4 - .2) * w; g.fillStyle = smithy ? `rgba(255,170,90,${.08 + u * .2})` : `rgba(140,255,236,${.08 + u * .2})`; g.fillRect(X, y - h * .18 + noise1(n + 3) * h * .36, w * (.1 + u * .24), h * .002 * (1 + u * 2)); } g.globalCompositeOperation = 'source-over';
-  const slide = (1 - ease(t / 12)) * w * .3 - t * w * .0012; const o = smithy ? smith : foe, f = o.phase, z = h / 40, pose = o.kin.stand['idle' + f], B = smithy ? COLOSSUS : LEVIATHAN, F = B.frame(pose, f); COLOSSUS.draw(g, w * .5 - (F.nx + 5) * z - slide, y - (F.ny - 2) * z, z, 1, pose, { body: smithy ? undefined : LEVIATHAN, form: f, tears: o.tears, fire: 1, hot: 1 });
-  g.restore(); g.fillStyle = smithy ? '#ff8a3a' : '#8ff0e0'; for (const s of [-1, 1]) { g.save(); g.translate(w / 2, y + s * b / 2); g.rotate(-Math.atan2(h * .06, w)); g.fillRect(-w * .52, -h * .002, w * 1.04, h * .004); g.restore(); }
+  const t = at - 44; if (t < 0 || t > 44) return; const k = Math.min(1, t / 5, (44 - t) / 6), b = h * .3 * ease(k), y = h * .42, [base, streak, line] = BANDS[cine.band]; g.save(); g.beginPath(); g.moveTo(0, y - b / 2 + h * .03); g.lineTo(w, y - b / 2 - h * .03); g.lineTo(w, y + b / 2 - h * .03); g.lineTo(0, y + b / 2 + h * .03); g.clip(); sweep(w, h, '#050307', base, '#050307');
+  g.globalCompositeOperation = 'lighter'; for (let n = 0; n < 26; n++) { const u = noise1(n), X = ((noise1(n + 7) + t * (.05 + u * .06)) % 1.4 - .2) * w; g.fillStyle = `rgba(${streak},${.08 + u * .2})`; g.fillRect(X, y - h * .18 + noise1(n + 3) * h * .36, w * (.1 + u * .24), h * .002 * (1 + u * 2)); } g.globalCompositeOperation = 'source-over';
+  const slide = (1 - ease(t / 12)) * w * .3 - t * w * .0012; const o = bosses().find(b => b.kin.by === cine.band), f = o.phase, z = h / 40; if (o === solen) SERAPH.draw(g, w * .5 - 3 * h / 22 - slide, y + 80 * h / 22, h / 22, POISE['idle' + f], { form: f, tears: o.tears, fire: 1 }); else { const smithy = o === smith, pose = o.kin.stand['idle' + f], B = smithy ? COLOSSUS : LEVIATHAN, F = B.frame(pose, f); COLOSSUS.draw(g, w * .5 - (F.nx + 5) * z - slide, y - (F.ny - 2) * z, z, 1, pose, { body: smithy ? undefined : LEVIATHAN, form: f, tears: o.tears, fire: 1, hot: 1 }); }
+  g.restore(); g.fillStyle = line; for (const s of [-1, 1]) { g.save(); g.translate(w / 2, y + s * b / 2); g.rotate(-Math.atan2(h * .06, w)); g.fillRect(-w * .52, -h * .002, w * 1.04, h * .004); g.restore(); }
 }

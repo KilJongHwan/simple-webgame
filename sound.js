@@ -3,7 +3,7 @@
 // 효과음은 audio/effects.m4a 한 파일에 이어 붙어 있다. [시작, 길이]는 앞머리의 표시 신호부터 잰 초이며 audio/make.py 가 만든 표와 같아야 한다
 const CLIPS = { boom: [0.4, 2.04844], gem0: [2.56844, 0.79921], gem1: [3.48764, 0.64365], gem2: [4.25129, 0.61592], gem3: [4.98721, 0.71605], gem4: [5.82327, 0.65172], bell: [6.59499, 0.50342], set: [7.21841, 5.22082], roar: [12.5592, 4.87238], choir: [17.5516, 5.34726], voice0: [23.0189, 1.60227], voice1: [24.7411, 2.00952], voice2: [26.8707, 2.98422], crack: [29.9749, 0.55322], thud: [30.6481, 0.59825], shatter: [31.3664, 0.84002], bite: [32.3264, 0.11964], stomp: [32.566, 0.54433], block: [33.2303, 1.92449], toll: [35.2748, 6.06989], chime: [41.4647, 4.25143], beat: [45.8362, 0.89], tick: [46.8462, 0.33671], alarm: [47.3029, 5.11506], slam: [52.5379, 1.76993], gaze: [54.4278, 5.14356], charge: [59.6914, 0.9988], laser: [60.8102, 2.03435], shoot: [62.9646, 0.57023], grab: [63.6548, 0.14998], screech: [63.9248, 1.68374], sell: [65.7285, 1.68295], buy: [67.5315, 0.61302], no: [68.2645, 0.57338], over: [68.9578, 6.33361], jump: [75.4115, 0.1868], hurt: [75.7182, 0.66079], note: [76.499, 3.6549], clank: [80.2739, 1.87991], rumble: [82.2738, 2.35088], hoist: [84.7447, 0.48887], slide: [85.3536, 1.90395], ding: [87.3775, 3.17433], splat: [90.6719, 0.63571], fizz: [91.4276, 0.32088], '~motor': [92.0685, 1.5], '~hiss': [94.0885, 1.5] };
 // 이어 도는 구간의 길이(초). 파일은 앞뒤로 반 초씩 더 길다
-const SONGS = { title: 71.11111, deep: 84, dawn: 80, hunt: 31.30435, orgu: 41.73913, vardan: 53.33333 }, RUNUP = .5;
+const SONGS = { title: 71.11111, deep: 84, dawn: 80, hunt: 31.30435, orgu: 41.73913, vardan: 53.33333, solen: 80 }, RUNUP = .5;
 const sfx = (() => {
   let ac, bus, tune, all, bank, zero = 0, loud = 1, music = 1, motor, jet, spin = 0, want = 0, last = 0, danger = 0, nextBeat = 0, now = null; const discs = new Map();
   const load = name => fetch(`audio/${name}.m4a`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
@@ -46,8 +46,8 @@ function sizzle() { sfx.fizz(); }
 // 평소에는 거의 비워 두고, 손이나 보스가 깨어났을 때만 곡이 앞으로 나온다
 const HUSH_HOLD = 200; let chased = 0;
 function score() {
-  const fight = [[smith, 'vardan'], [foe, 'orgu']].find(([o]) => o.on && o.met && o.state !== 'sleep'); chased = mode === 'play' && depth && !fight && (palms.some(o => o.on && !o.flee) || raid.lock > 0) ? HUSH_HOLD : Math.max(0, chased - 1);
+  const fight = [[smith, 'vardan'], [foe, 'orgu'], [solen, 'solen']].find(([o]) => o.on && o.met && o.state !== 'sleep'); chased = mode === 'play' && depth && !fight && (palms.some(o => o.on && !o.flee) || raid.lock > 0) ? HUSH_HOLD : Math.max(0, chased - 1);
   if (mode === 'title') sfx.song('title', .9); else if (mode === 'over') sfx.song('', 1, 1);
   else if (mode === 'win') { if (scene.kind === 'chase' && modeT < scene.done) sfx.song('hunt', .9); else if (scene.kind === 'lullaby') sfx.song(''); else sfx.song('dawn', .9, 3); }
-  else if (!depth) sfx.song('title', .5, 3); else if (fight) { const o = fight[0]; if (o.dying > 0) sfx.song('', 1, .6); else sfx.song(fight[1], o.phase > 1 ? 1 : .85, .8); } else if (chased) sfx.song('hunt', .9, 1); else sfx.song(depth > 3 ? 'dawn' : 'deep', .75, 3);
+  else if (!depth) sfx.song('title', .5, 3); else if (fight) { const o = fight[0]; if (o.dying > 0) sfx.song('', 1, .6); else sfx.song(fight[1], o.phase > 1 ? 1 : .85, .8); } else if (chased) sfx.song('hunt', .9, 1); else if (solen.on) sfx.song('', 1, 4); else sfx.song(depth > 3 ? 'dawn' : 'deep', .75, 3);
 }
