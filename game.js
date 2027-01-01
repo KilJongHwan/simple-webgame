@@ -191,11 +191,11 @@ function stepLoot() {
     } else t.sell = 0;
     if (!lifted && !t.thief && Math.hypot(cx - P.x, cy - P.y) > 330) continue;
     const wet = isLiquid(m[clamp(cy | 0, 0, H - 1) * W + clamp(cx | 0, 0, W - 1)]);
-    t.vy += wet ? .05 : .17; if (wet) { t.vx *= .95; t.vy *= .92; }
+    const towed = lifted && tow(t, hands); if (!towed) { t.vy += wet ? .05 : .17; if (wet) { t.vx *= .95; t.vy *= .92; } }
     for (P of hands) {
       const { gx, gy, ax, ay, d } = aim(), r = clamp(d, 13 + w / 2, REACH);
       const dx = gx + ax * r - cx, dy = gy + ay * r - cy, far = Math.hypot(gx - cx, gy - cy);
-      if (far > 95) { P.held = null; sfx.no(); } else {
+      if (far > (towed ? TOW.far : 95)) { P.held = null; sfx.no(); } else if (!towed) {
         const lim = (1.15 + lv.power * .35) / mass; let fx = dx * .045 - (t.vx - P.vx) * .22, fy = dy * .045 - (t.vy - P.vy) * .22 - .17 / hands.length;
         const f = Math.hypot(fx, fy); if (f > lim) { fx *= lim / f; fy *= lim / f; }
         t.vx += fx; t.vy += fy; t.moved = true;
@@ -217,8 +217,8 @@ function stepLoot() {
       if (t.name === 'musicbox' && tick % 34 === 0) { sfx.note(tick / 34 | 0); pop(cx + (R() - .5) * 12, t.y - 4, '♪', '#bfe6ff'); }
     }
     t.vx = clamp(t.vx, -6, 6); t.vy = clamp(t.vy, -6, 6);
-    const vx = t.vx, vy = t.vy; unbury(t, w, h); move(t, w, h, 4);
-    const imp = Math.max(t.vx === 0 ? Math.abs(vx) : 0, t.vy === 0 ? Math.abs(vy) : 0), safe = lifted ? 3 : 2.3;
+    const vx = t.vx, vy = t.vy; if (!towed) { unbury(t, w, h); move(t, w, h, 4); }
+    const imp = towed ? 0 : Math.max(t.vx === 0 ? Math.abs(vx) : 0, t.vy === 0 ? Math.abs(vy) : 0), safe = lifted ? 4 : 2.3; // 끌다가 스치는 것으로는 깨지지 않는다
     if (imp > safe && t.hit <= 0) { damageLoot(t, (imp - safe) * .13 * frag); if (t.vx === 0) t.vx = -vx * .25; if (t.vy === 0) t.vy = -vy * .2; } else if (imp > 1.2) sfx.thud();
     if (t.name === 'clapper' && !lifted && vy > 2.4 && t.vy === 0) { P.shake = Math.max(P.shake, 8); sfx.boom(12); makeNoise(8, cx, cy); for (const o of [...slimes, ...bats]) if (Math.hypot(o.x - cx, o.y - cy) < 60) { o.hp -= 40; o.hit = 8; } }
     if (t.ground) t.vx *= lifted ? .93 : .8;
@@ -226,7 +226,7 @@ function stepLoot() {
     if (m[clamp(cy | 0, 0, H - 1) * W + (cx | 0)] === LAVA && tick % 15 === 0) damageLoot(t, .06);
     // 던진 보물은 무기가 된다
     const sp = Math.hypot(t.vx, t.vy);
-    if (sp > (lifted ? 1.3 : 2)) {
+    if (!towed && sp > (lifted ? 1.3 : 2)) {
       for (const s of slimes) if (s.hit <= 0 && overlap(t, w, h, s, 8, 6)) { stop = 3; s.hp -= Math.max(14, sp * mass * 9) * might(); s.hit = 10; s.awake = true; s.vx += clamp(t.vx * 1.3, -4, 4); s.vy -= 1.6; P.shake = Math.max(P.shake, 3); sfx.stomp(); if (frag > .5) damageLoot(t, .04 * frag); }
       for (const b of bats) if (b.load !== t && overlap(t, w, h, b, 7, 5)) b.hp = 0;
       if (t.moved) for (const o of palmHit(cx, cy, 6)) if (o.hit <= 0) { hitPalm(o, sp * mass * 7); damageLoot(t, .1 * frag); }
