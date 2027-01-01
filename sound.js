@@ -48,6 +48,6 @@ const HUSH_HOLD = 200; let chased = 0;
 function score() {
   const fight = [[smith, 'vardan'], [foe, 'orgu'], [solen, 'solen']].find(([o]) => o.on && o.met && o.state !== 'sleep'); chased = mode === 'play' && depth && !fight && (palms.some(o => o.on && !o.flee) || raid.lock > 0) ? HUSH_HOLD : Math.max(0, chased - 1);
   if (mode === 'title') sfx.song('title', .9); else if (mode === 'over') sfx.song('', 1, 1);
-  else if (mode === 'win') { if (scene.kind === 'chase' && modeT < scene.done) sfx.song('hunt', .9); else if (scene.kind === 'lullaby') sfx.song(''); else sfx.song('dawn', .9, 3); }
+  else if (mode === 'win') { if (robbed.size && scene.kind !== 'song' && modeT < scene.done) sfx.song('hunt', .9); else if (scene.kind !== 'pulse') sfx.song('', 1, 4); else sfx.song('dawn', .9, 3); }
   else if (!depth) sfx.song('title', .5, 3); else if (fight) { const o = fight[0]; if (o.dying > 0) sfx.song('', 1, .6); else sfx.song(fight[1], o.phase > 1 ? 1 : .85, .8); } else if (chased) sfx.song('hunt', .9, 1); else if (solen.on) sfx.song('', 1, 4); else sfx.song(depth > 3 ? 'dawn' : 'deep', .75, 3);
 }
