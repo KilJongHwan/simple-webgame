@@ -19,7 +19,7 @@ function letGo() { P.climb = null; return false; }
 function mantle(wish, swim) {
   const c = P.climb;
   if (c) {
-    P.vx = P.vy = P.drop = 0; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; if (wish === -c.s || ++c.t > 45) return letGo();
+    P.vx = P.vy = P.drop = 0; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; if (P.tap.tool > 0) P.tap.tool--; if (wish === -c.s || ++c.t > 45) return letGo();
     if (P.y + 11 > c.y + .01) { const up = Math.min(1.25, P.y + 11 - c.y); if (hits(P.x, P.y - up, 6, 11)) return letGo(); P.y -= up; }
     else if (c.go < 5) { if (hits(P.x + c.s, P.y, 6, 11)) return letGo(); P.x += c.s; c.go++; } else return letGo();
     return true;
@@ -35,7 +35,7 @@ function mantle(wish, swim) {
 // 갈고리: 공중에서 점프를 한 번 더 누르면 겨눈 곳에 박히고, 누르는 동안 끌려간다
 function reel() {
   const k = P.hook; if (!k) return false; if (!P.in.u || !SOLID[m[k.y * W + k.x]]) { P.hook = null; return false; }
-  const dx = k.x - P.x - 3, dy = k.y - P.y - 3, d = Math.hypot(dx, dy) || 1, sp = 3.5 / (1 + (P.held ? P.held.k.mass * .12 : 0)) * Math.min(1, Math.max(0, d - 8) / 10); P.vx += (dx / d * sp - P.vx) * .3; P.vy += (dy / d * sp - P.vy) * .3; P.drop = 0; P.air = 99; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; return true;
+  const dx = k.x - P.x - 3, dy = k.y - P.y - 3, d = Math.hypot(dx, dy) || 1, sp = 3.5 / (1 + (P.held ? P.held.k.mass * .12 : 0)) * Math.min(1, Math.max(0, d - 8) / 10); P.vx += (dx / d * sp - P.vx) * .3; P.vy += (dy / d * sp - P.vy) * .3; P.drop = 0; P.air = 99; if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; if (P.tap.tool > 0) P.tap.tool--; return true;
 }
 // 점프 뒤의 두 번째 누름
 function second(swim, load) {
@@ -217,7 +217,7 @@ function drawAltar(ox, oy) {
   p.el(`rgba(210,70,60,${g1 * .5})`, x, y - 16, 16, 13).bx(p.lg(0, y - 9, 0, y, '#8a8694', '#4a4654', '#2a2733'), x - 14, y - 7, 28, 7, .8).bx('#9a96a4', x - 17, y - 9, 34, 2.6, .6).el('#5c1a22', x, y - 8.2, 9, .9).el(`rgba(240,120,90,${g1})`, x, y - 8.2, 7, .7); if (altar.glow > 0) altar.glow--;
 }
 function drawKit(X, Y, u) {
-  const list = [kit.drill ? 'steel' : '', kit.move, kit.tool, ...curses]; list.forEach((id, k) => { const x = X + k * 32 * u, bad = SLOT[id] === 'curse'; box(x, Y, 28 * u, 28 * u, 4 * u, 'rgba(12,14,20,.7)', bad ? UI.red : id ? UI.brass : UI.line, 1.4 * u); if (!id) return; g.globalAlpha = id === 'clock' && kit.out ? .3 : 1; sprite(SPR[id], x + 14 * u, Y + 14 * u, 21 * u); g.globalAlpha = 1; if (id === kit.tool) drawLoad(x, Y, u); });
+  const list = [kit.drill ? 'steel' : '', kit.move, kit.tool, ...curses]; list.forEach((id, k) => { const x = X + k * 32 * u, bad = SLOT[id] === 'curse'; box(x, Y, 28 * u, 28 * u, 4 * u, 'rgba(12,14,20,.7)', bad ? UI.red : id ? UI.brass : UI.line, 1.4 * u); if (!id) return; g.globalAlpha = id === 'clock' && kit.out ? .3 : 1; sprite(SPR[id], x + 14 * u, Y + 14 * u, 21 * u); g.globalAlpha = 1; if (id === kit.tool) { drawLoad(x, Y, u); if (!touch.on) keycap('Q', x + 14 * u, Y + 47 * u, u * .62); } });
 }
 function drawWanted(R0, y, u) { for (let k = 0; k < Math.min(3, wanted); k++) { const x = R0 - (k * 21 + 16) * u; box(x, y, 16 * u, 20 * u, u, '#d9c8a0', '#6a4a28', u); g.fillStyle = '#2a2030'; g.beginPath(); g.arc(x + 8 * u, y + 9 * u, 4.6 * u, 0, 7); g.fill(); g.fillStyle = '#fbf4e0'; g.fillRect(x + 5.4 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillRect(x + 8.8 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillStyle = UI.red; g.fillRect(x + 3 * u, y + 16 * u, 10 * u, 1.6 * u); } }
 

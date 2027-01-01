@@ -16,7 +16,7 @@ function seat(x, y, k) {
 }
 function puffAt(o) { for (let k = 0; k < 18; k++) toss(o.x + (R() - .5) * 38, o.y - 2, (R() - .5) * 3, -R() * 1.4, SMOKE, true); }
 function stepLift() {
-  const r = lift; tick++; modeT++; r.t++; const t = r.t, held = !!(me.tap.u || me.tap.use || input.dig || input.u), skip = role === 'solo' && held && !r.tap; r.tap = held; me.tap.u = me.tap.use = 0;
+  const r = lift; tick++; modeT++; r.t++; const t = r.t, held = !!(me.tap.u || me.tap.use || input.dig || input.u), skip = role === 'solo' && held && !r.tap; r.tap = held; me.tap.u = me.tap.use = me.tap.tool = 0;
   if (r.at === 'down') {
     if (skip && t > 20) r.t = Math.max(t, DOWN - 16); r.gate = 1 - glide((t - 8) / 14); const go = Math.max(0, t - 30); r.off = r.dir * go * go * .026;
     if (t === 8) sfx.slide(); if (t === 22) { sfx.clank(); me.shake = 3; } if (t === 30) { sfx.clank(); me.shake = 5; puffAt(r.door); } if (t > 32 && t % 9 === 0) { sfx.hoist(); me.shake = Math.max(me.shake, 1.4); }
