@@ -190,6 +190,8 @@ function hand(x, y, u, shut) { g.fillStyle = '#fff'; for (let k = 0; k < 4; k++)
 // 갈라진 두 날. 미는 쪽으로 돌아간다
 function prongs(x, y, s, a) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#fff'; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(-s * .3, k * s * .12); g.lineTo(s, k * s * .1); g.lineTo(-s * .05, k * s * .52); g.lineTo(-s * .3, k * s * .46); g.fill(); } g.fillRect(-s, -s * .11, s * .72, s * .22); g.restore(); }
 function chevrons(x, y, q, n, a) { g.save(); g.translate(x, y); g.rotate(a); g.strokeStyle = '#fff'; g.lineWidth = q * .34; g.lineCap = g.lineJoin = 'round'; for (let k = 0; k < n; k++) { const X = (k - (n - 1) / 2) * q * 1.6; g.beginPath(); g.moveTo(X - q * .4, -q); g.lineTo(X + q * .45, 0); g.lineTo(X - q * .4, q); g.stroke(); } g.restore(); }
+// 뒤로 상을 남기며 기울어 나아가는 몸
+function slipMark(x, y, q) { g.save(); g.strokeStyle = '#fff'; g.lineCap = 'round'; const a = g.globalAlpha; for (let k = 0; k < 3; k++) { const X = x + (k - 1) * q * .62; g.globalAlpha = a * [.28, .55, 1][k]; g.lineWidth = q * [.2, .26, .34][k]; g.beginPath(); g.moveTo(X - q * .26, y + q * .62); g.lineTo(X + q * .2, y - q * .62); g.stroke(); } g.restore(); }
 const PAD_INK = 'rgba(13,10,22,.6)';
 function padBtn(x, y, r, c, down) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = r * (down ? .12 : .06); g.strokeStyle = down ? UI.brass : 'rgba(255,255,255,.65)'; g.stroke(); }
 // 엄지 버튼. 쓸 수 없는 것은 보이지 않는다
@@ -200,7 +202,7 @@ function thumbs() {
   { const [x, y, r] = at('dig'), on = dragged('dig'), k = on && a.on ? r * .3 : 0; padBtn(x, y, r, P.jam > 0 ? 'rgba(150,52,40,.75)' : PAD_INK, on); prongs(x + a.x * k, y + a.y * k, r * .55, on && a.on ? Math.atan2(a.y, a.x) : P.face > 0 ? 0 : Math.PI); }
   { const [x, y, r] = at('jump'); padBtn(x, y, r, PAD_INK, touch.jump >= 0); chevrons(x, y - r * .04, r * .42, 1, -Math.PI / 2); }
   { const [x, y, r] = at('grab'), on = dragged('grab'); padBtn(x, y, r, P.held ? '#c98a52' : near ? '#5c8492' : 'rgba(255,255,255,.14)', on); hand(x, y, r / 21, !!P.held); if (on && a.on && P.held) chevrons(x + a.x * r * 1.6, y + a.y * r * 1.6, r * .32, 2, Math.atan2(a.y, a.x)); }
-  { const [x, y, r] = at('roll'); g.globalAlpha = P.rest || P.roll ? .4 : 1; padBtn(x, y, r, PAD_INK, false); chevrons(x, y, r * .32, 2, 0); g.globalAlpha = 1; }
+  { const [x, y, r] = at('roll'); g.globalAlpha = P.rest || P.roll ? .4 : 1; padBtn(x, y, r, PAD_INK, false); slipMark(x, y, r * .6); g.globalAlpha = 1; }
   if (shown('tool')) { const [x, y, r] = at('tool'), k = r / 22; padBtn(x, y, r, PAD_INK, touch.tool >= 0); g.globalAlpha = kit.out ? .3 : 1; sprite(SPR[kit.tool], x, y, 34 * k); if (kit.load) drawLoad(x - 14 * k, y - 12 * k, k); g.globalAlpha = 1; }
   const why = useFor(); if (why) { const [x, y, r] = at('use'), k = r / 22; padBtn(x, y, r, why === 'pal' ? '#b9483f' : why === 'go' || money >= P.held.price ? '#6f9a68' : PAD_INK, false); if (why === 'pal') heart(x, y, 3 * k, '#fff'); else if (why === 'pay') label('$', x, y, 26 * k, '#fff', 'center'); else { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - 7 * k, y - 11 * k); g.lineTo(x + 12 * k, y); g.lineTo(x - 7 * k, y + 11 * k); g.fill(); } }
   drawLessonThumbs(p, D);

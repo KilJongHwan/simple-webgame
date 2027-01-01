@@ -4,7 +4,7 @@
 // 다리는 가는 쪽, 상체와 머리는 겨누는 쪽을 따른다. 발이 땅에 닿은 동안은 몸이 나아간 만큼만 뒤로 밀려 미끄러지지 않는다.
 const HIGH = 18, SHIN = 4.35, DUTY = .3, PACE = 4.9, STRIDE = PACE * 2 / DUTY, REST_AT = -2.62;
 const glide1 = v => v * v * (3 - 2 * v), toward = (a, b, k) => a + (b - a) * k, frac1 = v => v - Math.floor(v);
-const newRig = () => ({ t: -1, x: 0, y: 0, s: 1, cyc: 0, a: 0, seen: 0, still: 0, ready: 1, run: 0, tilt: 0, tv: 0, sink: 0, sv: 0, low: 0, kick: 0, hit: 0, ouch: false, inv: 0, vx: 0, vy: 0, ground: true, feet: [[-1.9, 0, 0], [1.9, 0, 0]], hem: 0, hv: 0, puff: 0, pv: 0, strands: null, dust: [], look: -1, j: null });
+const newRig = () => ({ t: -1, x: 0, y: 0, s: 1, cyc: 0, a: 0, seen: 0, still: 0, ready: 1, run: 0, tilt: 0, tv: 0, sink: 0, sv: 0, low: 0, kick: 0, hit: 0, ouch: false, inv: 0, vx: 0, vy: 0, ground: true, feet: [[-1.9, 0, 0], [1.9, 0, 0]], hem: 0, hv: 0, puff: 0, pv: 0, strands: null, dust: [], shades: [], slide: 0, slid: false, mark: false, homing: 0, edge: 0, look: -1, j: null });
 // 두 마디 관절. 닿지 않으면 뻗은 만큼만 간다. bend 는 꺾이는 쪽
 function twoBone(x, y, tx, ty, l, bend) {
   let dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || .01; const max = l * 1.985; if (d > max) { dx *= max / d; dy *= max / d; d = max; }
@@ -16,10 +16,10 @@ function stride(ph, back) {
   const u = (ph - DUTY) / (1 - DUTY), k = glide1(u), up = Math.sin(Math.PI * Math.pow(u, .8)); return [PACE * (2 * k - 1) - up * (back ? 0 : 1.1), -up * (back ? 2.2 : 4.8 - u * 2), back ? .15 : toward(.8, -.4, k) + up * .7];
 }
 // 머리 위로 빈 높이만큼만 선다
-function headroom() { if (P.bare || P.roll > 0 || !P.ground || mode === 'win') return 0; for (let k = 1; k <= HIGH - 11; k++) if (hits(P.x, P.y - k, 6, 11)) return HIGH - 10 - k; return 0; }
+function headroom() { if (P.bare || !P.ground || mode === 'win') return 0; for (let k = 1; k <= HIGH - 11; k++) if (hits(P.x, P.y - k, 6, 11)) return HIGH - 10 - k; return 0; }
 function stepRig(r) {
   const f = P.face, { ax, ay } = aim(), side = Math.abs(ax) < .12 ? Math.abs(ax) + .12 : ax * f, want = clamp(Math.atan2(ay, side), -1.5, 1.5), v = P.vx * f, back = v < -.25;
-  if (Math.hypot(P.x - r.x, P.y - r.y) > 40) { r.strands = null; r.vx = P.vx; r.vy = P.vy; r.ground = P.ground; } r.x = P.x; r.y = P.y;
+  if (Math.hypot(P.x - r.x, P.y - r.y) > 40) { dropShades(r); r.strands = null; r.vx = P.vx; r.vy = P.vy; r.ground = P.ground; } r.x = P.x; r.y = P.y;
   r.s = clamp(r.s + clamp(f - r.s, -.5, .5), -1, 1);
   // 겨누는 쪽이 한동안 그대로면 무기를 어깨에 걸친다
   const busy = P.in.dig || P.held || P.grind > 0 || P.gaze; if (busy || Math.abs(want - r.seen) > .05) { r.still = 0; r.seen = want; } else r.still++; const hold = busy || r.still < (touch.on && P === me ? 24 : 80); r.ready = toward(r.ready, P.climb || P.bare ? 0 : hold ? 1 : 0, hold ? .4 : .13); r.a += (want - r.a) * .45;
@@ -36,7 +36,7 @@ function stepRig(r) {
     const [x, y, a] = stride(frac1(r.cyc + n * .5), back), wide = dig ? 3.1 : 1.8; set(n, toward(n ? wide : -wide, x, r.run), y * r.run, a * r.run, r.run > .3 ? .8 : .3);
   }
   r.hv = (r.hv + (clamp(-v * .9 - acc * 2, -2.4, 2.4) - r.hem) * .13) * .8; r.hem += r.hv; r.pv = (r.pv + (P.ground ? Math.min(.35, Math.abs(P.vx) * .2) : clamp(P.vy * .5, -.5, 1.7) - r.puff) * .16) * .76; r.puff = clamp(r.puff + r.pv - r.puff * .06, -.7, 2);
-  dusty(r, acc); r.vx = P.vx; r.vy = P.vy; r.ground = P.ground; pose(r); sway(r);
+  dusty(r, acc); stepShades(r); r.vx = P.vx; r.vy = P.vy; r.ground = P.ground; pose(r); sway(r);
 }
 // 내려앉을 때, 급히 멈추거나 돌아설 때, 힘껏 디딜 때 발밑에서 먼지가 인다
 function dusty(r, acc) {
@@ -45,12 +45,13 @@ function dusty(r, acc) {
 }
 // 지금 상태에서 관절 자리를 정한다
 function pose(r) {
-  const breath = Math.sin(tick * .045 + P.n * 2), ph = frac1(r.cyc) * 2, bob = Math.cos((ph - DUTY) * 6.2832) * .85 * r.run, roll = P.roll > 0, low = r.low, hip = [r.run * .3 - r.sink * .25 - low * .12, -8.45 + r.sink + bob + low * .5 + (1 - r.run) * (breath * .07 - .6)]; let tilt = r.tilt + low * .11;
-  if (roll) { hip[0] = -1.4; hip[1] = -4.2; tilt = .95; }
-  const legs = [0, 1].map(n => { const F = roll ? [n ? 1.6 : .4, n ? -1.8 : -1.3, .5] : r.feet[n], h = [hip[0] + (n ? -.5 : .5), hip[1] + .2], [k, a] = twoBone(h[0], h[1], F[0] - Math.sin(F[2]) * .8, F[1] - Math.cos(F[2]) * .85, SHIN, 1); return { h, k, a, r: F[2] }; });
-  const up = roll ? 3.4 : 4.9 - low * .05 + breath * .06, c = Math.cos(tilt), s = Math.sin(tilt), on = (x, y) => [hip[0] + x * c - y * s, hip[1] + x * s + y * c], chest = on(0, -up), look = r.ready * r.a, glance = !P.bare && r.still > 260 ? Math.sin(r.still * .017) * .22 : 0, nod = roll ? 2.1 : tilt * .35 + clamp(look, -1, 1) * .5 + glance, neck = on(.25, -up - .5);
+  const breath = Math.sin(tick * .045 + P.n * 2), ph = frac1(r.cyc) * 2, bob = Math.cos((ph - DUTY) * 6.2832) * .85 * r.run, q = r.slide, low = r.low, hip = [r.run * .3 - r.sink * .25 - low * .12, -8.45 + r.sink + bob + low * .5 + (1 - r.run) * (breath * .07 - .6)]; let tilt = r.tilt + low * .11;
+  // 위상 이동: 낮게 몸을 던진 채 미끄러지고 무기는 뒤로 끌린다
+  const ahead = P.tuck * P.face > 0; if (q) { hip[0] = toward(hip[0], -.4, q); hip[1] = toward(hip[1], -6.7 + low * .2, q); tilt = toward(tilt, (ahead ? .6 : .3) + low * .07, q); }
+  const legs = [0, 1].map(n => { const to = n ? [5, 0, 0] : [-6, -.5, .8], F = q ? r.feet[n].map((v, i) => toward(v, to[i], q)) : r.feet[n], h = [hip[0] + (n ? -.5 : .5), hip[1] + .2], [k, a] = twoBone(h[0], h[1], F[0] - Math.sin(F[2]) * .8, F[1] - Math.cos(F[2]) * .85, SHIN, 1); return { h, k, a, r: F[2] }; });
+  const up = 4.9 - low * .05 + breath * .06, c = Math.cos(tilt), s = Math.sin(tilt), on = (x, y) => [hip[0] + x * c - y * s, hip[1] + x * s + y * c], chest = on(0, -up), look = r.ready * r.a, glance = !P.bare && r.still > 260 ? Math.sin(r.still * .017) * .22 : 0, nod = tilt * .35 + clamp(look, -1, 1) * .5 + glance, neck = on(.25, -up - .5);
   // 무기: 겨눌 때는 두 손으로 잡아 끝이 실제로 파는 곳을 향하고, 쉴 때는 어깨에 걸친다
-  const k = glide1(r.ready), aimed1 = [chest[0] + .5 - Math.cos(r.a) * r.kick, chest[1] + 2.4 - Math.sin(r.a) * r.kick], T = [Math.cos(r.a) * 17, -6 + Math.sin(r.a) * 17], real = Math.atan2(T[1] - aimed1[1], T[0] - aimed1[0]), restAt = [chest[0] + 2, chest[1] + 2.7 + breath * .12 + bob * .35], wa = toward(REST_AT - tilt * .3 + r.sv * .1 + Math.sin(tick * .045) * .015 + bob * .04, real, k), wx = toward(restAt[0], aimed1[0], k), wy = toward(restAt[1], aimed1[1], k) - Math.sin(k * 3.14) * .8, W1 = [wx, wy, wa], hold = u => [wx + Math.cos(wa) * u, wy + Math.sin(wa) * u];
+  const k = glide1(r.ready) * (1 - q), aimed1 = [chest[0] + .5 - Math.cos(r.a) * r.kick, chest[1] + 2.4 - Math.sin(r.a) * r.kick], T = [Math.cos(r.a) * 17, -6 + Math.sin(r.a) * 17], real = Math.atan2(T[1] - aimed1[1], T[0] - aimed1[0]), restAt = [chest[0] + 2, chest[1] + 2.7 + breath * .12 + bob * .35], wa = toward(REST_AT - tilt * .3 + r.sv * .1 + Math.sin(tick * .045) * .015 + bob * .04, real, k), wx = toward(restAt[0], aimed1[0], k), wy = toward(restAt[1], aimed1[1], k) - Math.sin(k * 3.14) * .8, W1 = [wx, wy, wa], hold = u => [wx + Math.cos(wa) * u, wy + Math.sin(wa) * u];
   const sh = [on(1.05, -up + .55), on(-1, -up + .55)], swing = Math.sin(r.cyc * 6.2832) * r.run, free = P.climb ? [chest[0] + 2.7, chest[1] - 1.6] : P.ground ? [sh[1][0] + 1 + swing * 3.1 - r.tilt * 2, sh[1][1] + 5 - Math.abs(swing) * 1.6 + breath * .08] : [sh[1][0] - 1.6, sh[1][1] + 3 - clamp(P.vy, -1, 2.4)], back2 = hold(-1.5), near = [toward(free[0], back2[0], k), toward(free[1], back2[1], k)], far = hold(toward(.9, 2.6, k));
   const arm = (p, q) => { const [e, h] = twoBone(p[0], p[1], q[0], q[1], 3.05, -1); return { s: p, e, h }; };
   r.j = { hip, chest, tilt, up, neck, nod, legs, arms: [arm(sh[0], far), arm(sh[1], near)], w: W1, grip: k, on, hem: r.hem, puff: r.puff, run: r.run, c: {} };
@@ -68,15 +69,14 @@ function sway(r) {
 const rigOf = p => p.rig || (p.rig = newRig());
 function drawPlayer(ox, oy) {
   const r = rigOf(P); if (r.t !== tick || !r.j) { const n = r.t < 0 || !r.j ? 1 : clamp(tick - r.t, 1, 4); r.t = tick; for (let k = 0; k < n; k++) stepRig(r); }
-  const j = r.j, x = P.x + 3 - ox, y = P.y + 11 - oy, s = (r.s < 0 ? -1 : 1) * Math.max(.5, Math.abs(r.s)), L = garb(P.look), spin = P.roll > 0 ? P.tuck * P.face * (1 - P.roll / ROLL) * 6.2832 : 0, tip = [x + (j.w[0] + Math.cos(j.w[2]) * 14) * s, y + j.w[1] + Math.sin(j.w[2]) * 14];
+  const j = r.j, x = P.x + 3 - ox, y = P.y + 11 - oy, s = (r.s < 0 ? -1 : 1) * Math.max(.5, Math.abs(r.s)), L = garb(P.look), tip = [x + (j.w[0] + Math.cos(j.w[2]) * 14) * s, y + j.w[1] + Math.sin(j.w[2]) * 14];
   for (const d of r.dust) { const u = d.t / d.n; brush.el(`rgba(196,186,170,${.34 * (1 - u)})`, d.x - ox, d.y - oy - u, d.z * (.8 + u * 1.7), d.z * (.6 + u)); }
   if (P.held) { const hx = P.held.x + P.held.k.w / 2 - ox, hy = P.held.y + P.held.k.h / 2 - oy, [a, b] = tip, l = Math.hypot(hx - a, hy - b) || 1, nx = -(hy - b) / l, ny = (hx - a) / l; for (const [c, w, z] of [['rgba(196,170,116,.3)', 2.2, 0], ['#d8bb7c', .7, 0], ['#fff4d8', .3, 1.6]]) { vg.strokeStyle = c; vg.lineWidth = w; vg.beginPath(); for (let k = 0; k <= l; k += 2) { const u = k / l, v = Math.sin(k * .5 - tick * .5 + z) * 1.5 * Math.sin(u * 3.14); vg.lineTo(a + (hx - a) * u + nx * v, b + (hy - b) * u + ny * v); } vg.stroke(); } }
   if (P.jet) { const n = 3 + R() * 3, a = j.on(-2, -1.6); vg.save(); vg.translate(x + a[0] * s, y + a[1]); brush.sh('#c8602c', new Path2D(`M-1.4 0L0 ${n + 2}L1.4 0Z`)).sh('#ffe2a0', new Path2D(`M-.7 0L0 ${n}L.7 0Z`)); vg.restore(); }
-  // 구를 때는 무기를 감추고 몸이 돈 자국을 남긴다
-  if (P.roll > 0) { const a0 = spin * (s < 0 ? -1 : 1), C = L.tint; for (const [e, c, w] of [[0, C[1], 1.1], [3.14, C[0], 1.6]]) for (let k = 0; k < 7; k++) { const t = a0 + e - P.tuck * k * .2; vg.globalAlpha = .5 - k * .065; brush.seg(c, w * (1 - k * .09), x - P.vx * k * .16 + Math.cos(t) * 6.6, y - 5.6 + Math.sin(t) * 6, x - P.vx * (k + 1) * .16 + Math.cos(t - P.tuck * .2) * 6.6, y - 5.6 + Math.sin(t - P.tuck * .2) * 6); } vg.globalAlpha = 1; }
+  drawShades(r, ox, oy);
   if (P.in.dig && !P.jam && !P.roll && !P.bare) resonate(tip, Math.atan2(Math.sin(j.w[2]), Math.cos(j.w[2]) * (s < 0 ? -1 : 1)), P.beam && P.beam.on);
   const was = vg.globalAlpha; if (r.ouch && tick % 8 < 3) vg.globalAlpha = was * .35;
-  cast(x - FIG_X, y - FIG_Y, FIG_W, FIG_H, 0, (q, c) => { c.translate(FIG_X, FIG_Y); if (spin) { c.translate(0, -5.6); c.rotate(spin * (s < 0 ? -1 : 1)); c.translate(0, 5.6); } drawBody(q, c, L, j, P.bare ? null : P, r.s); }, { hit: r.hit > 2, line: 1.05, soft: .2 }); vg.globalAlpha = was;
+  cast(x - FIG_X, y - FIG_Y, FIG_W, FIG_H, 0, (q, c) => { c.translate(FIG_X, FIG_Y); drawBody(q, c, L, j, P.bare ? null : P, r.s); }, { hit: r.hit > 2, line: 1.05, soft: .2, lay: (c, w, h) => layBody(r, c, w, h) }); vg.globalAlpha = was;
 }
 // 랜스 끝에서 번지는 떨림. 무언가를 부수는 동안 넓고 짙다
 function resonate([x, y], a, biting) {

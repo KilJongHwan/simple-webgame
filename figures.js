@@ -37,7 +37,7 @@ const lay = (c, x, y) => vg.drawImage(c, x - c.pad, y - c.pad, c.width / RES, c.
 function cast(x, y, w, h, pad, draw, o = {}) {
   const [c, q] = tmpA, cw = (w + pad * 2) * RES, ch = (h + pad * 2) * RES; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, cw + 4, ch + 4); q.save(); q.scale(RES, RES); q.translate(pad, pad); draw(pen(() => q), q); q.restore();
   if (o.hit) { q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, cw, ch); } gild(c, q, cw, ch, o.line == null ? 1.8 : o.line, o.hit ? 0 : o.soft == null ? 1 : o.soft);
-  vg.save(); vg.translate(x, y); if (o.flip) { vg.translate(w, 0); vg.scale(-1, 1); } if (o.rot) { vg.translate(o.ax || 0, o.ay || 0); vg.rotate(o.rot); vg.translate(-(o.ax || 0), -(o.ay || 0)); } vg.drawImage(c, 0, 0, cw, ch, -pad, -pad, w + pad * 2, h + pad * 2); vg.restore();
+  vg.save(); vg.translate(x, y); if (o.flip) { vg.translate(w, 0); vg.scale(-1, 1); } if (o.rot) { vg.translate(o.ax || 0, o.ay || 0); vg.rotate(o.rot); vg.translate(-(o.ax || 0), -(o.ay || 0)); } if (o.lay) o.lay(c, cw, ch); else vg.drawImage(c, 0, 0, cw, ch, -pad, -pad, w + pad * 2, h + pad * 2); vg.restore();
 }
 // 작은 글자 그림을 네 배로 매끈하게 키운다
 function smooth(rows) {

@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 13, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 14, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -141,7 +141,7 @@ function hear(q) {
 }
 // 소리는 그 일이 일어난 사람 둘레에서만 들린다
 const LOOP = ['start', 'song', 'level', 'frame', 'danger', 'clank', 'slide', 'ding', 'hoist']; for (const k in sfx) if (!LOOP.includes(k)) {
-  const f = sfx[k], hum1 = k === 'motor' || k === 'hiss'; sfx[k] = (...a) => { if (role !== 'host') return f(...a); const q = team[1], close = near2(P, me === P ? q : me, 230); if (!hum1 && (P === q ? k !== 'jump' : close)) news.push(['s', k, ...a]); if (P === me || close) return f(...a); };
+  const f = sfx[k], hum1 = k === 'motor' || k === 'hiss'; sfx[k] = (...a) => { if (role !== 'host') return f(...a); const q = team[1], close = near2(P, me === P ? q : me, 230); if (!hum1 && (P === q ? k !== 'jump' && k !== 'phase' : close)) news.push(['s', k, ...a]); if (P === me || close) return f(...a); };
 }
 
 // ---------- 친구 ----------
