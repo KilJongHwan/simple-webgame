@@ -61,8 +61,8 @@ function drawMenu() {
 function controls(x, mid, size) {
   const rows = touch.on ? 2 : 1, u = touch.on ? Math.min(cv.height / 330, cv.width / 720) : size; let y = mid;
   const key = t => X => keycap(t, X, y, u), btn = draw => X => { padBtn(X, y, 20 * u, PAD_INK, false); draw(X); }, list = touch.on
-    ? [[X => pad(X, y, 20 * u, .7, 0), '이동'], [btn(X => chevrons(X, y, 8 * u, 1, -Math.PI / 2)), '점프', '공중에서 한 번 더'], [btn(X => chevrons(X, y, 6 * u, 2, 0)), '구르기'], [btn(X => prongs(X, y, 11 * u, 0)), '랜스', '누른 채 밀어 조준'], [btn(X => hand(X, y, u * .8, false)), '잡기 / 놓기', '밀었다 놓으면 던지기'], [btn(X => sprite(SPR.lens, X, y, 28 * u)), '도구']]
-    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [key('SPACE'), '점프', '공중에서 한 번 더'], [key('SHIFT'), '구르기'], [X => mouse(X, y, u, false), '랜스'], [X => mouse(X, y, u, true), '잡기', '휘두르며 놓으면 던지기'], [key('Q'), '도구'], [key('E'), '타기 / 사기']];
+    ? [[X => pad(X, y, 20 * u, .7, 0), '이동'], [btn(X => chevrons(X, y, 8 * u, 1, -Math.PI / 2)), '점프', '공중에서 한 번 더'], [btn(X => slipMark(X, y, 12 * u)), '위상 이동'], [btn(X => prongs(X, y, 11 * u, 0)), '랜스', '누른 채 밀어 조준'], [btn(X => hand(X, y, u * .8, false)), '잡기 / 놓기', '밀었다 놓으면 던지기'], [btn(X => sprite(SPR.lens, X, y, 28 * u)), '도구']]
+    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [key('SPACE'), '점프', '공중에서 한 번 더'], [key('SHIFT'), '위상 이동'], [X => mouse(X, y, u, false), '랜스'], [X => mouse(X, y, u, true), '잡기', '휘두르며 놓으면 던지기'], [key('Q'), '도구'], [key('E'), '타기 / 사기']];
   const n = Math.ceil(list.length / rows), gap = Math.min((touch.on ? 215 : 128) * u, cv.width * .96 / n);
   list.forEach(([draw, name, more], k) => { const X = x + (k % n - (n - 1) / 2) * gap; y = mid + ((k / n | 0) - (rows - 1) / 2) * 104 * u - (rows - 1) * 16 * u; draw(X); write(name, X, y + 38 * u, 14 * u, UI.bone, 'center', true); if (more) write(more, X, y + 57 * u, 11.5 * u, touch.on ? '#b9b4ae' : UI.mute, 'center'); });
 }

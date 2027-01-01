@@ -47,7 +47,7 @@ const LESSON = [
   { say: ['오른쪽으로 이동하세요', '이 통로 끝에서 아래층 금고로 내려갑니다'], x: 170, y: F1, dir: 1, len: 120, till: () => P.x > 192, keys: ['move'], ghost: t => walk(t, 130, 196, F1) },
   { say: ['턱을 뛰어넘으세요', '낮은 턱은 점프 한 번으로 올라갑니다'], x: 216, y: F1, dir: 1, len: 110, till: () => P.x > 242, keys: ['jump'], ghost: t => t < 40 ? walk(t, 186, 214, F1) : t < 72 ? hop((t - 40) / 32, 214, 246, F1, F1 - 18, 20) : { x: 246, y: F1 - 18 } },
   { say: ['높은 벽은 붙잡고 오르세요', '벽 쪽으로 뛰면 손이 닿은 턱을 스스로 붙잡습니다'], x: 322, y: F1 - 18, dir: 1, len: 150, till: () => P.x > 346 && P.y < F1 - 60, keys: ['jump', 'side'], ghost: t => scale(t, 340, F1 - 18, 38) },
-  { say: ['광선을 굴러서 지나가세요', '구르는 동안에는 무엇에도 맞지 않습니다. 보스의 공격도 이렇게 피합니다'], x: BEAMX - 34, y: F1, dir: 1, len: 90, till: () => P.x > BEAMX + 6, keys: ['side', 'roll'], ghost: t => t < 30 ? walk(t, BEAMX - 62, BEAMX - 36, F1) : t < 50 ? { x: BEAMX - 36 + (t - 30) * 3, y: F1, vx: 1, roll: 1 - (t - 30) / 20 } : { x: BEAMX + 24, y: F1 } },
+  { say: ['위상 이동으로 광선을 지나가세요', '이동하는 동안에는 무엇에도 맞지 않습니다. 보스의 공격도 이렇게 피합니다'], x: BEAMX - 34, y: F1, dir: 1, len: 90, till: () => P.x > BEAMX + 6, keys: ['side', 'roll'], ghost: t => t < 30 ? walk(t, BEAMX - 62, BEAMX - 36, F1) : t < 50 ? { x: BEAMX - 36 + (t - 30) * 3, y: F1, vx: 1, roll: 1 - (t - 30) / 20 } : { x: BEAMX + 24, y: F1 } },
   { say: ['통로 끝의 수직갱으로 내려가세요', '너무 높은 곳에서 떨어지면 다칩니다. 중간 발판을 밟으세요'], x: 1000, y: F1 - 20, dir: 1, len: 100, till: () => P.y > F1 + 40, keys: ['fall'], ghost: null },
   { say: ['잠든 감지기를 위에서 밟으세요', '조용할 때는 꺼져 있습니다. 옆에서 부딪히면 다칩니다'], x: 868, y: F2, dir: -1, len: 120, till: () => !slimes.length || onLevel(1) && P.x < 800, keys: ['jump', 'side'], ghost: t => t < 34 ? walk(t, 930, 904, F2) : t < 66 ? hop((t - 34) / 32, 904, 876, F2, F2 - 7, 22) : hop(Math.min(1, (t - 66) / 34), 876, 846, F2 - 7, F2, 20) },
   { say: ['랜스로 흙을 뚫으세요', '랜스는 시끄럽습니다. 위쪽 소음계가 차오르면 도시가 깨어납니다'], x: 776, y: F2, dir: -1, len: 90, till: () => onLevel(1) && P.x < 712, keys: ['dig'], ghost: t => ({ x: 770 + Math.sin(t * .9) * .5, y: F2, dig: true }) },
@@ -74,7 +74,7 @@ function stepLesson() {
   if (tick % 60 === 0 && !bought() && money < PRICE1 && !loot.some(t => t.name === 'fork' && t.v >= PRICE1 && t.y < F2 + 10)) { for (let k = loot.length - 1; k >= 0; k--) if (loot[k].name === 'fork' && loot[k] !== P.held) loot.splice(k, 1); prizeBack(); }
   stepBeam(); stepVault(); stepChase();
 }
-// 1층의 광선 장막: 구르지 않으면 튕겨 난다
+// 1층의 광선 장막: 위상 이동하지 않으면 튕겨 난다
 function stepBeam() {
   if (Math.abs(P.x + 3 - BEAMX) > 5 || !onLevel(0) || evade()) return; if (!P.inv) hurt(1, 'beam'); P.vx = P.x + 3 > BEAMX ? 2.6 : -3.4; P.vy = Math.min(P.vy, -1.4);
 }

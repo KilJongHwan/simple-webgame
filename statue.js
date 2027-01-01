@@ -73,7 +73,7 @@ function sculpted(look, j, s, res, p) {
   add('kTorso', mul4(hipM, new Float32Array([BUILD.bulk, 0, 0, 0, 0, 1, 0, 0, 0, 0, BUILD.bulk, 0, 0, 0, 0, 1]))); add('kHead', neckM);
   legs.forEach(g1 => { add('kThigh', bone4(g1.a, g1.b, SHIN, yaw)); add('kShin', bone4(g1.b, g1.c, SHIN, yaw)); add('kFoot', mul4(move4(...g1.c), mul4(swing4(g1.r), spin4(yaw * .8)))); });
   arms.forEach((A, n) => { const m = bone4(A.a, A.b, 3.05, yaw), f = n ? m : mul4(m, frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])), tiltS = mul4(move4(...A.a), mul4(swing4(-j.tilt + (Math.atan2(A.b[0] - A.a[0], A.a[1] - A.b[1])) * .35), mul4(spin4(yaw), n ? move4(0, 0, 0) : frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])))); add('kShoulder', tiltS, !n); add('kUpper', f, !n); const e = bone4(A.b, A.c, 3.05, yaw); add('kFore', n ? e : mul4(e, frame3([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, -1])), !n); });
-  if (!(p && p.roll > 0)) { const a = -j.w[2], m = mul4(move4(j.w[0] * squash, -j.w[1], wz), swing4(a)); add('kHaft', m); lance4(p, m, add); }
+  { const a = -j.w[2], m = mul4(move4(j.w[0] * squash, -j.w[1], wz), swing4(a)); add('kHaft', m); lance4(p, m, add); }
   BUILD.dress({ j, hipM, neckM, yaw, legs, squash, add });
   G.viewport(0, cv3.height - h, w, h); G.enable(G.SCISSOR_TEST); G.scissor(0, cv3.height - h, w, h); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT);
   G.uniform1f(U.mirror, s < 0 ? -1 : 1); G.uniform4f(U.cape, ...rgb1(LOOKS[look].cape), 0); G.uniform1f(U.heat, p ? Math.max(0, p.heat - 25) / 75 : 0); G.uniform1f(U.edge, p && p.edge > 0 ? .6 + Math.sin(tick * .6) * .4 : 0); G.uniform3fv(U.blade, p && curses.has('hunger') ? [.62, .12, .14] : p && kit.drill ? [.8, .85, .95] : [0, 0, 0]);

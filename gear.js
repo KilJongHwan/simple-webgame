@@ -221,22 +221,22 @@ function drawKit(X, Y, u) {
 }
 function drawWanted(R0, y, u) { for (let k = 0; k < Math.min(3, wanted); k++) { const x = R0 - (k * 21 + 16) * u; box(x, y, 16 * u, 20 * u, u, '#d9c8a0', '#6a4a28', u); g.fillStyle = '#2a2030'; g.beginPath(); g.arc(x + 8 * u, y + 9 * u, 4.6 * u, 0, 7); g.fill(); g.fillStyle = '#fbf4e0'; g.fillRect(x + 5.4 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillRect(x + 8.8 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillStyle = UI.red; g.fillRect(x + 3 * u, y + 16 * u, 10 * u, 1.6 * u); } }
 
-// ---------- 구르기: 짧은 동안 무엇에도 맞지 않는다. 공중에서는 땅을 밟기 전까지 한 번 ----------
+// ---------- 위상 이동: 짧은 동안 무엇에도 맞지 않는다. 공중에서는 땅을 밟기 전까지 한 번 ----------
 const ROLL = 17, SAFE = 14, REST = 15;
 function tumble(swim, wish, load) {
   if (P.tap.roll > 0) P.tap.roll--; if (P.edge > 0) P.edge--; if (P.ground) P.spun = false;
   if (!P.roll) {
     if (P.rest > 0) P.rest--; if (!P.tap.roll || P.rest > 0 || P.spun || P.rip || swim) return false;
-    const back = !wish; P.tap.roll = 0; P.roll = ROLL; P.tuck = back ? -(aim().ax < 0 ? -1 : 1) : wish; P.spun = !P.ground; P.inv = Math.max(P.inv, SAFE); P.drop = 0; P.grind = 0; sfx.jump(); makeNoise(1.2, P.x + 3, P.y + 9); if (P.ground) for (let k = 0; k < 9; k++) toss(P.x + 3, P.y + 10, -P.tuck * R() * 2.2, -R() * .8, SAND, true);
+    const back = !wish; P.tap.roll = 0; P.roll = ROLL; P.tuck = back ? -(aim().ax < 0 ? -1 : 1) : wish; P.spun = !P.ground; P.inv = Math.max(P.inv, SAFE); P.drop = 0; P.grind = 0; sfx.phase(); makeNoise(1.2, P.x + 3, P.y + 9); if (P.ground) for (let k = 0; k < 5; k++) toss(P.x + 3, P.y + 10, -P.tuck * R() * 2.2, -R() * .8, SAND, true);
   }
   const u = 1 - P.roll / ROLL, sp = (4.1 - 2.1 * u * u) / (1 + load * .12); P.vx = P.tuck * sp; P.vy = P.ground ? P.vy + .17 : Math.min(P.vy * .8, .5); P.drop = 0; P.air = P.ground ? 0 : 99;
-  // 구르다가 뛰면 그 속도로 뛴다
+  // 미끄러지다가 뛰면 그 속도로 뛴다
   if (P.tap.u > 0) P.tap.u--; if (P.ground && P.tap.u > 0 && P.roll < ROLL - 6) { P.tap.u = 0; P.roll = 0; P.rest = REST; P.vy = -2.9; P.air = 9; sfx.jump(); return true; }
   if (--P.roll <= 0) { P.rest = REST; P.vx *= .5; } return true;
 }
-// 구르는 몸을 공격이 스쳐 지나가면 잠깐 느려지고, 다음 일격이 깊이 박힌다
+// 위상 이동하는 몸을 공격이 스쳐 지나가면 잠깐 느려지고, 다음 일격이 깊이 박힌다
 function evade() {
-  if (P.roll < ROLL - SAFE) return false; if (!P.edge) { P.heat = Math.max(0, P.heat - 40); sfx.bell(2.2); sfx.block(); ring({ x: P.x + 3, y: P.y + 5, r: 30, t: 0, c: '#bff4ff' }); if (P === me) cue({ t: 15, x: P.x + 3, y: P.y + 5, zoom: 1.08, slow: 3, dark: .25 }); } P.edge = 80; return true;
+  if (P.roll < ROLL - SAFE) return false; if (!P.edge) { P.heat = Math.max(0, P.heat - 40); sfx.bell(2.2); sfx.shatter(); if (P === me) cue({ t: 15, x: P.x + 3, y: P.y + 5, zoom: 1.08, slow: 3, dark: .25 }); } P.edge = 80; return true;
 }
 function riposte(x, y) {
   if (!P.edge) return false; P.edge = 0; stop = 7; P.shake = Math.max(P.shake, 7); P.vx *= -.4; sfx.slam(1); sfx.block(); sfx.crack(2); for (let k = 0; k < 2; k++) ring({ x, y, r: 26 + k * 26, t: -k * 2, c: k ? '#ffffff' : '#8ff5ff' }); for (let k = 0; k < 34; k++) { const a = R() * 6.283, v = 1.5 + R() * 4; toss(x, y, Math.cos(a) * v, Math.sin(a) * v - 1, k & 1 ? FIRE : GEM, true); } return true;

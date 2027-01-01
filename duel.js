@@ -45,7 +45,7 @@ function crash(o, x, y, phase) {
   sfx.slam(1); sfx.boom(phase ? 12 : 7); ownNoise(9, x, y); quake(x, phase ? 11 : 6); stop = Math.max(stop, phase ? 5 : 2); ring({ x, y: y - 2, r: phase ? 96 : 50, t: 0, c: o.kin.ring }); surge(x, y, o.kin.rgb, o.kin.by, phase ? 86 : 34); puff(x, y - 4, 26, .5); for (let k = 0; k < 44; k++) toss(x + (R() - .5) * 26, y - 2, (R() - .5) * 7, -R() * 5, k & 1 ? o.kin.grit : SMOKE, true);
   if (phase > 2) for (let k = 0; k < 5; k++) { const a = -.95 - k * .31; bolts.push({ x, y: y - 14, vx: Math.cos(a) * 1.9, vy: Math.sin(a) * 1.9, t: 240, by: o.kin.by }); }
 }
-// 소리의 고리. 닿는 순간 구르면 지나간다
+// 소리의 고리. 닿는 순간 위상 이동하면 지나간다
 function tollAt(o, x, y, c) { waves.push({ x, y, s: 0, c, by: o.kin.by, t: 100, all: 100, r: 10 }); sfx.toll(); sfx.bell(1.4); quake(x, 5); ring({ x, y, r: 60, t: 0, c: `rgb(${c})` }); }
 function reelTitan(o) { // 자세가 무너진다
   Object.assign(o, { imp: 100, act: '', at: 0, stuck: 0, goal: null, string: [], vx: 0, k: 0 }); if (o.phase > 2) o.kneel = REEL + 30; else o.stun = REEL; stop = 9; quake(o.x, 9); sfx.stomp(); sfx.slam(1); sfx.toll(); ring({ x: o.x + TW / 2, y: o.y, r: 110, t: 0, c: '#fff0c0' }); puff(o.x + TW / 2, o.y + TH - 4, 34, .5); cue({ t: 40, x: o.x + TW / 2, y: o.y - 30, zoom: 1.2, slow: 3, dark: .35 });
