@@ -33,7 +33,7 @@ function shot(id) {
     else {
       vg = q; q.scale(RES, RES); VW = VH = 400;
       if (boss1) { const old = SPR[boss1.id]; SPR[boss1.id] = fine(boss1.id); try { drawBoss(boss1, 25, 25, 'open', 0); } finally { SPR[boss1.id] = old; } }
-      else if (id === 'palm') { Object.assign(palms[0], newPalm(), { on: true, x: 36, y: 26, a: -.5, seg: [4, 62, 8, 52, 14, 43, 22, 35] }); drawPalm(palms[0], 0, 0); }
+      else if (id === 'palm') { Object.assign(palms[0], newPalm(), { on: true, act: 'feel', x: 36, y: 26, a: -.5, seg: [4, 62, 8, 52, 14, 43, 22, 35] }); drawPalm(palms[0], 0, 0); }
       else { if (id === 'bat' || id === 'gunner') bats.push({ ...s, gun: id === 'gunner' ? 1 : 0, vx: 1, vy: .2 }); else slimes.push({ ...s, spider: id === 'spider' }); drawMobs(0, 0); }
     }
   } finally { RES = res; vg = was[0]; slimes.splice(0, slimes.length, ...was[1]); bats.splice(0, bats.length, ...was[2]); [VW, VH] = [was[3], was[4]]; palms.forEach((o, k) => Object.assign(o, was[5][k])); }
