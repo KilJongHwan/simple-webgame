@@ -17,7 +17,7 @@ const LITANY = [null, [
   [['slash', 'sweep2', 'slash~', 'hush'], ['back', 'skim', 'sweep2~'], ['sweep2', 'slash', 'back', 'dive~']], [['skim', 'slash', 'sweep2~'], ['slash', 'sweep2', 'skim~'], ['fold', 'hush~'], ['dive', 'slash~']], [['skim', 'skim', 'skim~'], ['dive', 'dive~'], ['gaze', 'skim~'], ['rain', 'dive~'], ['disc', 'skim', 'slash~']]
 ]];
 const SOLEN = {
-  by: 'solen', rgb: PURE, glow: '255,246,214', get firm() { return solen.phase > 2 ? .68 : .9; }, ring: '#ffe6a8', get grit() { return solen.phase > 2 ? FIRE : GOLD; }, tech: RITES, hops: {}, runs: { skim: 6.2 }, strings: LITANY, far: /skim|dive|rain|disc|gaze/, arts: {}, pace: [0, 1.15, 1.35, 2.1], cool: [0, 22, 12, 6, 28, 22, 14], turned() { grace(solen); }, die: dieSolen,
+  by: 'solen', rgb: PURE, glow: '255,246,214', get firm() { return (solen.phase > 2 ? .68 : .9) * (1.06 - kept() * .03); }, get soak() { return 1.1 - kept() * .04; }, ring: '#ffe6a8', get grit() { return solen.phase > 2 ? FIRE : GOLD; }, tech: RITES, hops: {}, runs: { skim: 6.2 }, strings: LITANY, far: /skim|dive|rain|disc|gaze/, arts: {}, pace: [0, 1.15, 1.35, 2.1], cool: [0, 22, 12, 6, 28, 22, 14], turned() { grace(solen); }, die: dieSolen,
   before(o, cx) { soar(o, cx); return true; }, pose: poseSolen,
   body(o) { const x = o.x + TW / 2, y = o.y + TH, down = o.kneel > 0 || o.stun > 0 || o.stuck > 26, w = down ? 40 : 28; return { x: x - w, y: y - 128, w: w * 2, h: 128 }; },
   // 앞날개가 지나간 자리
@@ -27,9 +27,7 @@ const SOLEN = {
 const bosses = () => [smith, foe, solen], bossOn = () => bosses().find(o => o.on);
 function bodyPoint(o, b, x, y) { const c = Math.cos(b[24]), s = Math.sin(b[24]); y += b[25]; return [o.x + TW / 2 + o.face * SPAN * (x * c - y * s), o.y + TH + SPAN * (x * s + y * c)]; }
 function wingAt(o, pair) { const b = o.rig ? o.rig.p : POISE.idle1, [x0, y0, x1, y1] = SERAPH.wingLine(b, 1, pair); return [...bodyPoint(o, b, x0, y0), ...bodyPoint(o, b, x1, y1)]; }
-// 오르골을 든 사람이 곁에 있으면 깨지 않고, 날개를 풀어 길을 내준다
-const soothed = o => team.some(p => !p.dead && p.held && p.held.name === 'musicbox' && Math.hypot(p.x - o.x, p.y - o.y) < 330);
-function placeSolen() { solen.lull = 0; if (settle(solen)) solen.y = hall.floor - 5 - TH; }
+function placeSolen() { solen.lull = solen.gave = solen.song = 0; if (settle(solen)) solen.y = hall.floor - 5 - TH; }
 const float = (o, h, k) => { const to = hall.floor - h - TH; o.y += (to - o.y) * k; o.x = clamp(o.x + o.vx, 26, W - 26 - TW); o.ground = hall.floor - o.y - TH < 2; };
 const flame = (o, x, t) => jets.push({ x: clamp(x, 14, W - 14), y: hall.floor, t: JET + t, by: 'solen' });
 // 눈에서 나온 빛이 바닥에 닿는 자리. 몸에서 가까운 곳부터 먼 곳으로 훑고, 3국면에서는 되돌아온다
@@ -41,7 +39,7 @@ function soar(o, cx) {
   const F = hall.floor, fy = o.y + TH, D = SOLEN, M = RITES[o.act], near = Math.hypot(P.x + 3 - cx, P.y + 5 - F + 20), dx = P.x + 3 - cx, dist = Math.abs(dx); if (near < 260) note('solen');
   if (o.safe > 0) o.safe--; if (++o.calm0 > 200 && o.imp > 0 && !o.stun && !o.kneel) o.imp = Math.max(0, o.imp - .12);
   if (o.state === 'sleep') {
-    float(o, 5 + Math.sin(tick * .02) * 2, .1); o.lull = soothed(o) ? 1 : 0; if (o.lull) { if (tick % 34 === 0) sfx.note(tick / 34 | 0); return; }
+    float(o, 5 + Math.sin(tick * .02) * 2, .1); if (hearken(o, cx, F)) return;
     const clock = bombs.some(b => b.t < RING1 && Math.hypot(b.x - cx, b.y - F) < (b.t >= RING0 ? W : 50)); if (!P.dead && P.y > hall.top && (clock || dist < 118 || noise > 18 && ear.age < 90 && inHall(ear.y))) rouseTitan(o); return;
   }
   if (o.next > 0) { o.vx *= .9; float(o, 46, .04); if (--o.next === 0) turn(o, TW, TH, '#ff8a4a', () => {}); return; }

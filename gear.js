@@ -1,13 +1,17 @@
 'use strict';
 // 장비: 이동 하나, 손 도구 하나, 랜스, 신전의 저주
-const kit = { move: '', tool: '', load: null, drill: 0, out: false }, curses = new Set(), altar = { on: false, x: 0, y: 0, glow: 0 };
-const SLOT = { leap: 'move', jet: 'move', hook: 'move', clock: 'tool', steel: 'drill', hunger: 'curse', gaze: 'curse', glass: 'curse' }, MOVES = ['leap', 'jet', 'hook'];
-const PRICE = { leap: 360, hook: 420, jet: 520, clock: 260, steel: 460, heartpack: 160 }, RELIC_PRICE = 340;
-Object.assign(GOODS, { leap: '공중 추진기', jet: '제트팩', hook: '와이어 훅', clock: '유인 경보기', steel: '위상 랜스', hunger: '굶주린 랜스', gaze: '뜬 눈', glass: '유리 심장' });
-function resetKit() { Object.assign(kit, { move: '', tool: '', load: null, drill: 0, out: false }); curses.clear(); }
+const kit = { move: '', tool: '', load: null, drill: 0, spare: 0, out: false }, curses = new Set(), altar = { on: false, x: 0, y: 0, glow: 0 };
+const SLOT = { spare: 'spare', leap: 'move', jet: 'move', hook: 'move', clock: 'tool', steel: 'drill', hunger: 'curse', gaze: 'curse', glass: 'curse' }, MOVES = ['leap', 'jet', 'hook'];
+const PRICE = { leap: 360, hook: 420, jet: 520, clock: 260, steel: 460, heartpack: 160, spare: 1400 }, RELIC_PRICE = 340, DEAR = [1, 1, 1.7, 2.5, 3.6, 5, 5]; // 층마다의 가게 값. 깊을수록 보물값을 따라 오른다
+Object.assign(GOODS, { spare: '예비 노심', leap: '공중 추진기', jet: '제트팩', hook: '와이어 훅', clock: '유인 경보기', steel: '위상 랜스', hunger: '굶주린 랜스', gaze: '뜬 눈', glass: '유리 심장' });
+function resetKit() { Object.assign(kit, { move: '', tool: '', load: null, drill: 0, spare: 0, out: false }); curses.clear(); }
+// 쓰러질 일격을 한 번 대신 받고 타 버린다
+function reboot() {
+  kit.spare = 0; P.hp = curses.has('glass') ? 1 : 3; P.inv = 150; P.shake = 12; P.flash = .7; stop = 12; const x = P.x + 3, y = P.y + 5; sfx.charge(.5); sfx.slam(1); sfx.set(); pop(x, y - 14, '+', '#8fd8e4', true); for (let k = 0; k < 4; k++) ring({ x, y, r: 50 + k * 34, t: -k * 3, c: k & 1 ? '#ffffff' : '#8fd8e4' }); for (let k = 0; k < 50; k++) { const a = R() * 6.283, v = 2 + R() * 4; toss(x, y, Math.cos(a) * v, Math.sin(a) * v, FIRE, true); }
+}
 // 자리가 찬 장비는 바닥에 내려놓고 바꾼다
 function wearGear(id, load) {
-  const s = SLOT[id], x = P.x + 3, drop = s === 'move' || s === 'tool' ? kit[s] : '', was = kit.load; if (s === 'curse') { curses.add(id); if (id === 'glass') P.hp = 1; } else if (s === 'drill') kit.drill = 1; else { if (s === 'tool') { kit.out = false; bombs.length = 0; kit.load = load || freshLoad(id); P.gaze = null; } kit[s] = id; }
+  const s = SLOT[id], x = P.x + 3, drop = s === 'move' || s === 'tool' ? kit[s] : '', was = kit.load; if (s === 'curse') { curses.add(id); if (id === 'glass') P.hp = 1; } else if (s === 'drill' || s === 'spare') kit[s] = 1; else { if (s === 'tool') { kit.out = false; bombs.length = 0; kit.load = load || freshLoad(id); P.gaze = null; } kit[s] = id; }
   if (drop && (drop !== id || s === 'tool' && was)) { if (s === 'tool') dropTool(drop, x - P.face * 12, P.y + 9, was); else addGood(drop, x - P.face * 12, P.y + 9, 0); } P.fuel = maxFuel(); refresh(); const c = s === 'curse' ? '#c4554a' : '#dcb877'; pop(x, P.y - 6, GOODS[id], c, true); ring({ x, y: P.y + 5, r: 34, t: 0, c }); sfx.set();
 }
 const pickMove = () => { const l = MOVES.filter(k => k !== kit.move && !loot.some(t => t.name === k)); return l[rnd(l.length)]; };
@@ -193,6 +197,7 @@ bake('hunger', 9, 9, 1, p => { p.sh(p.lg(0, 0, 0, 9, '#c8443c', '#5a1420', '#1a0
 bake('gaze', 9, 9, 1, p => p.sh(p.lg(0, 1, 0, 8, '#8791a6', '#3a4152', '#10131b'), 'M0 4.5Q4.5 -.4 9 4.5Q4.5 9.4 0 4.5Z').el('#07080c', 4.5, 4.5, 2.7).el(p.rg(4.2, 4.2, 2.2, '#ff8a5c', '#b01c24', '#26040a'), 4.5, 4.5, 2.15).el('#080206', 4.5, 4.5, .6, 1.6).el('rgba(255,226,206,.9)', 3.7, 3.6, .4));
 const HEART1 = p => p.ln('#141821', 1.7, 'M3.2 2.6V.5M6 2.4V.7').ln('#8e2430', .8, 'M3.2 2.6V.5').ln('#6a748a', .8, 'M6 2.4V.7').bx(p.lg(0, 0, 9, 0, '#8791a6', '#3a4152', '#10131b'), .7, 1.9, 7.6, 6.7, 2.2).el('#07080c', 4.5, 5.3, 2.85).el(p.rg(4.2, 5, 2.8, '#ffd0b0', '#d0242c', '#2a040a'), 4.5, 5.3, 2.4).ln('rgba(240,248,255,.95)', .35, 'M3 3.4L4.4 4.9L3.9 5.9L5.4 7.4M4.4 4.9L6.4 4.5').el('#c08c42', 1.5, 2.8, .35).el('#c08c42', 7.5, 2.8, .35).el('#c08c42', 1.5, 7.7, .35).el('#c08c42', 7.5, 7.7, .35);
 bake('glass', 9, 9, 1, p => HEART1(p));
+bake('spare', 9, 9, 1, p => p.bx(p.lg(0, 0, 9, 0, '#8791a6', '#3a4152', '#10131b'), 1.4, .4, 6.2, 8.2, 1).bx('#a8703c', 1, 1.4, 7, .9, .3).bx('#a8703c', 1, 6.8, 7, .9, .3).bx('#07080c', 2.6, 2.7, 3.8, 3.7, .6).bx(p.lg(0, 3, 0, 6, '#ffffff', '#8fe4f0', '#1c5a6a'), 3.1, 3.1, 2.8, 2.9, .5).ln('#07080c', .4, 'M4.5 3.1V6M3.1 4.5H5.9'));
 // 유물: 소리를 다스리던 도시의 장비. 황동 틀과 강철에 세트의 빛이 켜진다
 const BRASS = ['#f6d48a', '#b8782c', '#5c3414'], STEEL = ['#d8deec', '#7c859c', '#353a4c'], LIT = { cat: '#8ff5c0', mole: '#ffb13d', bat: '#c77dff', boom: '#ff6b5d' };
 const device = (id, f) => bake(id, 9, 9, 1, p => f(p, p.lg(0, 0, 9, 9, ...BRASS), p.lg(0, 0, 9, 9, ...STEEL), LIT[setOf[id]]));
@@ -217,7 +222,7 @@ function drawAltar(ox, oy) {
   p.el(`rgba(210,70,60,${g1 * .5})`, x, y - 16, 16, 13).bx(p.lg(0, y - 9, 0, y, '#8a8694', '#4a4654', '#2a2733'), x - 14, y - 7, 28, 7, .8).bx('#9a96a4', x - 17, y - 9, 34, 2.6, .6).el('#5c1a22', x, y - 8.2, 9, .9).el(`rgba(240,120,90,${g1})`, x, y - 8.2, 7, .7); if (altar.glow > 0) altar.glow--;
 }
 function drawKit(X, Y, u) {
-  const list = [kit.drill ? 'steel' : '', kit.move, kit.tool, ...curses]; list.forEach((id, k) => { const x = X + k * 32 * u, bad = SLOT[id] === 'curse'; box(x, Y, 28 * u, 28 * u, 4 * u, 'rgba(12,14,20,.7)', bad ? UI.red : id ? UI.brass : UI.line, 1.4 * u); if (!id) return; g.globalAlpha = id === 'clock' && kit.out ? .3 : 1; sprite(SPR[id], x + 14 * u, Y + 14 * u, 21 * u); g.globalAlpha = 1; if (id === kit.tool) { drawLoad(x, Y, u); if (!touch.on) keycap('Q', x + 14 * u, Y + 47 * u, u * .62); } });
+  const list = [kit.drill ? 'steel' : '', kit.move, kit.tool, ...kit.spare ? ['spare'] : [], ...curses]; list.forEach((id, k) => { const x = X + k * 32 * u, bad = SLOT[id] === 'curse'; box(x, Y, 28 * u, 28 * u, 4 * u, 'rgba(12,14,20,.7)', bad ? UI.red : id ? UI.brass : UI.line, 1.4 * u); if (!id) return; g.globalAlpha = id === 'clock' && kit.out ? .3 : 1; sprite(SPR[id], x + 14 * u, Y + 14 * u, 21 * u); g.globalAlpha = 1; if (id === kit.tool) { drawLoad(x, Y, u); if (!touch.on) keycap('Q', x + 14 * u, Y + 47 * u, u * .62); } });
 }
 function drawWanted(R0, y, u) { for (let k = 0; k < Math.min(3, wanted); k++) { const x = R0 - (k * 21 + 16) * u; box(x, y, 16 * u, 20 * u, u, '#d9c8a0', '#6a4a28', u); g.fillStyle = '#2a2030'; g.beginPath(); g.arc(x + 8 * u, y + 9 * u, 4.6 * u, 0, 7); g.fill(); g.fillStyle = '#fbf4e0'; g.fillRect(x + 5.4 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillRect(x + 8.8 * u, y + 8 * u, 1.8 * u, 1.8 * u); g.fillStyle = UI.red; g.fillRect(x + 3 * u, y + 16 * u, 10 * u, 1.6 * u); } }
 

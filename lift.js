@@ -19,7 +19,7 @@ function stepLift() {
   const r = lift; tick++; modeT++; r.t++; const t = r.t, held = !!(me.tap.u || me.tap.use || input.dig || input.u), skip = role === 'solo' && held && !r.tap; r.tap = held; me.tap.u = me.tap.use = me.tap.tool = 0;
   if (r.at === 'down') {
     if (skip && t > 20) r.t = Math.max(t, DOWN - 16); r.gate = 1 - glide((t - 8) / 14); const go = Math.max(0, t - 30); r.off = r.dir * go * go * .026;
-    if (t === 8) sfx.slide(); if (t === 22) { sfx.clank(); me.shake = 3; } if (t === 30) { sfx.clank(); me.shake = 5; puffAt(r.door); } if (t > 32 && t % 9 === 0) { sfx.hoist(); me.shake = Math.max(me.shake, 1.4); }
+    if (t === 8) sfx.slide(); if (t === 22) { sfx.clank(); me.shake = 3; } if (t === 30) { sfx.clank(); me.shake = 5; puffAt(r.door); } if (t === 46 && role !== 'guest' && depth && !lesson.on) sever(r.door); if (t > 32 && t % 9 === 0) { sfx.hoist(); me.shake = Math.max(me.shake, 1.4); }
     seat(r.door.x, r.door.y + r.off, glide(t / 12)); if (role !== 'guest' && depth) stepMobs(); P = me; stepParts(); stepReal(); fade(); follow(); calm();
     if (r.t >= DOWN && role !== 'guest') { const cargo = r.cargo, door = r.door; depart(door); r.on = false; if (mode === 'play' && depth) land(cargo); }
     return;
@@ -41,7 +41,8 @@ function drawGate(x, y, open) {
     p.bx(INK, X(2) - 1, top - .5, 2, 29.5, .5).bx('#f0cd88', X(2) - .5, top, 1, 28.5, .4);
   }
 }
-const drawCab = (x, y) => lay(SPR.cab, x - 15, y - CABH);
+// 칸의 뒷벽에 도시의 심장이 걸려 있다
+function drawCab(x, y) { lay(SPR.cab, x - 15, y - CABH); if (!lesson.on) drawEngine(vg, x, y - 25, 8, engine.s, { age: tick - engine.t, dim: stilled() }); }
 function rails(x, y0, y1, far) { // 레일과 가새
   const p = brush, c = far ? '#2b2834' : '#1a1721', h = far ? '#5d5668' : '#4a4454'; for (let y = y1; y > y0; y -= 15) { const t = Math.max(y0, y - 15); p.seg(c, 1.3, x - 14, y, x + 14, t).seg(c, 1.3, x + 14, y, x - 14, t).seg(c, 1.6, x - 14, y, x + 14, y); }
   for (const s of [-1, 1]) p.seg(INK, 3.2, x + s * 15, y0, x + s * 15, y1).seg(h, 1.6, x + s * 15, y0, x + s * 15, y1).seg('rgba(255,240,220,.35)', .4, x + s * 15 - .5, y0, x + s * 15 - .5, y1);
@@ -59,6 +60,7 @@ function drawLift(x, y, e) {
     const left = Math.ceil(raid.lock / LOCK * 4), lit1 = tick % 30 < 18; for (let q = 0; q < left; q++) { const Y = y - 8 - q * 6.4; p.bx(INK, x - 16, Y - 1.8, 32, 3.6, .8).bx(p.lg(0, Y - 1.3, 0, Y + 1.3, '#ff8a6a', '#c0301e', '#5c1210'), x - 15.5, Y - 1.3, 31, 2.6, .6); for (const s of [-9, 0, 9]) p.bx('rgba(20,8,8,.55)', x + s - 1.6, Y - 1.3, 3.2, 2.6); }
     p.el(INK, x, y - 52, 3.4).el(lit1 ? '#ff5a3c' : '#5c1210', x, y - 52, 2.5); if (lit1) p.el(p.rg(x, y - 52, 20, 'rgba(255,80,50,.6)', 'rgba(255,60,40,.18)', 'rgba(255,60,40,0)'), x, y - 52, 20); return;
   }
+  const S = depth && mode === 'play' && sealer(); if (S) { drawSeal(x, y, WHO[S.kin.by][2]); return; }
   if (e.open < .5) { const pale = e.quiet ? '#e6f2ff' : '#ffeebb', k = Math.floor(tick / 9) % 4; for (let q = 0; q < 3; q++) { vg.globalAlpha = ((q + 4 - k) % 4 === 0 ? 1 : .28) * (1 - e.open * 2); p.ln(pale, 1, `M${x - 3} ${y - 24 + q * 5}l3 ${e.to || !depth ? 2.4 : -2.4}l3 ${e.to || !depth ? -2.4 : 2.4}`); } vg.globalAlpha = 1; }
 }
 // 내려온 자리. 천장에서 레일이 이어진다

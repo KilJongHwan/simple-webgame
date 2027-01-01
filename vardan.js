@@ -43,7 +43,7 @@ function dieSmith() {
   if (o.dying > 0) { if (o.dying === DYING - 24 || o.dying === DYING - 60) sfx.beat(1.2); if (o.dying === 56) { sfx.toll(); sfx.charge(.95); } if (R() < .25 + k) toss(x + (R() - .5) * 34, o.y + TH - R() * 80, (R() - .5) * 3 * (1 + k), -1 - R() * 3 * (1 + k), FIRE, true); P.shake = Math.max(P.shake, k * 5); return; }
   o.on = false; stop = 6; P.flash = .6; P.shake = 14; sfx.boom(27); sfx.roar(); sfx.toll(); sfx.set(); for (let n = 0; n < 6; n++) ring({ x, y, r: 70 + n * 52, t: -n * 4, c: n & 1 ? '#fff2cc' : '#ff8a3a' }); for (let k = 0; k < 6; k++) puff(x + (R() - .5) * 50, y + (R() - .5) * 60, 30, .6);
   for (let n = 0; n < 260; n++) { const a = R() * 6.283, s = 2 + R() * 8; toss(x + (R() - .5) * 30, o.y + TH - R() * 80, Math.cos(a) * s, Math.sin(a) * s - 2, n % 3 ? n & 1 ? FIRE : STONE : GOLD, n % 3 > 0); }
-  addGood(kit.drill ? pickRelic() : 'steel', x, o.y + TH - 12, 0); heal(1); pop(x, o.y - 6, '+', '#cf5a4e', true);
+  addGood(kit.drill ? pickRelic() : 'steel', x, o.y + TH - 12, 0); freeShard(x, o.y + TH - 30); heal(1); pop(x, o.y - 6, '+', '#cf5a4e', true);
 }
 function stepSmith() { stepWaves(); stepJets(); stepTitan(smith); }
 function giant(q, x, y, z, d, b, how) { COLOSSUS.draw(q, x, y, z, d, b, how); }

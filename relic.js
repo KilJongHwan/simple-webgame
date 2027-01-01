@@ -31,6 +31,7 @@ function pickRelic() {
 }
 function addGood(id, x, y, price) { loot.push({ name: id, relic: true, keep: true, price, k: { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, x: x - 4, y: y - 9, vx: 0, vy: 0, full: 1, v: 1, moved: false, hit: 0, sell: 0, ground: false, ang: 0, av: 0 }); }
 function equip(t) {
+  if (t.k.part) { claim(t); return; }
   const i = loot.indexOf(t); if (i >= 0) loot.splice(i, 1); for (const p of team) if (p.held === t) { p.held = null; p.in.grab = 0; }
   const x = P.x + 3, y = P.y - 6;
   if (SLOT[t.name]) { wearGear(t.name, t.load); return; }
@@ -48,8 +49,8 @@ const inShop = (x, y) => shop.on && Math.abs(x - shop.x) < shop.half + 3 && y > 
 const here = () => inShop(P.x + 3, P.y + 5), stealing = () => !!P.held && P.held.price > 0;
 function openShop() {
   Object.assign(keeper, { state: 'sleep', miss: 0, t: wanted ? 60 : 160, x: shop.x + shop.s * 8 - 9, y: shop.y - 15, vx: 0, vy: 0, hp: 320 + depth * 40, alert: 0, see: 0, hit: 0, cd: 0, gun: 'rest', gt: 0, dir: 1, shots: 0, rays: null, eye: null }); if (!shop.on) return;
-  const up = (1 + (depth - 1) * .5) * (1 + wanted * .5), cost = v => Math.round(v * up / 10) * 10;
-  shopGoods().forEach((f, k) => { const id = f(); addGood(id, shop.x - shop.s * (26 + k * 16), shop.y - 6, cost(PRICE[id] || RELIC_PRICE)); });
+  const up = DEAR[depth] * (1 + wanted * .5), cost = v => Math.round(v * up / 10) * 10;
+  shopGoods().forEach((f, k) => { const id = f(); addGood(id, shop.x - shop.s * (26 + k * 16), shop.y - 6, cost(PRICE[id] || RELIC_PRICE)); }); if (!kit.spare) addGood('spare', shop.x + shop.s * 56, shop.y - 6, cost(PRICE.spare));
 }
 // grudge: 수배 전단을 보고 덤비는 것이라 새 죄가 되지 않는다
 function rage(grudge) {
@@ -87,7 +88,7 @@ function stepKeeper() {
   if (!P.dead && !P.inv && !o.cd && o.t > 50 && overlap(P, 6, 11, o, 18, 15)) { o.cd = 60; hurt(1, 'keeper'); P.vx = Math.sign(dx || 1) * 3.4; P.vy = -2.6; o.vx *= -1; o.vy *= -1; }
   if (o.hp <= 0) {
     o.state = 'dead'; dropTool('lens', o.x + 9, o.y + 8, { n: EYE_SHOTS, hue: stage - 1 }); cue({ t: 60, x: o.x + 9, y: o.y + 7, zoom: 1.4, slow: 3, dark: .5 }); sfx.splat(); P.shake = 10; for (let k = 0; k < 60; k++) toss(o.x + 9, o.y + 7, (R() - .5) * 6, -R() * 4, k % 3 ? GOLD : GEM);
-    wanted = 3; robbed.add(stage); for (let k = loot.length - 1; k >= 0; k--) if (loot[k].price && !holders(loot[k]).length) { sfx.shatter(); loot.splice(k, 1); }
+    wanted = 3; robbed.add(stage); for (let k = loot.length - 1; k >= 0; k--) if (loot[k].price && !holders(loot[k]).length) { if (loot[k].k.part) { claim(loot[k]); continue; } sfx.shatter(); loot.splice(k, 1); }
   }
   P = me;
 }

@@ -61,7 +61,7 @@ const LESSON = [
   { say: ['마지막 수직갱으로 내려가세요', '아래층에 승강기가 있습니다'], x: 1000, y: F3 - 20, dir: 1, len: 100, till: () => P.y > F3 + 40, keys: ['fall'], ghost: null },
   { say: ['승강기는 왼쪽 끝에 있습니다', '여기까지 낸 소리를 누군가 듣고 있었습니다'], x: 930, y: F4, dir: -1, len: 100, till: () => lesson.chase > 0, keys: ['move'], ghost: null },
   { say: ['소리를 들은 손이 옵니다. 왼쪽으로 달리세요', '턱은 뛰어넘고 흙벽은 랜스로 뚫으세요. 멈추면 붙잡힙니다'], hot: true, x: 230, y: F4, dir: -1, len: 60, till: () => lesson.blast > 0, keys: ['move', 'jump', 'dig'], ghost: null },
-  { say: ['승강기를 타세요', '층마다 이렇게 털고, 승강기로 더 깊이 내려갑니다'], x: 116, y: F4, dir: -1, len: 90, till: () => false, keys: ['use'], ghost: null }
+  { say: ['승강기를 타세요', '이제 층마다 하나씩 있는 심장 조각을 승강기에 끼우며 내려갑니다'], x: 116, y: F4, dir: -1, len: 90, till: () => false, keys: ['use'], ghost: null }
 ], CARRY = 8, SELL = 9;
 const sold = () => bought() || !prize() && money >= PRICE1;
 function stepLesson() {
@@ -129,16 +129,17 @@ function drawLessonGate(ox, oy) {
     if (k > 0) { vg.save(); vg.beginPath(); vg.rect(X - 2, top, 14, BLAST.h); vg.clip(); p.bx(INK, X - 1 + j, Y, 12, BLAST.h).bx(p.lg(X, 0, X + 10, 0, '#8d8794', '#5a5464', '#2b2833'), X + j, Y, 10, BLAST.h); for (let q = 5; q < BLAST.h; q += 15) p.bx('rgba(0,0,0,.42)', X + j, Y + q, 10, 1.4).el('#c8954a', X + 2.4 + j, Y + q + 6, .9).el('#c8954a', X + 7.6 + j, Y + q + 6, .9); for (let q = 0; q < 4; q++) p.bx(q % 2 ? '#1a1820' : '#d6a24a', X + q * 2.5 + j, Y + BLAST.h - 5, 2.5, 3.6); vg.restore(); }
   }
 }
-// 금고: 둥근 조리개 문. 둘레의 등은 소음만큼 붉게 켜지고, 다 꺼지면 열린다
-function drawVault(ox, oy) {
-  const p = brush, r = VAULT.r, x = VAULT.x - ox, y = F2 - r - oy; if (!seen1(VAULT.x, F2 - r, 90, ox, oy)) return; const k = lesson.gate / VAULT.open, turn = ease1(k * 2.4) * 1.1, wide = ease1((k - .3) / .7);
+function drawVault(ox, oy) { if (seen1(VAULT.x, F2 - VAULT.r, 90, ox, oy)) drawIris(VAULT.x - ox, F2 - VAULT.r - oy, VAULT.r, lesson.gate / VAULT.open, lesson.gate ? 0 : Math.ceil(clamp((noise - VAULT.calm) / 56, 0, 1) * 12)); }
+// 둥근 조리개 문. 둘레의 등은 소음만큼 붉게 켜지고, 다 꺼지면 열린다. k 열린 정도, n 켜진 등
+function drawIris(x, y, r, k, n) {
+  const p = brush, turn = ease1(k * 2.4) * 1.1, wide = ease1((k - .3) / .7);
   p.el(INK, x, y, r + 5).el(p.lg(x - r, y - r, x + r, y + r, '#9a92a2', '#57505f', '#25222c'), x, y, r + 4);
   vg.save(); vg.globalCompositeOperation = 'destination-out'; p.el('#000', x, y, r - 1.4); vg.restore(); p.el(`rgba(14,12,18,${1 - wide})`, x, y, r - 1.4).el(p.rg(x, y, r, `rgba(255,214,140,${.2 * wide})`, `rgba(255,190,110,${.06 * wide})`, 'rgba(12,10,16,.25)'), x, y, r - 2);
   vg.save(); vg.beginPath(); vg.arc(x, y, r - 1.6, 0, 7); vg.clip(); for (let q = 0; q < 8; q++) { // 날개 여덟 장이 비틀리며 물러난다
     const a = q * .7854 + turn, C = Math.cos(a), S = Math.sin(a), out = wide * r * 1.02, X = x + C * out, Y = y + S * out, at = (d, v) => `${X + C * d - S * v} ${Y + S * d + C * v}`, d = new Path2D(`M${at(-.5, 0)}L${at(r * 1.1, -r * .47)}L${at(r * 1.1, r * .47)}Z`); p.sh(p.lg(X, Y, X + C * r - S * r * .5, Y + S * r + C * r * .5, '#8a8392', q % 2 ? '#4c4655' : '#5d5767', '#2b2832'), d).ln('#121018', 1, d).el('#c8954a', X + C * r * .78, Y + S * r * .78, 1.7).el('#4a3218', X + C * r * .78, Y + S * r * .78, .7);
   } vg.restore();
   if (wide < 1) { vg.globalAlpha = 1 - ease1(wide * 2); for (let q = 0; q < 4; q++) { const a = q * 1.5708 + turn * 2.4; p.seg(INK, 4, x, y, x + Math.cos(a) * 13, y + Math.sin(a) * 13).seg('#c8954a', 2.4, x, y, x + Math.cos(a) * 13, y + Math.sin(a) * 13).el(INK, x + Math.cos(a) * 13, y + Math.sin(a) * 13, 2.8).el('#e6bd74', x + Math.cos(a) * 13, y + Math.sin(a) * 13, 2); } p.el(INK, x, y, 6).el('#c8954a', x, y, 5).el('#3a2a1a', x, y, 2); vg.globalAlpha = 1; }
-  const n = lesson.gate ? 0 : Math.ceil(clamp((noise - VAULT.calm) / 56, 0, 1) * 12); for (let q = 0; q < 12; q++) { const a = -1.5708 + (q + .5) / 12 * 6.283, X = x + Math.cos(a) * (r + 1.4), Y = y + Math.sin(a) * (r + 1.4); p.el(INK, X, Y, 2.3).el(q < n ? q > 7 ? '#ff5a3c' : '#ffb45c' : n ? '#3a3743' : '#8fd8a0', X, Y, 1.6); }
+  for (let q = 0; q < 12; q++) { const a = -1.5708 + (q + .5) / 12 * 6.283, X = x + Math.cos(a) * (r + 1.4), Y = y + Math.sin(a) * (r + 1.4); p.el(INK, X, Y, 2.3).el(q < n ? q > 7 ? '#ff5a3c' : '#ffb45c' : n ? '#3a3743' : '#8fd8a0', X, Y, 1.6); }
 }
 const holo = {};
 function drawGhost(at, sx, G, dir) {

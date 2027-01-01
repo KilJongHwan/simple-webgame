@@ -3,7 +3,7 @@
 // 보스마다 다른 것은 o.kin 에 모은다. by 이름, tech 기술, hops 뛰기, runs 돌진, arts 따로 움직이는 기술, strings 연속기, stand 자세, ways 기술의 두 자세
 // 빈틈에 때리면 충격(imp)이 쌓이고, 가득 차면 무너진다(stun, 마지막 국면은 kneel). 그때만 줄을 걸어 몸의 일부를 뜯을 수 있다
 const TW = 26, TH = 34, REEL = 190, TALL = 1.7, GLINT = 15, NEAR = 74, MID = 178, IRON = ['#6f7a96', '#343a50', '#161824', '#08080e'], MOLTEN = ['#fffbe0', '#ffc24a', '#f4561c', '#74120c'];
-const FRESH = { vx: 0, vy: 0, state: 'sleep', phase: 1, tears: 0, k: 0, imp: 0, calm0: 0, kneel: 0, stun: 0, hp: 100, dying: 0, hit: 0, met: false, cd: 0, safe: 0, calm: 0, face: 1, ground: false, walk: 0, act: '', at: 0, wind: 0, stuck: 0, goal: null, floor: 0, next: 0, string: [], last: null, struck: null, rig: null, trail: null, dive: 0, linked: false, edge0: null };
+const FRESH = { vx: 0, vy: 0, state: 'sleep', phase: 1, tears: 0, k: 0, imp: 0, calm0: 0, kneel: 0, stun: 0, hp: 100, dying: 0, hit: 0, met: false, cd: 0, safe: 0, calm: 0, face: 1, ground: false, walk: 0, act: '', at: 0, wind: 0, stuck: 0, goal: null, floor: 0, next: 0, string: [], last: null, struck: null, rig: null, trail: null, dive: 0, linked: false, edge0: null, broke: 0 };
 function aura(p, q, x, y, r, c, k) { if (k <= 0) return; q.save(); q.globalCompositeOperation = 'lighter'; q.globalAlpha = Math.min(1, k); p.el(p.rg(x, y, r, `rgba(${c},.95)`, `rgba(${c},.32)`, `rgba(${c},0)`), x, y, r); q.restore(); }
 // 보스는 문 앞에서 잔다. 싸움터에는 등불도 햇빛도 잡동사니도 두지 않는다
 function settle(o) {
@@ -48,14 +48,14 @@ function crash(o, x, y, phase) {
 // 소리의 고리. 닿는 순간 위상 이동하면 지나간다
 function tollAt(o, x, y, c) { waves.push({ x, y, s: 0, c, by: o.kin.by, t: 100, all: 100, r: 10 }); sfx.toll(); sfx.bell(1.4); quake(x, 5); ring({ x, y, r: 60, t: 0, c: `rgb(${c})` }); }
 function reelTitan(o) { // 자세가 무너진다
-  Object.assign(o, { imp: 100, act: '', at: 0, stuck: 0, goal: null, string: [], vx: 0, k: 0 }); if (o.phase > 2) o.kneel = REEL + 30; else o.stun = REEL; stop = 9; quake(o.x, 9); sfx.stomp(); sfx.slam(1); sfx.toll(); ring({ x: o.x + TW / 2, y: o.y, r: 110, t: 0, c: '#fff0c0' }); puff(o.x + TW / 2, o.y + TH - 4, 34, .5); cue({ t: 40, x: o.x + TW / 2, y: o.y - 30, zoom: 1.2, slow: 3, dark: .35 });
+  Object.assign(o, { broke: 1, imp: 100, act: '', at: 0, stuck: 0, goal: null, string: [], vx: 0, k: 0 }); if (o.phase > 2) o.kneel = REEL + 30; else o.stun = REEL; stop = 9; quake(o.x, 9); sfx.stomp(); sfx.slam(1); sfx.toll(); ring({ x: o.x + TW / 2, y: o.y, r: 110, t: 0, c: '#fff0c0' }); puff(o.x + TW / 2, o.y + TH - 4, 34, .5); cue({ t: 40, x: o.x + TW / 2, y: o.y - 30, zoom: 1.2, slow: 3, dark: .35 });
 }
 function stagger(o, v) { if (o.stun > 0 || o.kneel > 0 || o.phase === 2) return; o.calm0 = 0; o.imp += v * (o.kin.firm || 1); if (o.imp >= 100) reelTitan(o); }
 // breaks: 메아리처럼 갑옷째 흔드는 충격
 function batter(o, v, breaks, x, y) {
   if (!o.on || o.dying || o.dive || cine.hold) return; if (o.state === 'sleep') { rouseTitan(o); return; } for (let k = 0; k < (v > 5 ? 22 : 1); k++) toss(x, y, (R() - .5) * 6, -1 - R() * 3, o.kin.grit, true); o.hit = v > 5 ? 7 : 2; if (v > 5) { P.shake = Math.max(P.shake, 6); sfx.stomp(); sfx.boom(8); stop = 4; if (o.rig) { o.rig.v[2] -= .05; o.rig.v[3] -= .09; } }
   if (o.phase !== 2) { stagger(o, breaks ? 46 : v * (v > 5 ? .8 : 1)); return; }
-  o.hp -= v; if (o.hp > 0) return; Object.assign(o, { hp: 0, phase: 3, stun: 0, stuck: 0, act: '', at: 0, goal: null, string: [], cd: 24, k: 0, imp: 0, vx: 0 }); waves.length = jets.length = bolts.length = 0; turn(o, TW, TH, '#ffd27a', o.kin.turned);
+  o.hp -= v * (o.kin.soak || 1); if (o.hp > 0) return; Object.assign(o, { hp: 0, phase: 3, stun: 0, stuck: 0, act: '', at: 0, goal: null, string: [], cd: 24, k: 0, imp: 0, vx: 0 }); waves.length = jets.length = bolts.length = 0; turn(o, TW, TH, '#ffd27a', o.kin.turned);
 }
 // 랜스는 갑옷에서 밀려나지만 빈틈에 대면 충격이 쌓인다. 아슬아슬하게 피한 직후의 첫 일격은 깊이 박힌다
 function grind(o, v, x, y, ax) {

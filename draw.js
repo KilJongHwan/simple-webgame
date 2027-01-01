@@ -21,8 +21,8 @@ function render() {
   const RW = VW + 1, RH = VH + 1;
   dress(stage); const real = isReal(); vg.clearRect(0, 0, RW, RH); if (!real) { paint(ox, oy, RW, RH); lowg.putImageData(img, 0, 0); vg.imageSmoothingEnabled = false; vg.drawImage(low, 0, 0); vg.imageSmoothingEnabled = true; }
   drawParts(ox, oy); drawSlabs(ox, oy);
-  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy); drawSolen(ox, oy);
-  drawLoot(ox, oy);
+  vg.globalAlpha = .7; drawDecor(ox, oy); vg.globalAlpha = 1; drawHub(ox, oy); drawAltar(ox, oy); drawDoors(ox, oy); drawShop(ox, oy); drawGims(ox, oy); drawLessonGate(ox, oy); drawTraps(ox, oy); drawMobs(ox, oy); drawKiln(ox, oy); drawFoe(ox, oy); drawSmith(ox, oy); drawSolen(ox, oy);
+  drawLoot(ox, oy); drawCages(ox, oy);
   if (mode !== 'title') everyone(() => { if (!P.held || P.dead) return; // 능력이 미치는 범위
     const [c, r] = { fork: ['#dcb877', 62], ember: ['#ff7a34', 46], siren: ['#9fd8e4', 90], helm: ['#dcb877', 12] }[P.held.name] || ['', 0], self = P.held.name !== 'ember', X = (self ? P.x + 3 : P.held.x + 4) - ox, Y = (self ? P.y + 5 : P.held.y + 4) - oy, n = Math.round(r * .55) + 6;
     if (r) { vg.fillStyle = c; for (let k = 0; k < n; k++) { const a = k / n * 6.283 + tick * .012; vg.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r), 1, 1); } }
@@ -43,6 +43,7 @@ function render() {
   if (mode !== 'title') for (const p of team) if (!p.dead || dying()) halo(p.x + 3, p.y + 4, 70, [255, 176, 96], .2); for (const e of exits) halo(e.x, e.y - 24, 70, e.quiet ? [110, 180, 255] : [255, 150, 80], .28); if (shop.on) for (const a of [-52, 52]) halo(shop.x + a, shop.y - 30, 44, boss().halo, .3); for (const l of lamps) if (Math.abs(l.x - cam.x - VW / 2) < VW && Math.abs(l.y - cam.y - VH / 2) < VH) halo(l.x + (l.hang ? 0 : Math.cos(l.a) < 0 ? -6 : 6), l.y + (l.hang ? 15 : -18), 30, [255, 196, 100], .3);
   if (warden.on) halo(warden.x + warden.face * 13, warden.y + 2, 95, [255, 214, 130], .75); if (smith.on) halo(smith.x + TW / 2, smith.y + 12, 80, [255, 110, 40], smith.state === 'awake' ? .28 : .1); if (solen.on && !solen.dive) halo(solen.x + TW / 2, solen.y - 60, 190, solen.phase > 2 ? [255, 110, 60] : [255, 222, 160], solen.state === 'awake' ? .34 : .16); if (foe.on) halo(foe.x + TW / 2 + foe.face * 50, foe.y - 90, 100, [140, 240, 210], foe.phase > 1 ? .04 : foe.state === 'awake' ? .4 : .18); for (const o of loot) if (OFFER[o.name]) halo(o.x + 5, o.y + 5, 34 + throb() * 26, [230, 80, 70], .3 + throb() * .4);
   for (const o of loot) if (!o.price && o.mate == null) halo(o.x + o.k.w / 2, o.y + o.k.h / 2, 24, [255, 214, 120], .16);
+  shardGlow(halo);
   if (P.flash > .01) { g.fillStyle = `rgba(255,210,140,${P.flash})`; g.fillRect(0, 0, cv.width * 1.1, cv.height * 1.1); }
   g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0);
   const vig = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * .42, cv.width / 2, cv.height / 2, cv.width * .66); vig.addColorStop(0, 'rgba(6,4,16,0)'); vig.addColorStop(1, 'rgba(6,4,16,.62)'); g.fillStyle = vig; g.fillRect(0, 0, cv.width, cv.height); if (mode === 'play') { drawGlare(sx, sy); drawCine(sx, sy); } tapeOut(sx, sy);
@@ -78,7 +79,7 @@ function light(ox, oy) {
 // 빛나는 것들
 function glowSpots(spot) {
   if (shop.on) { const open = keeper.state === 'open', r = open && stealing() ? .35 : 1; for (const a of [-52, 52]) { const l = boss().light; spot(shop.x + a, shop.y - 31, l[0], l[1] * r, l[2] * r); } if (open) spot(keeper.x + 9, keeper.y - 2, 1.6, 1.2 * r, .5 * r); if (keeper.state === 'angry') spot(keeper.x + 9, keeper.y + 5, ...boss().color.map(v => v / 170)); }
-  lightGims(spot); lightArms(spot);
+  lightGims(spot); lightArms(spot); litShards(spot);
   for (const e of exits) { const c = e.quiet ? [.8, 1.2, 1.7] : [1.7, 1, .5]; spot(e.x, e.y - 26, ...c); spot(e.x, e.y - 10, ...c.map(v => v * .75)); } lightLift(spot);
   lightTraps(spot);
   for (const p of team) if (p.beam && p.beam.on) spot(p.beam.x, p.beam.y, 1.4, 1, .5);
@@ -120,6 +121,7 @@ function sign(n, x, y, u) {
   const f = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a * u, y + b * u, w * u, h * u); };
   g.beginPath(); g.arc(x, y, 12 * u, 0, 7); g.fillStyle = '#0d0a16'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#fff'; g.stroke();
   if (PIECE[n]) { g.save(); g.translate(x, y); g.fillStyle = PIECE[n].c; for (let k = 0; k < 4; k++) { g.rotate(.7854); g.fillRect(-8 * u, -1.6 * u, 16 * u, 3.2 * u); } g.fillStyle = '#0d0a16'; g.beginPath(); g.arc(0, 0, 3 * u, 0, 7); g.fill(); g.restore(); }
+  const at1 = KIND[n] && KIND[n].part; if (at1 && at1 <= SHARD.n) { g.save(); for (let k = 0; k < SHARD.n; k++) { g.fillStyle = k === at1 - 1 ? '#ff8a5a' : '#3c4152'; g.fill(wedgePath(k, 8 * u, x, y)); } g.restore(); return; }
   const d = POWER[n]; if (!d) return; g.save(); g.translate(x, y); g.scale(u, u); g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = UI.brass; g.stroke(new Path2D(d)); g.restore();
 }
 // 체력: 붉은 불이 든 동력관
@@ -137,7 +139,7 @@ function hud(sx, sy) {
       if (close) { const Y = y - (o.price ? 21 : 2) * u; label(GOODS[o.name], x, Y, 17 * u, set ? set.color : '#fff', 'center'); if (set) set.parts.forEach((p, k) => { g.beginPath(); g.arc(x + (k - 1) * 13 * u, Y - 17 * u, 4.5 * u, 0, 7); g.fillStyle = has(p) ? set.color : p === o.name && tick % 40 < 20 ? '#fff' : '#0d0a16'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = set.color; g.stroke(); }); }
       continue;
     }
-    if (OFFER[o.name]) { label(OFFER_NAME[o.name], ...at(o.x + o.k.w / 2, o.y - 8), 17 * u, '#e88a7c', 'center'); continue; }
+    if (o.price) { label(won(o.price), ...at(o.x + 6, o.y - 8), 17 * u, money >= o.price ? '#e3c486' : '#cf7a68', 'center'); continue; } if (o.cage || o.k.part === SHARD.core) continue; if (OFFER_NAME[o.name]) { label(OFFER_NAME[o.name], ...at(o.x + o.k.w / 2, o.y - 8), 17 * u, '#e88a7c', 'center'); continue; }
     const [x, y] = at(o.x + o.k.w / 2, o.y - 8), s = 17 * u; font(s); const w = g.measureText(won(o.v)).width; label(won(o.v), x + 11 * u, y, s, '#e3c486', 'center'); sign(o.name, x - w / 2 - 4 * u, y, u);
   }
   for (const p of pops) { const [x, y] = at(p.x, p.y - Math.min(14, p.t * .6)); g.globalAlpha = clamp((70 - p.t) / 20, 0, 1); label(p.text, x, y, (p.big ? 34 : 19) * u * (p.t < 6 ? 1.35 - p.t * .058 : 1), p.color, 'center'); } g.globalAlpha = 1;
@@ -146,6 +148,8 @@ function hud(sx, sy) {
   const arrow = (x, y, a, c, r) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(r + 9 * u, 0); g.lineTo(r, -6 * u); g.lineTo(r, 6 * u); g.closePath(); g.fillStyle = c; g.fill(); g.restore(); };
   if (!P.dead && !lesson.on) for (const e of exits) if (e.seen) edge(e.x, e.y - 16, (x, y, a) => { const c = exits.length < 2 ? '#dcb877' : LAMP[e.quiet ? 1 : 2][0]; box(x - 15 * u, y - 15 * u, 30 * u, 30 * u, 15 * u, 'rgba(13,10,22,.85)', c, 2 * u); emblem(g, e.to, x - 8.75 * u, y - 8.75 * u, 2.5 * u, c); arrow(x, y, a, c, 17 * u); });
   for (const o of loot) if (o !== P.held && !o.price && o.mate == null && Math.hypot(o.x - P.x, o.y - P.y) < (curses.has('gaze') ? 2000 : has('nose') ? 620 : 190)) edge(o.x + 5, o.y + 5, (x, y, a) => { g.globalAlpha = .55 + Math.sin(tick * .1) * .3; arrow(x, y, a, '#e3c486', 0); g.globalAlpha = 1; });
+  // 이 층의 심장 조각이 있는 쪽
+  const goal1 = !P.dead && quarry(); if (goal1) edge(goal1.x, goal1.y, (x, y, a) => { box(x - 17 * u, y - 17 * u, 34 * u, 34 * u, 17 * u, 'rgba(13,10,22,.85)', '#ff8a5a', 2 * u); const n = depth - 1, [X, Y, s] = wedgeMid[n], k = 19 * u / s; wedgeArt(ink, n, k, x - X * k, y - Y * k, throb()); arrow(x, y, a, '#ff8a5a', 19 * u); });
   // 친구: 화면 밖이면 어느 쪽인지, 쓰러졌으면 하트를 나눠 줄 수 있는지
   for (const q of team) if (q !== P) {
     const c = garb(q.look).tint, face = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c[0]; g.fill(); g.lineWidth = 2 * u; g.strokeStyle = c[1]; g.stroke(); g.beginPath(); g.ellipse(x, y + r * .1, r * .55, r * .62, 0, 0, 7); g.fillStyle = '#a39a88'; g.fill(); g.fillStyle = '#0c0b0e'; for (const k of [-1, 1]) g.fillRect(x + k * r * .24 - r * .08, y - r * .12, r * .16, r * .34); };
@@ -165,7 +169,7 @@ function hud(sx, sy) {
   const R0 = cv.width - (touch.on ? 78 : 18) * u; label(won(shownMoney), R0, Y + 10 * u, 28 * u, '#e3c486', 'right');
   label(lesson.on ? '튜토리얼' : STAGES[stage - 1].name, R0, Y + 36 * u, 15 * u, '#fff', 'right'); if (!lesson.on) for (let k = 0; k < FLOORS; k++) { g.beginPath(); g.arc(R0 - 6 * u - (FLOORS - 1 - k) * 16 * u, Y + 55 * u, 5 * u, 0, 7); g.fillStyle = k < depth ? '#dcb877' : 'rgba(13,10,22,.8)'; g.fill(); g.lineWidth = 1.5 * u; g.strokeStyle = '#fff'; g.stroke(); }
   if (!lesson.on) drawMoon(R0 - (FLOORS * 16 + 16) * u, Y + 55 * u, 9 * u); drawWanted(R0, Y + 68 * u, u);
-  const ex = cv.width / 2, ey = Y + 21 * u; drawMeter(ex, ey, u);
+  const ex = cv.width / 2, ey = Y + 21 * u; drawMeter(ex, ey, u); if (!lesson.on) drawEngine(g, ex + 104 * u, ey + 4 * u, 19 * u, engine.s, { age: tick - engine.t });
   if (RHYTHM[stage]) {
     const x = ex, y = ey + 40 * u, r = 12 * u, hot = cycle.on || cycle.warn, c = stage === 2 ? cycle.on ? '#fff2c4' : '#9fc4ff' : hot ? '#c4554a' : '#ffb0d0'; g.lineWidth = 7 * u; g.strokeStyle = '#0d0a16'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.fillStyle = 'rgba(13,10,22,.85)'; g.fill(); g.lineWidth = 3 * u; g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, -1.57, -1.57 + 6.283 * cycle.k); g.stroke();
     g.save(); g.translate(x, y); g.fillStyle = c; if (stage === 2) { g.rotate(cycle.on ? Math.sin(tick * .15) * .5 : 0); g.beginPath(); g.moveTo(-6 * u, 4 * u); g.quadraticCurveTo(-4 * u, 2 * u, -4 * u, -2 * u); g.quadraticCurveTo(0, -10 * u, 4 * u, -2 * u); g.quadraticCurveTo(4 * u, 2 * u, 6 * u, 4 * u); g.fill(); g.fillRect(-1.5 * u, 4 * u, 3 * u, 3 * u); } else { g.strokeStyle = c; g.lineWidth = 1.6 * u; for (const [p, q] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.beginPath(); g.moveTo(p * 6 * u, q * 2.6 * u); g.lineTo(p * 6 * u, q * 6 * u); g.lineTo(p * 2.6 * u, q * 6 * u); g.stroke(); } g.fillRect(-6 * u, (hot ? Math.sin(tick * .2) * 4 : 0) * u - .9 * u, 12 * u, 1.8 * u); } g.restore();

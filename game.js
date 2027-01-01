@@ -110,7 +110,7 @@ const KIND = {
 };
 const loot = [];
 function addLoot(name, x, y) {
-  const k = KIND[name], v = name === 'musicbox' ? k.v : Math.round(k.v * (1 + (depth - 1) * .35) * bounty * (mood === 'dark' ? 1.25 : 1) / 10) * 10;
+  const k = KIND[name], v = name === 'musicbox' || name === 'mutebox' ? k.v : Math.round(k.v * (1 + (depth - 1) * .35) * bounty * (mood === 'dark' ? 1.25 : 1) / 10) * 10;
   const t = { name, k, trap: name === 'helm', x: x - k.w / 2, y: y - k.h, vx: 0, vy: 0, full: v, v, moved: false, hit: 0, sell: 0, ground: false, ang: 0, av: 0 };
   while (hits(t.x, t.y, k.w, k.h) && t.y > y - 40) t.y--;
   loot.push(t);
@@ -120,7 +120,7 @@ function fillRooms() {
   const box = depth === 1 ? rooms.find(r => r !== gift && r.kind === 'vault') || rooms.find(r => r !== gift && r.kind === 'side') || rooms.find(r => r !== gift) : null; // 오르골은 첫 층에만 있다
   const holy = depth % 2 && depth < FLOORS - 1 ? placeOffer(open1.filter(r => r !== gift && r !== box)) : null;
   for (const r of rooms) {
-    if (r === holy) continue; if (r === box) { addLoot('musicbox', r.x, r.y); continue; }
+    if (r === holy) continue; if (r === box) { addLoot('mutebox', r.x, r.y); continue; }
     let n = r.kind === 'vault' ? th.vault[rnd(3)] : r.kind === 'path' ? (R() < .7 ? 'ampoule' : 'fork') : th.loot[k++ % th.loot.length];
     if (n === 'cradle' && egg) n = 'ember'; if (n === 'cradle') egg = true;
     if (r === gift) { addGood(pickRelic(), r.x, r.y, 0); continue; } // 맵마다 유물 하나는 공짜로 숨어 있다
@@ -136,7 +136,7 @@ function collapse(t) {
   }
 }
 function damageLoot(t, part) {
-  if (part <= 0 || t.v <= 0 || t.keep) return; if (has('mitts')) part *= .5;
+  if (part <= 0 || t.v <= 0 || t.keep || t.k.part) return; if (has('mitts')) part *= .5;
   const cut = Math.min(t.v, Math.max(5, Math.round(t.full * part / 5) * 5)); t.v -= cut; t.hit = 24;
   const x = t.x + t.k.w / 2, y = t.y + t.k.h / 2;
   pop(x, t.y - 4, '-' + won(cut), '#cf7a68'); makeNoise((3 + part * 14) * (has('mitts') ? .3 : 1), x, y);
@@ -168,7 +168,7 @@ function stepLoot() {
     if (!P.held || P.in.grab && !P.dead && P.held.v > 0) return; const both = holders(P.held).length > 1;
     // 엄지 조작은 휘두르기가 어려워 미는 방향으로 던져 준다
     if (thumb() && aimed() && !P.dead) { const { ax, ay } = aim(); P.held.vx += ax * 3 / Math.sqrt(P.held.k.mass); P.held.vy += ay * 3 / Math.sqrt(P.held.k.mass); }
-    P.held.av = clamp(P.held.vx * .05, -.25, .25); if (!both) P.held.sale = !P.dead && !P.held.keep && (nearExit() || here()); P.held = null; // 승강기나 상점에서 놓으면 어디에 떨어지든 팔린다
+    P.held.av = clamp(P.held.vx * .05, -.25, .25); const part = P.held.k.part; if (!both && !P.dead && !P.held.keep) { if (part && nearExit()) P.held.fit = true; else P.held.sale = part ? here() && !P.held.hot : !!(nearExit() || here()); } P.held = null; // 승강기나 상점에서 놓으면 어디에 떨어지든 팔린다
   });
   for (let a = 0; a < loot.length; a++) for (let b = a + 1; b < loot.length; b++) {
     const p = loot[a], q = loot[b]; if (!p.moved && !q.moved || !overlap(p, p.k.w, p.k.h, q, q.k.w, q.k.h)) continue;
@@ -178,13 +178,14 @@ function stepLoot() {
   for (let q = loot.length - 1; q >= 0; q--) {
     const t = loot[q], { w, h, mass, frag } = t.k, hands = holders(t), lifted = hands.length > 0; if (t.hit > 0) t.hit--;
     if (t.v <= 0) { loot.splice(q, 1); continue; }
-    const cx = t.x + w / 2, cy = t.y + h / 2; if (lifted) P = hands[0]; else whom(cx, cy);
+    if (t.cage) { stepCage(t); continue; } const cx = t.x + w / 2, cy = t.y + h / 2, part = t.k.part; if (lifted) P = hands[0]; else whom(cx, cy);
+    if (part && !lifted && !t.keep && (t.fit || t.moved && inExit(cx, cy))) { if (++t.sell > 18) { loot.splice(q, 1); mount(t, cx, cy); } continue; }
     if (!lifted && t.moved && OFFER[t.name] && onAltar(cx, cy)) { if (++t.sell > 18) { loot.splice(q, 1); offer(t, cx, cy); } continue; }
-    if ((t.sale || inExit(cx, cy) && t.moved && !t.keep) && !lifted) {
+    if ((t.sale || inExit(cx, cy) && t.moved && !t.keep && !part) && !lifted) {
       if (++t.sell > 18) {
         if (curses.has('glass')) t.v *= 2;
         if (t.name === 'cradle') { noise = 100; raid.rest = 0; ear.lock = 0; ear.x = P.x + 3; ear.y = P.y + 5; ear.age = 0; }
-        money += t.v; total += t.v; hauled.push(t.name); pop(cx, t.y - 8, '+' + won(t.v), '#e3c486', true); sfx.sell(); buzz(30); P.shake = Math.max(P.shake, 3);
+        money += t.v; total += t.v; hauled.push(t.name); lose1(part); pop(cx, t.y - 8, '+' + won(t.v), '#e3c486', true); sfx.sell(); buzz(30); P.shake = Math.max(P.shake, 3);
         for (let k = 0; k < 40; k++) toss(cx, cy, (R() - .5) * 5, -1 - R() * 4, GOLD, true);
         loot.splice(q, 1); continue;
       }
@@ -212,7 +213,7 @@ function stepLoot() {
     if (lifted) {
       P = hands[0];
       const s = Math.hypot(t.vx, t.vy), cap = 4.6; if (s > cap) { t.vx *= cap / s; t.vy *= cap / s; }
-      power(t, cx, cy);
+      power(t, cx, cy); if (part) pulseShard(t, cx, cy);
       if (t.name === 'siren' && tick % 12 === 0) makeNoise(2.4, cx, cy);
       if (t.name === 'musicbox' && tick % 34 === 0) { sfx.note(tick / 34 | 0); pop(cx + (R() - .5) * 12, t.y - 4, '♪', '#bfe6ff'); }
     }
@@ -240,14 +241,14 @@ function reach() {
   const { gx, gy, ax, ay, d } = aim(), free = thumb() && !aimed(); let bestT = null, bestD = 1e9;
   for (const t of loot) {
     const cx = t.x + t.k.w / 2, cy = t.y + t.k.h / 2, dx = cx - gx, dy = cy - gy, far = Math.hypot(dx, dy);
-    if (far > 68 || t === P.body) continue;
+    if (far > 68 || t === P.body || t.cage) continue;
     const mouse = Math.hypot(gx + ax * d - cx, gy + ay * d - cy), along = dx * ax + dy * ay, line = along > 0 ? Math.abs(dx * ay - dy * ax) : 99, near = free ? far / 5 : Math.min(mouse, line + 3);
     if (near < 14 && near < bestD) { bestD = near; bestT = t; }
   }
   return bestT;
 }
 function tryGrab() {
-  if (hookOn()) return; const bestT = reach(); if (bestT) { P.held = bestT; bestT.moved = true; bestT.sale = false; for (const b of bats) if (b.load === bestT) b.load = null; bestT.thief = null; sfx.grab(); if (bestT.trap) collapse(bestT); if (bestT.relic && !bestT.price) equip(bestT); }
+  if (hookOn()) return; const bestT = reach(); if (bestT) { P.held = bestT; bestT.moved = true; bestT.sale = bestT.fit = false; if (bestT.k.part) wakeShard(bestT); for (const b of bats) if (b.load === bestT) b.load = null; bestT.thief = null; sfx.grab(); if (bestT.trap) collapse(bestT); if (bestT.relic && !bestT.price) equip(bestT); }
 }
 
 // ---------- 사람 ----------
@@ -269,7 +270,7 @@ function touchAim(gx, gy) {
 function hurt(v, by) {
   if (P.dead || v <= 0 || mode !== 'play' || role === 'guest' || !depth || lift.on) return;
   if (P.held && P.held.name === 'helm' && v < 50) { damageLoot(P.held, .25); P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 5); stop = 4; sfx.block(); return; }
-  P.hp -= v; killer = by || ''; P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 6); sfx.hurt(); stop = 5; buzz(40);
+  P.hp -= v; if (P.hp <= 0 && kit.spare) { reboot(); return; } killer = by || ''; P.inv = Math.max(P.inv, 75); P.shake = Math.max(P.shake, 6); sfx.hurt(); stop = 5; buzz(40);
   if (P.hp <= 0) { P.hp = 0; P.dead = 80; P.held = null; sfx.over(); if (team.length > 1) fallDown(); else perish(); for (let k = 0; k < 40; k++) toss(P.x + 3, P.y + 5, (R() - .5) * 5, -R() * 4, k & 1 ? BRICK : SAND, true); }
 }
 const HARD = c => c === BRICK ? (curses.has('hunger') ? .3 : full('mole') ? .22 : kit.drill ? .1 : 0) : c === STONE || c === ICE ? (curses.has('hunger') ? .4 : full('mole') ? .32 : kit.drill ? .28 : .05) : c === DIRT || c === WOOD ? .4 : 1;
@@ -433,7 +434,7 @@ function stepMobs() {
 
 // ---------- 판의 흐름 ----------
 function startStage() {
-  solen.on = false; if (lesson.on) buildLesson(); else if (stage === 7 && depth) { buildStillness(); foe.on = smith.on = false; placeSolen(); resetRaid(); } else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeTraces(); placeFoe(); placeSmith(); resetRaid(); } else { buildHub(); foe.on = smith.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
+  solen.on = false; if (lesson.on) buildLesson(); else if (stage === 7 && depth) { buildStillness(); foe.on = smith.on = kiln.on = false; placeSolen(); resetRaid(); } else if (depth) { generate(stage); fillRooms(); spawnMobs(); placeGims(); placeSuns(); placeDecor(); openShop(); placeTraces(); placeFoe(); placeSmith(); placeShard(); resetRaid(); } else { buildHub(); foe.on = smith.on = kiln.on = false; } if (kit.out) { kit.out = false; kit.tool = ''; } rings.length = 0; banner = null;
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
   clearTape(); clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = shots.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
   for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, roll: 0, rest: 0, edge: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
@@ -447,7 +448,7 @@ let runFrom = 1; const trail = [], robbed = new Set(), hauled = [], PRELUDE = { 
 function newRun(from = 1, gear = null) {
   if (from && role === 'solo' && net.wire) quitNet();
   lift.on = false; lesson.on = lesson.next; lesson.next = false; const past = PRELUDE[from]; runFrom = from; P = me; trail.length = hauled.length = runT = 0; robbed.clear(); trail.push(...past, ...from ? [from] : []); depth = trail.length; stage = from || 1; bounty = 1;
-  money = shownMoney = 260 * past.length; total = 0; bombCount = 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); resetKit(); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); trial = gear; if (gear) Object.assign(kit, { tool: gear.tool, load: gear.load && { ...gear.load } }); startStage(); if (gear) placeTrial(); setMode('play');
+  money = shownMoney = 260 * past.length; total = 0; bombCount = 0; for (const p of team) { p.hp = 4; p.carry = null; } relics.clear(); resetKit(); resetEngine(past.length); refresh(); kills = wanted = 0; for (const _ of past) relics.add(pickRelic()); relics.delete('heartpack'); refresh(); trial = gear; if (gear) Object.assign(kit, { tool: gear.tool, load: gear.load && { ...gear.load } }); startStage(); if (gear) placeTrial(); setMode('play');
 }
 function setMode(v) { mode = v; modeT = 0; sfx.danger(0); }
 function saveBest() { if (runFrom === 1 && total > record) { record = total; try { localStorage.setItem(bestKey(), record); } catch { /* 저장소를 못 쓰는 환경 */ } } }
@@ -458,7 +459,8 @@ function depart(door) {
   for (const p of team) if (p.body) p.hp = holders(p.body).length ? 3 : 1;
   for (const p of team) p.carry = p.held && p.held.mate == null && !team.some(q => q.carry === p.held) ? p.held : null;
   for (const p of team) p.held = null;
-  if (!door.to) { let lull = false; for (const p of team) { const t = p.carry; p.carry = null; if (!t || t.keep) continue; if (t.name === 'musicbox') lull = true; else { hauled.push(t.name); money += t.v; total += t.v; } } saveBest(); finish(lull ? 'lullaby' : robbed.size ? 'chase' : 'dawn'); return; }
+  for (const p of team) if (p.carry && p.carry.k.part) { mount(p.carry, door.x, door.y - 26); p.carry = null; } lose1(depth);
+  if (!door.to) { for (const p of team) { const t = p.carry; p.carry = null; if (!t || t.keep || t.name === 'musicbox') continue; hauled.push(t.name); money += t.v; total += t.v; } saveBest(); finish(endingOf()); return; }
   if (door.quiet) { for (const p of team) if (p.hp < 4) p.hp++; bounty = 1; } else bounty = 1.3; if (!robbed.has(stage) && wanted) wanted--; depth++; stage = door.to; trail.push(stage); startStage(); setMode('play');
 }
 function endRun() { saveBest(); setMode('over'); startTape(); }
@@ -474,7 +476,7 @@ function click() {
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); let dev = LOCAL && location.hash === '#dev';
 function devKey(e) {
   if (!LOCAL) return false; if (e.code === 'F2') { dev = !dev; if (inHub() && mode === 'play' && role === 'solo') newRun(0); return true; } const k = dev && /^Digit[0-9]$/.test(e.code) ? +e.code[5] || 10 : 0; if (!k) return false;
-  if (k < 7 || k > 9) newRun(k > 9 ? 7 : k); else { newRun(7); trail.splice(0, 9, 1, 2, 3, 4, 5, 7); hauled.push('ampoule', 'fork', 'coffer', 'ember', 'siren', 'helm', 'cradle', 'clapper', 'fork', 'ampoule'); robbed.add(2).add(4); total = 5200; finish(ENDS[k - 7]); } return true;
+  if (k < 7 || k > 9) newRun(k > 9 ? 7 : k); else { newRun(7); trail.splice(0, 9, 1, 2, 3, 4, 5, 7); hauled.push('ampoule', 'fork', 'coffer', 'ember', 'siren', 'helm', 'cradle', 'clapper', 'fork', 'ampoule'); robbed.add(2).add(4); total = 5200; engine.s = [[1, 2, 1, 2, 2, 0], [1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]][k - 7]; finish(ENDS[k - 7]); } return true;
 }
 const press = k => { if (k === 'use' && !nearExit()) { const s = spotAt(me); if (s) { sfx.tick(); s.open(); return; } } me.tap[k] = 8; if (role === 'guest') knock(k); };
 // 키 하나에 동작 하나
@@ -577,7 +579,7 @@ function step() {
   steer();
   tick++; modeT++; shownMoney += (money - shownMoney) * .15; if (Math.abs(money - shownMoney) < 1) shownMoney = money;
   if (mode === 'win') { stepScene(); return; } if (mode === 'over') { stepTape(); return; }
-  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepPalms(); stepFoe(); stepSmith(); stepSolen(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
+  if (mode === 'play') { stageT++; runT++; const was = depth; everyone(() => { if (depth === was) stepPlayer(); }); if (mode !== 'play') return; if (team.length > 1 && team.every(p => p.dead) && ++lost > 80) { endRun(); return; } stepTraps(); stepGims(); stepClock(); stepLoot(); stepKiln(); stepArms(); if (depth) { stepOffer(); stepMobs(); stepKeeper(); stepPalms(); stepFoe(); stepSmith(); stepSolen(); stepRaid(); stepWarden(); stepLesson(); } if (full('boom') && noise > 45 && tick % 80 === 0) everyone(() => { if (!P.dead) shock(P.x + 3, P.y + 5, 62, 26); }); }
   hum(); stepParts(); stepReal(); fade(); follow();
   simulate(role === 'host' ? [...eyes(), theirView()] : eyes());
   for (const j of booms.splice(0)) explode(j % W, j / W | 0, 11);

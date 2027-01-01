@@ -49,7 +49,6 @@ const ORGU = {
 }, foe = { on: false, belly: [], gut: 0, kin: ORGU };
 function placeFoe() { foe.belly = []; foe.gut = foe.roam = 0; settle(foe); }
 const rouse = () => rouseTitan(foe), hurtFoe = (...a) => batter(foe, ...a), noisy = b => b.clock || b.echo || OFFER[b.name];
-const guarded = e => bosses().some(o => o.on && o.state !== 'full' && !o.lull && Math.abs(o.x + TW / 2 - e.x) < 42 && Math.abs(o.y + TH - e.y) < 46);
 // 배 속: 삼킨 것이 울리면 더듬는 손이 오르구에게 오고, 움켜쥔 손은 속까지 흔든다
 function innards(o, cx, cy) {
   o.dive = submerged(o) > .6 ? 1 : 0; o.gut = o.belly.length ? o.belly.some(noisy) ? 2 : 1 : 0; const grab1 = !o.dive && o.state !== 'sleep' && palmHit(cx, cy, 28).find(q => !q.flee); if (grab1) { grab1.flee = 1; batter(o, 50, true, cx, cy); return true; }
@@ -66,7 +65,7 @@ function burst() {
   const x = foe.x + TW / 2, y = foe.y + TH - 2; foe.on = false; palms.forEach(q => { if (q.on) q.flee = 1; }); stop = 6; cue({ t: 90, x, y: y - 40, zoom: 1.4, slow: 3, bars: .09, dark: .5 }); P.flash = .4; P.shake = 14; sfx.roar(); sfx.splat(); sfx.boom(22); sfx.sell(); for (let k = 0; k < 4; k++) ring({ x, y: y - 40, r: 80 + k * 50, t: -k * 4, c: k & 1 ? '#fff2cc' : '#8fd8c8' }); note('glutton'); for (let k = 0; k < 5; k++) puff(x + (R() - .5) * 60, y - 20 - R() * 70, 32, .6);
   for (let k = 0; k < 260; k++) toss(x + (R() - .5) * 60, y - R() * 110, (R() - .5) * 8, -1 - R() * 6, k % 3 ? k & 1 ? WATER : STONE : GOLD, k % 3 > 0);
   for (const b of foe.belly) if (b.echo) continue; else if (b.clock) bombs.push({ x, y: y - 12, vx: 1.5, vy: -3, t: RING1 }); else hurl(b, x, y - 6); foe.belly = [];
-  addLoot('ember', x, y); hurl(loot[loot.length - 1], x, y - 6); addGood(pickRelic(), x, y - 10, 0); heal(1); pop(x, y - 60, '+', '#cf5a4e', true);
+  addLoot('ember', x, y); hurl(loot[loot.length - 1], x, y - 6); addGood(pickRelic(), x, y - 10, 0); freeShard(x, y - 30); heal(1); pop(x, y - 60, '+', '#cf5a4e', true);
 }
 function spit() { const { x, y } = mouthAt(); for (const b of foe.belly) if (!b.clock && !b.echo) hurl(b, x, y); foe.belly = []; }
 function foeTorn(id) {
@@ -76,7 +75,7 @@ function foeTorn(id) {
 function suck(o, n) {
   const m1 = mouthAt(), last = n === DEEDS.gulp.live - 3, pull = (q, w, h, f) => { const dx = m1.x - q.x - w / 2, dy = m1.y - q.y - h / 2, d = Math.hypot(dx, dy) || 1; if (d > 190 || dx * o.face > 24) return 1e9; const k = f * (1.15 - d / 190); q.vx += dx / d * k; q.vy += dy / d * k - .04; return d; };
   for (let k = bombs.length - 1; k >= 0; k--) if (pull(bombs[k], 5, 5, .5) < 24) { bombs.splice(k, 1); swallow({ clock: true }); return; }
-  for (let k = loot.length - 1; k >= 0; k--) { const t = loot[k]; if (t.price || t.relic || t.mate != null || SLOT[t.name] || t.k.mass > 4.5) continue; if (pull(t, t.k.w, t.k.h, .42) < 26) { for (const p of holders(t)) p.held = null; loot.splice(k, 1); swallow(t); return; } }
+  for (let k = loot.length - 1; k >= 0; k--) { const t = loot[k]; if (t.price || t.relic || t.mate != null || SLOT[t.name] || t.k.part || t.k.mass > 4.5) continue; if (pull(t, t.k.w, t.k.h, .42) < 26) { for (const p of holders(t)) p.held = null; loot.splice(k, 1); swallow(t); return; } }
   for (const s of slimes) if (pull(s, 8, 6, .35) < 24) s.hp = 0; for (const b of bats) if (pull(b, 7, 5, .35) < 24) b.hp = 0; if (last) { sfx.bite(); sfx.slam(1); sfx.block(); quake(m1.x, 7); for (let k = 0; k < 14; k++) toss(m1.x, m1.y, o.face * R() * 3, (R() - .5) * 4, WATER, true); }
   everyone(() => { if (P.dead) return; const d = pull(P, 6, 11, P.climb || P.roll ? 0 : .15); if (o.struck.includes(P) || d > (last ? 50 : 20)) return; if (evade()) { o.struck.push(P); return; } if (P.inv) return; o.struck.push(P); hurt(last ? 2 : 1, 'glutton'); P.vx = o.face * 4.6; P.vy = -3; });
   if (tick % 2 === 0) { const a = o.face * (40 + R() * 120), b = (R() - .5) * 90; toss(m1.x + a, m1.y + b, -a * .07, -b * .07, SMOKE, true); }
