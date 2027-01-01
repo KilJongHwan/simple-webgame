@@ -14,7 +14,7 @@ function cineK(into = 10, out = 16) { if (cine.t <= 0) return 0; const k = Math.
 function stepCine() {
   if (cine.t <= 0) return false; const at = cine.all - cine.t; cine.t--; cine.beat++;
   if (cine.on) cine.on(at); if (cine.t <= 0) cine.hold = false; if (role !== 'solo') return false;
-  if (cine.hold) { if (at > 24 && (me.tap.u > 0 || me.tap.use > 0 || input.dig)) { me.tap.u = me.tap.use = 0; if (cine.t > 14) { cine.t = 14; if (cine.end) cine.end(); } } tick++; stepParts(); fade(); follow(); calm(); return true; }
+  if (cine.hold) { if (at > 24 && (me.tap.u > 0 || me.tap.use > 0 || input.dig)) { me.tap.u = me.tap.use = me.tap.tool = 0; if (cine.t > 14) { cine.t = 14; if (cine.end) cine.end(); } } tick++; stepParts(); fade(); follow(); calm(); return true; }
   return cine.slow > 1 && cine.beat % cine.slow !== 0;
 }
 // 세계를 그린 화면을 한 번 더 당겨 그린다

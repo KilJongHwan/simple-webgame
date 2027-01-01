@@ -1,7 +1,7 @@
 'use strict';
 // 둘이 하기. 방을 연 쪽(host)이 게임을 모두 계산하고, 바뀐 것만 친구(guest)에게 보낸다.
 // 친구는 누른 것을 보내고, 제 몸만 미리 움직여 두었다가 방장의 계산에 맞춰 조금씩 바로잡는다.
-const NET_VERSION = 12, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
+const NET_VERSION = 13, NET_APP = 'kiljonghwan-hush-cargo-v1', CHUNK = 14000, QUIET_MS = 10000;
 const near2 = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r, r2 = v => Math.round(v * 100) / 100;
 const net = { wire: null, mate: '', code: '', host: false, heard: 0, heart: null, outSeq: 0, inSeq: 0, wait: new Map(), bits: [], stats: { out: 0, in: 0 } };
 const sent = new Uint8Array(N); // 친구가 알고 있는 땅
@@ -135,7 +135,7 @@ function tellGuest() {
 function hear(q) {
   const p = team[1], fin = v => Number.isFinite(v) ? v : 0;
   if (q.tap && q.tap in p.tap) { p.tap[q.tap] = 8; return; } if (q.again) { if (listName() === 'over') again(); return; } if (!q.i) return;
-  const [seq, bits, ax, ay, d, grab, cx, cy, vw, vh, ack] = q.i.map(fin), a = p.in; out.seq = seq; out.age = 0; if (ack <= out.n) out.ack = Math.max(out.ack, ack); ['l', 'r', 'u', 'dig', 'use', 't', 'on'].forEach((k, n) => { a[k] = bits >> n & 1; });
+  const [seq, bits, ax, ay, d, grab, cx, cy, vw, vh, ack] = q.i.map(fin), a = p.in; out.seq = seq; out.age = 0; if (ack <= out.n) out.ack = Math.max(out.ack, ack); ['l', 'r', 'u', 'dig', 'use', 't', 'on', 'tool'].forEach((k, n) => { a[k] = bits >> n & 1; });
   const L = Math.hypot(ax, ay) || 1; a.ax = ax / L; a.ay = ay / L; a.d = clamp(d, 0, 400); if (!grab) a.grab = 0; else if (grab !== out.grab) a.grab = 1; out.grab = grab;
   out.view = [clamp(cx | 0, 0, W - 2), clamp(cy | 0, 0, H - 2), clamp(vw | 0, 100, 480), clamp(vh | 0, 100, 440)];
 }
@@ -153,7 +153,7 @@ function enter(s, bin) {
   ({ stage, depth, form, mood, runFrom } = s); trail.splice(0, trail.length, ...s.trail); Object.assign(start, s.start); Object.assign(shop, s.shop); lamps.splice(0, lamps.length, ...s.lamps); decor.splice(0, decor.length, ...s.decor);
   exits.splice(0, exits.length, ...s.exits.map(e => ({ ...e, at: 0, far: 1e9, way: Array.from({ length: e.way.length / 2 }, (_, k) => ({ x: e.way[k * 2], y: e.way[k * 2 + 1] })) })));
   layGround([0, 0, W, H], bin, true); clearReal(); clearTape(); for (const l of [slimes, bats, loot, bombs, shots, gims, suns, traps, parts, pops, rings, booms, waves, jets, bolts, echoes]) l.length = 0; banner = null; relics.clear(); resetKit(); refresh(); clearArms(); resetRaid(); clearPalms(); foe.on = smith.on = solen.on = warden.on = altar.on = false; hall.on = !!s.hall; keeper.rays = keeper.eye = null; hauled.length = 0; own.ack = 0; own.past.clear();
-  for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, climb: null, hook: null, leapt: false, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false;
+  for (const p of team) Object.assign(p, { x: start.x - 3, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, beam: null, climb: null, hook: null, leapt: false, fuel: maxFuel(), tx: null }); for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; dropTouch();
   cam.x = clamp(me.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? me.y - VH / 2 : hubEye(), 0, H - VH - 2); closeLobby(); setMode('play'); if (lift.on) land([]);
 }
 const RELIC_K = { w: 9, h: 9, v: 1, mass: .8, frag: 0 }, MATE_K = { w: 11, h: 7, v: 1, mass: 1.7, frag: 0 };
@@ -199,6 +199,6 @@ function foresee() {
   if (!input.dig) me.grind = 0; push(ax, ay); travel(swim); own.past.set(own.seq, { x: me.x, y: me.y, vx: me.vx, vy: me.vy }); own.past.delete(own.seq - 180);
 }
 function sendInput() {
-  if (touch.wait > 0) touch.wait--; if (input.grab && !own.held) own.grab++; own.held = input.grab; const { ax, ay, d } = aim(), bits = [input.l, input.r, input.u, input.dig, input.use, touch.on, !touch.on || touch.aim.on].reduce((v, b, n) => v | (b ? 1 << n : 0), 0) | (input.grab ? 1 << 9 : 0);
+  if (touch.wait > 0) touch.wait--; if (input.grab && !own.held) own.grab++; own.held = input.grab; const { ax, ay, d } = aim(), bits = [input.l, input.r, input.u, input.dig, input.use, touch.on, !touch.on || touch.aim.on, input.tool].reduce((v, b, n) => v | (b ? 1 << n : 0), 0) | (input.grab ? 1 << 9 : 0);
   if (bits === own.bits && own.seq & 1) return; own.bits = bits; send({ i: [own.seq, bits & 127, r2(ax), r2(ay), Math.round(d), input.grab ? own.grab : 0, cam.x | 0, cam.y | 0, VW, VH, own.ack] });
 }

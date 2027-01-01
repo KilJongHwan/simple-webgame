@@ -164,10 +164,12 @@ const GLYPH = {
 // 폰에서는 실제 패드 위에서 어느 엄지를 어디로 밀지 보여 준다. 손을 대면 사라진다
 const teaching = () => lesson.on && !P.dead && !lift.on && modeT >= 40;
 function drawLessonThumbs(p, D) {
-  if (!teaching()) return; const L = LESSON[lesson.at], keys = L.keys, has1 = k => keys.includes(k), twice = has1('twice'), t = tick % 60, k = twice ? Math.abs(Math.sin(t / 30 * 3.1416)) : clamp(t < 40 ? t / 16 : (60 - t) / 12, 0, 1), r = p.r * D, side = has1('side') ? .62 * L.dir : 0, move = has1('roll') ? [.85 * L.dir, 0] : has1('jump') && !has1('move') || twice ? [side, -.72] : has1('move') ? [.85 * L.dir, 0] : null, dig = has1('dig') ? [.85 * L.dir, 0] : null;
-  const glow = (x, y, R0) => { g.lineWidth = 3 * D; g.strokeStyle = UI.brass; g.beginPath(); g.arc(x, y, R0, 0, 7); g.stroke(); };
-  for (const [v, s, at] of [[move, touch.move, p.move], [dig, touch.aim, p.aim]]) { if (!v || s.id >= 0) continue; const [x, y] = at.map(q => q * D); glow(x, y, r); g.globalAlpha = .35; g.lineWidth = 9 * D; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + v[0] * r * k, y + v[1] * r * k); g.stroke(); g.globalAlpha = .95; g.fillStyle = UI.brass; g.beginPath(); g.arc(x + v[0] * r * k, y + v[1] * r * k, r * .4, 0, 7); g.fill(); g.globalAlpha = 1; }
-  const b = has1('use') && stealing() || nearExit() ? p.use : (has1('grab') || has1('drop')) && (keys[0] === 'drop' || !P.held) ? p.grab : has1('roll') ? p.roll : null; if (b) { g.globalAlpha = 1 - t / 60; glow(b[0] * D, b[1] * D, (b[2] + 3 + t * .35) * D); g.globalAlpha = 1; glow(b[0] * D, b[1] * D, (b[2] + 3) * D); }
+  if (!teaching()) return; const L = LESSON[lesson.at], keys = L.keys, has1 = k => keys.includes(k), t = tick % 60, k = clamp(t < 40 ? t / 16 : (60 - t) / 12, 0, 1), r = p.r * D, buy = has1('use') && stealing() || !!nearExit();
+  const glow = (x, y, R0) => { g.lineWidth = 3 * D; g.strokeStyle = UI.brass; g.beginPath(); g.arc(x, y, R0, 0, 7); g.stroke(); }, slide = ([x, y], dx, R0) => { g.globalAlpha = .35; g.strokeStyle = UI.brass; g.lineWidth = 9 * D; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * R0 * k, y); g.stroke(); g.globalAlpha = .95; g.fillStyle = UI.brass; g.beginPath(); g.arc(x + dx * R0 * k, y, R0 * .36, 0, 7); g.fill(); g.globalAlpha = 1; };
+  if ((has1('move') || has1('side') || has1('roll')) && touch.move.id < 0) { const c = p.move.map(q => q * D); glow(...c, r); slide(c, .85 * L.dir, r); }
+  const tap1 = (b, beat) => { const [x, y, R0] = b.map(q => q * D); g.globalAlpha = 1 - beat / 60; glow(x, y, R0 + (3 + beat * .35) * D); g.globalAlpha = 1; glow(x, y, R0 + 3 * D); };
+  if (has1('dig') && touch.aim.id < 0) tap1(p.dig, t); if (has1('twice')) tap1(p.jump, t < 18 ? t * 3 : Math.min(59, (t - 18) * 2)); else if (has1('jump')) tap1(p.jump, t); if (has1('roll')) tap1(p.roll, t);
+  if (buy) tap1(p.use, t); else if ((has1('grab') || has1('drop')) && (keys[0] === 'drop' || !P.held)) tap1(p.grab, t);
 }
 // 안내판: 할 일, 까닭, 몇 번째 구간인지
 function drawOrder(L, u) {

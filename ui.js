@@ -7,7 +7,7 @@ const opt = { vol: 8, tune: 7, shake: 1, buzz: 1 }; try { const o = JSON.parse(l
 function keepOpt() { sfx.level(opt.vol / 10, opt.tune / 10); try { localStorage.setItem('hush-cargo-options', JSON.stringify(opt)); } catch { /* 저장소를 못 쓰는 환경 */ } }
 sfx.level(opt.vol / 10, opt.tune / 10);
 // 화면을 덮는 것이 열리면 누르고 있던 조작을 모두 놓는다
-function hush() { for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; }
+function hush() { for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0; dropTouch(); }
 const covered = () => !!(menu.on || book.open || lobby.open);
 
 // ---------- 도감과 캐릭터가 함께 쓰는 판 ----------
@@ -36,7 +36,7 @@ const listName = () => menu.on || (mode === 'title' ? 'title' : mode === 'over' 
 function toTitle() { quitNet(); newRun(1); setMode('title'); }
 function again() { if (role === 'guest') askAgain(); else newRun(mode === 'win' ? 1 : runFrom || 1, mode === 'win' ? null : trial); }
 function menuSpots() {
-  const k = listName(); if (!k) return []; const u = unit() * (touch.on ? 1.2 : 1), list = LISTS[k](), H1 = 46 * u, w = 300 * u, y0 = k === 'title' ? cv.height * .7 : k === 'over' ? cv.height * (mode === 'win' ? .87 : .78) : k === 'keys' ? cv.height * .74 : cv.height / 2 - list.length * H1 / 2 + 10 * u;
+  const k = listName(); if (!k) return []; const u = unit() * (touch.on ? 1.2 : 1), list = LISTS[k](), H1 = 46 * u, w = 300 * u, y0 = k === 'title' ? cv.height * .7 : k === 'over' ? cv.height * (mode === 'win' ? .87 : .78) : k === 'keys' ? cv.height * (touch.on ? .9 : .74) : cv.height / 2 - list.length * H1 / 2 + 10 * u;
   // 결과 화면에서는 가로로 놓는다
   return list.map((v, n) => k === 'over' ? { v, x: cv.width / 2 + (n - (list.length - 1) / 2) * 180 * u - 85 * u, y: y0 - H1 / 2, w: 170 * u, h: H1 } : { v, x: cv.width / 2 - w / 2, y: y0 + n * H1 - (k === 'title' ? 0 : H1 / 2), w, h: H1 });
 }
@@ -48,7 +48,7 @@ function menuKey(code) {
 }
 function drawMenu() {
   const k = listName(); if (k !== menu.was) { menu.was = k; if (!menu.on) menu.at = 0; } if (!k) return; const u = unit() * (touch.on ? 1.2 : 1), list = menuSpots(); menu.at = Math.min(menu.at, list.length - 1);
-  if (menu.on) { dim(.74); write({ pause: '일시 정지', option: '설정', keys: '조작법' }[k], cv.width / 2, (k === 'keys' ? cv.height * .26 : list[0].y - 34 * u), 26 * u, UI.bone, 'center', true); if (k === 'keys') controls(cv.width / 2, cv.height * .48, unit() * 1.1); }
+  if (menu.on) { dim(.74); write({ pause: '일시 정지', option: '설정', keys: '조작법' }[k], cv.width / 2, (k === 'keys' ? cv.height * (touch.on ? .1 : .26) : list[0].y - 34 * u), 26 * u, UI.bone, 'center', true); if (k === 'keys') controls(cv.width / 2, cv.height * (touch.on ? .5 : .48), unit() * 1.1); }
   if (!touch.on) { const h = list.findIndex(b => pointed(b)); if (h !== menu.hot) { menu.hot = h; if (h >= 0) menu.at = h; } }
   list.forEach((b, n) => {
     const on = n === menu.at, x = b.x + b.w / 2, y = b.y + b.h / 2, [name, , val] = b.v, c = on ? UI.bone : UI.mute; g.letterSpacing = 1.2 * u + 'px';
@@ -57,11 +57,14 @@ function drawMenu() {
   });
   if (menu.on || mode === 'title') cross();
 }
-function controls(x, y, u) {
-  const list = touch.on
-    ? [[X => pad(X, y, 20 * u, 0, -.6), '이동 / 비행'], [X => pad(X, y, 20 * u, .7, .3), '조준 / 랜스'], [X => { g.beginPath(); g.arc(X, y, 19 * u, 0, 7); g.strokeStyle = UI.bone; g.lineWidth = 1.5 * u; g.stroke(); hand(X, y, u * .9, false); }, '잡기'], [X => icon('bomb', X, y, u), '폭탄 / 사용']]
-    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [X => keycap('SPACE', X, y, u), '점프 / 비행'], [X => keycap('SHIFT', X, y, u), '구르기'], [X => mouse(X, y, u, false), '랜스'], [X => mouse(X, y, u, true), '잡기'], [X => keycap('E', X, y, u), '폭탄 / 사용']];
-  list.forEach(([draw, name], k) => { const X = x + (k - (list.length - 1) / 2) * 122 * u; draw(X); write(name, X, y + 38 * u, 14 * u, UI.bone, 'center'); });
+// 폰에서는 세 개씩 두 줄로 크게 놓는다
+function controls(x, mid, size) {
+  const rows = touch.on ? 2 : 1, u = touch.on ? Math.min(cv.height / 330, cv.width / 720) : size; let y = mid;
+  const key = t => X => keycap(t, X, y, u), btn = draw => X => { padBtn(X, y, 20 * u, PAD_INK, false); draw(X); }, list = touch.on
+    ? [[X => pad(X, y, 20 * u, .7, 0), '이동'], [btn(X => chevrons(X, y, 8 * u, 1, -Math.PI / 2)), '점프', '공중에서 한 번 더'], [btn(X => chevrons(X, y, 6 * u, 2, 0)), '구르기'], [btn(X => prongs(X, y, 11 * u, 0)), '랜스', '누른 채 밀어 조준'], [btn(X => hand(X, y, u * .8, false)), '잡기 / 놓기', '밀었다 놓으면 던지기'], [btn(X => sprite(SPR.lens, X, y, 28 * u)), '도구']]
+    : [[X => { keycap('A', X - 18 * u, y, u); keycap('D', X + 18 * u, y, u); }, '이동'], [key('SPACE'), '점프', '공중에서 한 번 더'], [key('SHIFT'), '구르기'], [X => mouse(X, y, u, false), '랜스'], [X => mouse(X, y, u, true), '잡기', '휘두르며 놓으면 던지기'], [key('Q'), '도구'], [key('E'), '타기 / 사기']];
+  const n = Math.ceil(list.length / rows), gap = Math.min((touch.on ? 215 : 128) * u, cv.width * .96 / n);
+  list.forEach(([draw, name, more], k) => { const X = x + (k % n - (n - 1) / 2) * gap; y = mid + ((k / n | 0) - (rows - 1) / 2) * 104 * u - (rows - 1) * 16 * u; draw(X); write(name, X, y + 38 * u, 14 * u, UI.bone, 'center', true); if (more) write(more, X, y + 57 * u, 11.5 * u, touch.on ? '#b9b4ae' : UI.mute, 'center'); });
 }
 // 폰에서는 오른쪽 위에 멈춤 표시가 있다
 const pauseSpot = () => { const s = 44 * DPR; return { x: cv.width - s - 10 * DPR, y: 6 * DPR, w: s, h: s }; };

@@ -4,8 +4,8 @@ let mode = 'title', stage = 1, depth = 1, bounty = 1, runT = 0, money = 0, total
 let record = 0; const bestKey = () => team.length > 1 ? 'hush-cargo-best-duo' : 'hush-cargo-best'; // 혼자와 둘이의 기록은 따로 남긴다
 function loadBest() { try { record = +localStorage.getItem(bestKey()) || 0; } catch { /* 저장소를 못 쓰는 환경 */ } }
 // 사람마다 따로 가지는 상태. P 는 지금 계산하는 사람, me 는 이 화면의 주인. 혼자 하면 둘은 늘 같다
-const newHand = () => ({ l: 0, r: 0, u: 0, dig: 0, grab: 0, use: 0, mx: .65, my: .4 });
-const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0, roll: 0 }, roll: 0, rest: 0, tuck: 1, edge: 0, rig: null });
+const newHand = () => ({ l: 0, r: 0, u: 0, dig: 0, grab: 0, use: 0, tool: 0, mx: .65, my: .4 });
+const person = (n, hand) => ({ n, look: n, x: 0, y: 0, vx: 0, vy: 0, hp: 4, ground: false, dead: 0, face: 1, step: 0, inv: 0, fuel: 100, jet: false, air: 0, burn: 0, drop: 0, fell: 0, grind: 0, heat: 0, jam: 0, shake: 0, flash: 0, bombCd: 0, seen: false, held: null, carry: null, beam: null, body: null, in: hand, tap: { u: 0, use: 0, tool: 0, roll: 0 }, roll: 0, rest: 0, tuck: 1, edge: 0, rig: null });
 const maxFuel = () => 60 + lv.fuel * 25;
 const cam = { x: 0, y: 0 };
 const input = newHand(), team = [person(0, input)]; loadBest(); // tap: 프레임보다 짧게 누른 키도 잠시 기억한다
@@ -324,7 +324,7 @@ function drive(swim, wish, load) {
   if (tumble(swim, wish, load)) return;
   P.vx += (wish * (swim ? 1 : 1.55 - Math.min(.7, load * .12)) - P.vx) * (P.ground ? .28 : .1);
   P.vy += swim ? .05 : .17; if (swim) { P.vy *= .9; if (P.in.u) P.vy -= .2; }
-  if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--;
+  if (P.tap.u > 0) P.tap.u--; if (P.tap.use > 0) P.tap.use--; if (P.tap.tool > 0) P.tap.tool--;
   P.air = P.ground ? 0 : P.air + 1; if (full('bat') && !P.in.u) P.fuel = Math.min(maxFuel(), P.fuel + 1.6);
   if (P.ground) P.fuel = Math.min(maxFuel(), P.fuel + 2.6);
   if ((P.in.u || P.tap.u) && P.air < 7 && P.vy > -1) { P.tap.u = 0; P.air = 9; P.vy = -2.9; sfx.jump(); }
@@ -358,14 +358,15 @@ function stepPlayer() {
   else if (P.in.dig) { drill(gx, gy, ax, ay); if (P.heat >= 100) { P.heat = 100; P.jam = 100; sfx.over(); pop(gx, P.y - 8, '!', '#c98a52', true); } } else { P.grind = 0; P.heat = Math.max(0, P.heat - .8); }
   push(ax, ay);
   if (P.bombCd > 0) P.bombCd--;
-  if ((P.in.use || P.tap.use) && !P.bombCd) {
-    P.tap.use = 0; P.bombCd = 26;
+  // 누를 것이 있을 때만 듣는다. 손 도구와는 버튼이 다르다
+  if (P.tap.use) {
+    P.tap.use = 0;
     if (stealing() && here()) { if (money < P.held.price) return sfx.no(); money -= P.held.price; equip(P.held); sfx.sell(); return; }
     const pal = fallen(); if (pal) { if (P.hp < 2) return sfx.no(); P.hp--; pop(pal.x + 3, pal.y - 8, '+', '#cf5a4e', true); standUp(pal, 1); sfx.buy(); return; }
     // 서 있는 친구가 같은 문 앞에 와야 함께 떠난다
     const door = nearExit(); if (door) { const two = team.find(p => p !== P && !p.dead); if (two && !atDoor(two, door)) { pop(door.x, door.y - 58, '1/2', '#fff', true); return sfx.no(); } leave(door); return; }
-    useTool(gx, gy, ax, ay);
   }
+  if ((P.in.tool || P.tap.tool) && !P.bombCd) { P.tap.tool = 0; P.bombCd = 26; useTool(gx, gy, ax, ay); }
   travel(swim);
 }
 const atDoor = (p, e) => Math.abs(p.x + 3 - e.x) < 20 && Math.abs(p.y + 11 - e.y) < 14, nearExit = () => !barred() && exits.find(e => atDoor(P, e) && !guarded(e));
@@ -436,7 +437,7 @@ function startStage() {
   for (const p of team) if (p.carry) { if (!loot.includes(p.carry)) loot.push(Object.assign(p.carry, { x: start.x + 9 - p.n * 14, y: start.y - p.carry.k.h, vx: 0, vy: 0, sell: 0, sale: false, ang: 0, av: 0 })); p.carry = null; }
   clearTape(); clearArms(); clearReal(); parts.length = bombs.length = pops.length = booms.length = shots.length = 0; noise = 0; stageT = 0; warden.on = false; clearPalms(); ear.lock = 0; killer = ''; lost = 0;
   for (const p of team) { const side = p.n ? [9, -9, 6, -6, 0].find(o => !hits(start.x - 3 + o, start.y - 12, 6, 11)) || 0 : 0; Object.assign(p, { x: start.x - 3 + side, y: start.y - 12, vx: 0, vy: 0, dead: 0, body: null, held: null, bombCd: 0, roll: 0, rest: 0, edge: 0, inv: 60, fuel: maxFuel(), burn: 0, drop: 0, fell: 0, heat: 0, jam: 0, grind: 0, climb: null, hook: null, leapt: false }); p.tap.u = p.tap.use = 0; }
-  touch.move.id = touch.aim.id = touch.grab = touch.use = -1; touch.aim.on = false; stop = 0;
+  dropTouch(); stop = 0;
   for (const k in input) if (k !== 'mx' && k !== 'my') input[k] = 0;
   cam.x = clamp(P.x - VW / 2, 0, W - VW - 2); cam.y = clamp(depth ? P.y - VH / 2 : hubEye(), 0, H - VH - 2); if (role === 'host') sendStage();
 }
@@ -476,12 +477,13 @@ function devKey(e) {
   if (k < 7 || k > 9) newRun(k > 9 ? 7 : k); else { newRun(7); trail.splice(0, 9, 1, 2, 3, 4, 5, 7); hauled.push('ampoule', 'fork', 'coffer', 'ember', 'siren', 'helm', 'cradle', 'clapper', 'fork', 'ampoule'); robbed.add(2).add(4); total = 5200; finish(ENDS[k - 7]); } return true;
 }
 const press = k => { if (k === 'use' && !nearExit()) { const s = spotAt(me); if (s) { sfx.tick(); s.open(); return; } } me.tap[k] = 8; if (role === 'guest') knock(k); };
-const KEY = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'u', ArrowUp: 'u', Space: 'u', KeyE: 'use', ShiftLeft: 'roll', ShiftRight: 'roll', KeyS: 'roll', ArrowDown: 'roll' };
+// 키 하나에 동작 하나
+const KEY = { KeyA: 'l', KeyD: 'r', Space: 'u', ShiftLeft: 'roll', KeyE: 'use', KeyQ: 'tool' };
 addEventListener('keydown', e => { if (lobby.open) return; sfx.start(); if (covered()) { e.preventDefault(); keyUI(e.code); return; } if (role !== 'guest' && devKey(e)) { e.preventDefault(); return; } if (e.code === 'Escape' && mode === 'play') { openMenu('pause'); return; }
   if (mode !== 'play') { if (mode === 'win' && modeT < scene.done && (e.code === 'Space' || e.code === 'Enter')) click(); else if (mode === 'over' && !tape.done) skipTape(); else if (menuKey(e.code)) e.preventDefault(); return; }
   const k = KEY[e.code]; if (!k) return; e.preventDefault(); input[k] = 1; if (!e.repeat && k in me.tap) press(k); });
 addEventListener('keyup', e => { if (KEY[e.code]) input[KEY[e.code]] = 0; });
-addEventListener('blur', () => { for (const k of ['l', 'r', 'u', 'dig', 'grab', 'use']) input[k] = 0; });
+addEventListener('blur', () => { for (const k of ['l', 'r', 'u', 'dig', 'grab', 'use', 'tool']) input[k] = 0; });
 const point = e => { input.mx = e.clientX / innerWidth; input.my = e.clientY / innerHeight; };
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { point(e); if (e.movementX || e.movementY) touch.on = false; } });
 addEventListener('mousedown', e => {
@@ -492,34 +494,54 @@ addEventListener('mousedown', e => {
 addEventListener('mouseup', e => { if (touch.on) return; if (e.button === 0) input.dig = 0; if (e.button === 2) input.grab = 0; });
 addEventListener('contextmenu', e => e.preventDefault());
 
-// ---------- 엄지 조작: 왼쪽은 이동과 날기, 오른쪽은 조준과 파기 ----------
-const touch = { on: matchMedia('(pointer: coarse)').matches, move: { id: -1, x: 0, y: 0, ox: 0, oy: 0 }, aim: { id: -1, on: false, x: 1, y: 0, k: 0, ox: 0, oy: 0 }, grab: -1, use: -1, menu: -1 };
+// ---------- 엄지 조작: 왼쪽은 이동, 오른쪽은 동작마다 버튼 하나 ----------
+// aim: 랜스나 손 버튼을 누른 채 민 방향. toss: 던진 방향을 기억하는 틱. fly: 랜스를 쓰는 동안 왼쪽 엄지가 대신하는 점프
+const touch = { on: matchMedia('(pointer: coarse)').matches, move: { id: -1, x: 0, y: 0, ox: 0, oy: 0, up: false, fly: false }, aim: { id: -1, on: false, x: 1, y: 0, k: 0, ox: 0, oy: 0, by: '' }, jump: -1, tool: -1, toss: 0, drop: false, menu: -1 };
+function dropTouch() { touch.move.id = touch.aim.id = touch.jump = touch.tool = -1; touch.move.x = touch.move.y = touch.aim.k = touch.toss = 0; touch.aim.on = touch.move.up = touch.move.fly = touch.drop = false; }
 const buzz = ms => { if (opt.buzz && P === me && touch.on && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); };
 const portrait = () => touch.on && innerHeight > innerWidth;
-// 화면 좌표는 짧은 변을 기준으로 한 CSS 픽셀
+// 화면 좌표는 짧은 변을 기준으로 한 CSS 픽셀. 태블릿에서도 엄지가 닿는 크기를 넘지 않는다
 function pads() {
-  const s = Math.min(innerWidth, innerHeight), r = s * .15, e = Math.max(22, innerWidth * .035);
-  return { r, move: [e + r * 1.15, innerHeight - r * 1.45], aim: [innerWidth - e - r * 1.15, innerHeight - r * 1.45], grab: [innerWidth - e - r * 3.25, innerHeight - r * .95, r * .62], use: [innerWidth - e - r * .75, innerHeight - r * 3.55, r * .5], roll: [innerWidth - e - r * 2.75, innerHeight - r * 2.75, r * .56] };
+  const r = Math.min(Math.min(innerWidth, innerHeight) * .15, 78), e = Math.max(22, innerWidth * .035), at = (x, y, k) => [innerWidth - e - r * x, innerHeight - r * y, r * k];
+  return { r, move: [e + r * 1.15, innerHeight - r * 1.45], dig: at(1, 1.3, .86), jump: at(2.95, .98, .74), grab: at(2.55, 2.68, .62), roll: at(4.5, .86, .56), tool: at(.85, 3.1, .54), use: at(4.2, 2.45, .58) };
 }
-const inside = (b, x, y) => Math.hypot(x - b[0], y - b[1]) < b[2] * 1.3;
+// 지금 누르면 일어날 일: 살리기, 값 치르기, 타거나 열기
+const useFor = () => fallen() && P.hp > 1 && !P.dead ? 'pal' : stealing() && here() ? 'pay' : nearExit() || spotAt(me) ? 'go' : '';
+const shown = k => k === 'use' ? !!useFor() : k !== 'tool' || !!kit.tool;
+// 엄지가 조금 빗나가도 가장 가까운 버튼이 받는다
+function padAt(p, x, y) { let best = '', far = 1.5; for (const k of ['dig', 'jump', 'grab', 'roll', 'tool', 'use']) { const d = Math.hypot(x - p[k][0], y - p[k][1]) / p[k][2]; if (d < far && shown(k)) { far = d; best = k; } } return best; }
 function goFull() {
   const el = document.documentElement; if (document.fullscreenElement || !el.requestFullscreen) return;
   el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* 전체 화면을 막은 환경에서는 그대로 진행 */ });
 }
 function stick(s, x, y, r) { let dx = x - s.ox, dy = y - s.oy; const d = Math.hypot(dx, dy) || 1; if (d > r) { s.ox += dx / d * (d - r); s.oy += dy / d * (d - r); dx *= r / d; dy *= r / d; } return [dx / r, dy / r]; }
+function rise() {
+  const v = touch.move, was = v.up; v.up = v.y < (was ? -.4 : -.65); if (v.up && !was && touch.aim.id >= 0) v.fly = true; if (!v.up || touch.aim.id < 0) v.fly = false;
+  const up = touch.jump >= 0 || v.fly ? 1 : 0; if (up && !input.u) press('u'); input.u = up;
+}
 function touchMove(t) {
   const r = pads().r, { move: v, aim: a } = touch;
-  if (t.identifier === v.id) { [v.x, v.y] = stick(v, t.clientX, t.clientY, r); input.l = v.x < -.28 ? 1 : 0; input.r = v.x > .28 ? 1 : 0; const up = v.y < -.42 ? 1 : 0; if (up && !input.u) press('u'); input.u = up; }
+  if (t.identifier === v.id) { [v.x, v.y] = stick(v, t.clientX, t.clientY, r); input.l = v.x < -.28 ? 1 : 0; input.r = v.x > .28 ? 1 : 0; rise(); }
   if (t.identifier === a.id) {
-    const [x, y] = stick(a, t.clientX, t.clientY, r), k = Math.hypot(x, y); a.k = k; a.on = k > .25; if (a.on) { a.x = x / k; a.y = y / k; }
-    // 보물을 들고 있을 때는 끝까지 밀어야 판다
-    input.dig = k > (P.held ? .9 : .35) ? 1 : 0;
+    const [x, y] = stick(a, t.clientX, t.clientY, r), k = Math.hypot(x, y); a.k = k;
+    // 랜스는 한 번 민 방향을 지키고, 손은 가운데로 돌아오면 던지지 않는다
+    if (k > .3) { a.on = true; a.x = x / k; a.y = y / k; } else if (a.by === 'grab') a.on = false;
   }
 }
+function grabStart() {
+  touch.drop = !!P.held; if (P.held) return; input.grab = 1;
+  if (role === 'guest') { touch.wait = 40; if (!reach() && !gapAt()) { input.grab = 0; sfx.no(); } } else tryGrab();
+  if (P.held || P.rip) buzz(15); else if (role !== 'guest') { input.grab = 0; sfx.no(); }
+}
 function touchEnd(id) {
-  if (id === touch.move.id) { touch.move.id = -1; touch.move.x = touch.move.y = 0; input.l = input.r = input.u = 0; }
-  if (id === touch.aim.id) { touch.aim.id = -1; touch.aim.on = false; touch.aim.k = 0; input.dig = 0; }
-  if (id === touch.grab) touch.grab = -1; if (id === touch.use) { touch.use = -1; input.use = 0; }
+  const { move: v, aim: a } = touch;
+  if (id === v.id) { v.id = -1; v.x = v.y = 0; input.l = input.r = 0; }
+  if (id === a.id) {
+    a.id = -1; a.k = 0; input.dig = 0;
+    // 민 채로 놓으면 그쪽으로 던지고, 그냥 떼면 내려놓는다
+    if (a.by === 'grab' && touch.drop) { input.grab = 0; touch.toss = a.on ? 6 : 0; } touch.drop = false; if (!touch.toss) a.on = false;
+  }
+  if (id === touch.jump) touch.jump = -1; if (id === touch.tool) { touch.tool = -1; input.tool = 0; } rise();
 }
 addEventListener('touchstart', e => {
   if (lobby.open) return;
@@ -528,11 +550,12 @@ addEventListener('touchstart', e => {
     const x = t.clientX, y = t.clientY;
     if (mode !== 'play' || covered()) { touch.menu = t.identifier; input.mx = x / innerWidth; input.my = y / innerHeight; return; }
     { const b = pauseSpot(), X = x * DPR, Y = y * DPR; if (X > b.x && Y < b.y + b.h) { openMenu('pause'); return; } }
-    if (inside(p.grab, x, y)) { touch.grab = t.identifier; if (P.held) input.grab = 0; else { input.grab = 1; if (role === 'guest') { touch.wait = 40; if (!reach() && !gapAt()) { input.grab = 0; sfx.no(); } } else tryGrab(); if (P.held || P.rip) buzz(15); else if (role !== 'guest') { input.grab = 0; sfx.no(); } } }
-    else if (inside(p.use, x, y)) { touch.use = t.identifier; press('use'); }
-    else if (inside(p.roll, x, y)) press('roll');
-    else if (x < innerWidth * .45) { if (touch.move.id < 0) Object.assign(touch.move, { id: t.identifier, ox: x, oy: y }); }
-    else if (touch.aim.id < 0) Object.assign(touch.aim, { id: t.identifier, ox: x, oy: y });
+    const k = padAt(p, x, y), a = touch.aim;
+    if (k === 'jump') { touch.jump = t.identifier; input.u = 0; rise(); }
+    else if (k === 'roll' || k === 'use') press(k);
+    else if (k === 'tool') { touch.tool = t.identifier; input.tool = 1; press('tool'); }
+    else if (k) { if (a.id >= 0) continue; touch.toss = 0; Object.assign(a, { id: t.identifier, ox: x, oy: y, by: k, on: false, k: 0 }); if (k === 'dig') input.dig = 1; else grabStart(); }
+    else if (x < innerWidth * .45 && touch.move.id < 0) Object.assign(touch.move, { id: t.identifier, ox: x, oy: y });
   }
 }, { passive: false });
 addEventListener('touchmove', e => { if (lobby.open) return; e.preventDefault(); for (const t of e.changedTouches) touchMove(t); }, { passive: false });
@@ -544,7 +567,7 @@ for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (lobb
 
 // ---------- 한 틱 ----------
 function steer() {
-  if (touch.on && mode === 'play' && !covered()) { if (!P.held && touch.grab < 0 && !(touch.wait > 0)) input.grab = 0; const a = touch.aim; input.mx = .5 + (a.on ? a.x * .38 : P.face * .12); input.my = .5 + (a.on ? a.y * .38 : 0); }
+  if (touch.on && mode === 'play' && !covered()) { const a = touch.aim; if (!P.held && !(a.id >= 0 && a.by === 'grab') && !(touch.wait > 0)) input.grab = 0; if (touch.toss > 0 && --touch.toss === 0 && a.id < 0) a.on = false; input.mx = .5 + (a.on ? a.x * .38 : P.face * .12); input.my = .5 + (a.on ? a.y * .38 : 0); }
 }
 function step() {
   if (role === 'solo' && (portrait() || menu.on && mode === 'play')) return; if (role === 'guest') { stepGuest(); return; } if (role === 'host') hearGuest();
